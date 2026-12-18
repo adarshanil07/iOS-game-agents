@@ -81,6 +81,7 @@ This lets the agents use Xcode itself to build, search Apple's documentation and
 ## Step 5. Create your game's repo from the template
 
 1. On GitHub, open **adarshanil07/iOS-game-agents**.
+   - First time only: go to **Settings › General** and tick **Template repository**. Without it, the next button won't appear.
 2. Click **Use this template**, then **Create a new repository**.
 3. Name it after your game (for example `my-first-game`), set it to **Private**, and click **Create repository**.
 4. In Terminal, download it to your Mac:
