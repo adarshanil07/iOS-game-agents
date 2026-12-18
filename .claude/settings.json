@@ -1,0 +1,24 @@
+{
+  "agent": "producer",
+  "env": {
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "2"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(scripts/gate.sh*)",
+      "Bash(swift test*)",
+      "Bash(swift build*)",
+      "Bash(xcodebuild -list*)",
+      "Bash(xcrun simctl*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Read(./.env*)",
+      "Read(./**/*.p12)",
+      "Read(./**/*.mobileprovision)"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+build/
+DerivedData/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+.build/
+.env*
+*.p12
+*.mobileprovision
+.claude/settings.local.json
