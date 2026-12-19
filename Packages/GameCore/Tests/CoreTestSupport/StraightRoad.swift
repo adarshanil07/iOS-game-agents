@@ -21,8 +21,13 @@ public struct StraightRoad: RoadQuerying {
     public func laneCentreX(_ lane: Int) -> Double { -halfWidth + laneWidth * (Double(lane) + 0.5) }
 
     public var routeLengthMetres: Double { lengthMetres }
-    /// Lane 0 at distance 0: the start line.
-    public var startPose: Pose { Pose(position: Vec3(laneCentreX(0), 0, 0), yaw: 0) }
+    /// The start line across every lane at distance 0 (like a route file's `startLine`).
+    public var startLine: LineSegment { LineSegment(a: Vec3(-halfWidth, 0, 0), b: Vec3(halfWidth, 0, 0)) }
+    /// The middle of the start line facing along the road, as in route files (spawn on the line, not off it).
+    public var startPose: Pose {
+        let line = startLine
+        return Pose(position: (line.a + line.b) / 2, yaw: 0)
+    }
 
     public func locate(_ position: Vec3, maxDistance: Double) -> RoadLocation? {
         let d = -position.z
