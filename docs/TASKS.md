@@ -11,7 +11,7 @@ depends: T-003
 spec: docs/ARCHITECTURE.md §7.2, §8; docs/GDD.md §3.2, §4.2, §6.1
 acceptance:
 - As in the architect report T-020
-- Replace the real chain example "M&S" in MapPipeline tests and code comments with the made-up "A&Z" (security S1)
+- Replace the real chain example (banned entry #6) in MapPipeline tests and code comments with the made-up "A&Z" (security S1)
 
 ## T-024 Traffic AI
 owner: gameplay-engineer · status: done
@@ -21,7 +21,7 @@ spec: docs/GDD.md §4.3, data/tuning/traffic.json
 acceptance:
 - As in the architect report T-024
 
-## T-028 GameUI shell, controls and HUD
+## T-028 GameUI app frame, controls and HUD
 owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/**, Packages/GameUI/Tests/GameUITests/**, App/** (not App/Competitive/**)
 depends: T-003
@@ -58,7 +58,7 @@ acceptance:
 - failsClosedWithoutBannedList uses a valid temp repo and asserts the banned-list error
 - r1s1.route.json rebuilt from the T-021/T-033 level data (length ≈5273 m, start node 256243573, van placed); audit 0 hits; deterministic
 
-## T-020b Bundle route files; ARCHITECTURE "M&S" example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
+## T-020b Bundle route files; ARCHITECTURE banned example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
 owner: technical-architect · status: todo
 paths: LondonDrive.xcodeproj, Config/**, scripts/gate.sh, docs/CREDITS.md (OSM date only), docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**, Packages/*/Package.swift
 depends: T-020
@@ -313,7 +313,7 @@ acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
 
 ## T-034 Remove real shop/brand names from older docs (public repo)
-owner: security-compliance · status: doing
+owner: security-compliance · status: done
 paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md, docs/SECURITY.md
 depends: none (producer authorises security-compliance to edit these docs for this purpose only)
 spec: docs/reports/T-020-T-021-security-compliance.md §1 should

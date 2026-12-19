@@ -35,7 +35,7 @@ Spacing 1320 / 1200 / 1512 m (≥ 800). All ≥ 400 m from the start. Sources: o
 
 ## Not done / for the producer
 
-- **Commit not made, and JSON not checked with `python3 -m json.tool`:** this agent has no shell tool (only Read/Write/Edit/Grep/Glob). I checked every edited JSON region by reading it (brackets, commas, quoting). Please run `python3 -m json.tool` on the 5 JSON files, then commit in the worktree.
+- **Commit not made, and JSON not checked with `python3 -m json.tool`:** this agent has no terminal tool (only Read/Write/Edit/Grep/Glob). I checked every edited JSON region by reading it (brackets, commas, quoting). Please run `python3 -m json.tool` on the 5 JSON files, then commit in the worktree.
 - `data/levels/r4_m11_southbound.json:33` `shopsNote` says "The J4 end at Charlie Brown's shares r1s1's shop slots" (shortened; internal note, but rule 23 says never). Outside my paths: next designer task.
 - `docs/reports/T-007-game-designer.md` catalogue: `so_i_r1_02` still says pizza takeaway. Outside my paths.
 - gameplay-engineer (T-024b): read `sizesMetres` (then delete `TrafficSizes.placeholder`), `following.accelMps2` in `updateSpeeds`, and `laneChange.laneOwnershipThreshold` in `publish`; decode both new keys in `TrafficTuning`.
@@ -52,4 +52,4 @@ Spacing 1320 / 1200 / 1512 m (≥ 800). All ≥ 400 m from the start. Sources: o
 - GDD: §4.6.1 "Which spot" and §4.11 replaced with the §3 wording; D-33 rationale replaced; for consistency also 4.6 van bullet, §9.1 item 5 and D-34 now say van seed instead of run seed. Rule 8 unchanged; traffic still uses `trafficSeed`.
 - `r4_m11_southbound.json` :23 description and :33 `shopsNote` say "Charlie Brown's Roundabout" in full; the :23 `osm` note no longer quotes the shortened OSM junction name (it says any sign text must use the full name or none).
 - gameplay-engineer later: pass vanSeed into GameCore (no global RNG), store it in the run result and ghost; test that two Time Trial runs with different van seeds have identical traffic.
-- Not checked with json.tool (no shell): producer please lint `data/tuning/enforcement.json`, `data/levels/r1_a406_westbound.json`, `data/levels/r4_m11_southbound.json`.
+- Not checked with json.tool (no terminal): producer please lint `data/tuning/enforcement.json`, `data/levels/r1_a406_westbound.json`, `data/levels/r4_m11_southbound.json`.

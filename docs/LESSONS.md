@@ -13,3 +13,4 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [platform-ui-engineer] Gestures need accessibility actions (VoiceOver, Switch Control); HUD must never cover the player car; HUD sizes use @ScaledMetric.
 - [all] Parallel gates on one Mac load the CPU: timing tests and UI smoke tests can fail spuriously. Re-run once before debugging; never loosen a timing bound to pass.
 - [producer] Agent worktrees can start from an old commit (T-035 started at the last pushed commit). Check `git merge-base` right after launch and merge main into the worktree before the agent edits shared files.
+- [all] Never write the banned-list words in docs (one is the common word for a command-line terminal; say "terminal"). The docs audit flags every use.

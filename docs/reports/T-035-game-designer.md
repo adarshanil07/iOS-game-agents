@@ -21,4 +21,4 @@ This worktree started at dd3b4f2, which is behind main (no T-029, T-033 content)
 2. **platform-ui-engineer (T-031):** read `feel.json: placeholderSynthMix` instead of the literals in `SynthFeelAudio.updateContinuous`.
 3. **gameplay-engineer:** tutorial step 4 key is `playerCarriagewayCameraAheadWithinMetres`; first run uses `tutorial.json: firstRun.mobileVanCandidateId` (test it equals the level file's `firstRunCandidateId`). Van4 pose from `enforcement.json: mobileVan.sideRoadMouth`.
 4. **QA:** test that `speedCeilingMps` >= fastest car top speed x engine upgrade x boost from cars.json/boost.json.
-5. Producer: lint the 6 JSON files (`python3 -m json.tool`); I have no shell.
+5. Producer: lint the 6 JSON files (`python3 -m json.tool`); I have no terminal.

@@ -1,7 +1,7 @@
 # T-020 code review
 Owner: code-reviewer (saved by producer; reviewer has no Write tool) · Verdict: approve, 0 must, 4 should
 
-Checked OK: ownership; no "M&S" left (A&Z used); banned list loaded first and build throws if missing; TagFilter drops brand/operator/name:*; shop slots use only spinOffId + category; determinism (sorted ids, sortedKeys, 1 cm rounding, -0 removed, byte-identical test); Swift 6 clean; no TfL call, key never read.
+Checked OK: ownership; no banned chain example left (A&Z used); banned list loaded first and build throws if missing; TagFilter drops brand/operator/name:*; shop slots use only spinOffId + category; determinism (sorted ids, sortedKeys, 1 cm rounding, -0 removed, byte-identical test); Swift 6 clean; no TfL call, key never read.
 
 ## Should (moved to T-020c)
 1. Commands.swift ~172: `build` never audits its own output; road `name` flows into RoadData.ref (`ref ?? name`) unchecked. Run NameAudit on the output and delete + throw on any hit.
