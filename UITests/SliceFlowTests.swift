@@ -20,6 +20,10 @@ final class SliceFlowTests: XCTestCase {
         if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 120), "first launch did not reach the run")
 
+        let gas = app.buttons["gasPedal"]
+        XCTAssertTrue(gas.waitForExistence(timeout: 30), "gas pedal is not an accessible button")
+        XCTAssertEqual(gas.label, "Gas pedal")
+        XCTAssertTrue(app.buttons["brakePedal"].exists)
         if app.descendants(matching: .any)["tutorialPrompt"].waitForExistence(timeout: 60) { hold() }
         // Pause and resume work mid-run.
         app.buttons["Pause"].tap()
@@ -27,8 +31,11 @@ final class SliceFlowTests: XCTestCase {
         hold()
         app.buttons["Resume"].tap()
 
-        // The DEBUG autopilot cannot pass roadworks, so the real RunSession ends at the time cap (still a real .ended).
-        XCTAssertTrue(app.descendants(matching: .any)["results"].waitForExistence(timeout: 480), "run never reached results")
+        // The DEBUG autopilot drives r1s1 to a real finish (about 285 simulated seconds, no penalties).
+        let results = app.descendants(matching: .any)["results"]
+        XCTAssertTrue(results.waitForExistence(timeout: 400), "run never reached results")
+        XCTAssertFalse(app.staticTexts["Out of time"].exists, "the autopilot ran out of time instead of finishing")
+        XCTAssertTrue(app.staticTexts["Finished"].waitForExistence(timeout: 10), "results do not show a finished run")
         hold()
         app.buttons["Next"].tap()
         let coins = app.descendants(matching: .any)["menuCoins"]
@@ -36,6 +43,8 @@ final class SliceFlowTests: XCTestCase {
         let coinsLabel = coins.label
         let bestLabel = app.descendants(matching: .any)["menuBest"].label
         XCTAssertNotEqual(coinsLabel, "Coins 0", "the run's Coins were not saved")
+        XCTAssertTrue(bestLabel.hasPrefix("Best time "),
+                       "a finished run must leave a best time: \(bestLabel)")
         hold()
 
         app.terminate()
