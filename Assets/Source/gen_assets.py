@@ -132,7 +132,7 @@ def tri_count(boxes): return len(boxes)*12
 # Vehicles: forward is -Z, pivot at ground centre of footprint, y up. boxes in (cx,cy,cz,sx,sy,sz)
 def vehicle(name, L, W, H, cabin, body_rgb, cabin_rgb=(0.15,0.2,0.25), wheelr=0.32):
     wy=wheelr; wh=wheelr*2
-    wx=W/2-0.12
+    wx=W/2-0.14  # outer wheel face 0.02 m inside the body side (no shared plane)
     wz=[-L*0.32, L*0.32]
     body_h=H*cabin['bodyFrac']
     bodyb=[(0,wy+body_h/2-0.05+0.0,0,W,body_h,L)]
@@ -140,8 +140,8 @@ def vehicle(name, L, W, H, cabin, body_rgb, cabin_rgb=(0.15,0.2,0.25), wheelr=0.
     cz,cl,ch=cabin['z'],cabin['lenFrac'],H-(wy+body_h-0.05)
     cabb=[(0,wy+body_h-0.05+ch/2,cz*L,W*0.92,ch,L*cl)]
     wheels=[(sx*wx,wy,z,0.24,wh,wh) for sx in(-1,1) for z in wz]
-    lights=[(sx*(W/2-0.28),wy+body_h*0.6,-L/2+0.01,0.3,0.12,0.02) for sx in (-1,1)]
-    tails=[(sx*(W/2-0.28),wy+body_h*0.6,L/2-0.01,0.3,0.12,0.02) for sx in (-1,1)]
+    lights=[(sx*(W/2-0.28),wy+body_h*0.6,-L/2,0.3,0.12,0.04) for sx in (-1,1)]
+    tails=[(sx*(W/2-0.28),wy+body_h*0.6,L/2,0.3,0.12,0.04) for sx in (-1,1)]
     ms=[mesh('Body',bodyb,'BodyMat'),mesh('Cabin',cabb,'GlassMat'),mesh('Wheels',wheels,'TyreMat'),
         mesh('Headlamps',lights,'LampMat'),mesh('Taillamps',tails,'TailMat')]
     n=tri_count(bodyb+cabb+wheels+lights+tails)
@@ -162,9 +162,9 @@ models['traffic_bus']=vehicle('traffic_bus',10.8,2.55,4.4,dict(bodyFrac=0.68,z=0
 def camvan():
     L,W,H=5.2,2.0,2.54; wr=0.34  # H = top of cab box (wr+1.4+0.8)
     body=[(0,wr+0.7,0,W,1.4,L)]; cab=[(0,wr+1.4+0.4,-L*0.28,W*0.92,0.8,L*0.3)]
-    wheels=[(sx*(W/2-0.12),wr,z,0.24,wr*2,wr*2) for sx in(-1,1) for z in(-L*0.32,L*0.32)]
+    wheels=[(sx*(W/2-0.14),wr,z,0.24,wr*2,wr*2) for sx in(-1,1) for z in(-L*0.32,L*0.32)]
     housing=[(0,1.9,L/2-0.3,0.9,0.55,0.4)]
-    stripe=[(0,wr+0.7,0,W,0.18,L*0.98)]
+    stripe=[(0,wr+0.7,0,W+0.02,0.18,L*0.98)]  # 0.01 m proud of each body side
     ms=[mesh('Body',body,'VanMat'),mesh('Cabin',cab,'GlassMat'),mesh('Wheels',wheels,'TyreMat'),
         mesh('CameraHousing',housing,'CamMat'),mesh('Stripe',stripe,'StripeMat')]
     mats=[material('VanMat',(0.92,0.92,0.9)),material('GlassMat',(0.15,0.2,0.25),rough=0.2),material('TyreMat',(0.05,0.05,0.05)),

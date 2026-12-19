@@ -50,7 +50,7 @@ extension TrafficDirector {
                         remove = !isVisible(position: car.state.pose.position, yaw: car.state.pose.yaw,
                                             length: car.length, in: world.view)
                     }
-                } else if !frames.isEmpty {
+                } else {
                     // On a road the player has left behind: go once far away and out of sight.
                     let dx = car.state.pose.position.x - playerXZ.x, dz = car.state.pose.position.z - playerXZ.z
                     let far = t.spawnAheadMaxMetres + t.despawnBehindMetres

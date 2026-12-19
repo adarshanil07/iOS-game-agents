@@ -7,7 +7,7 @@ enum SurfaceKind: Int, CaseIterable, Sendable {
     case ground, asphalt, lineWhite, kerb, concrete, pole, signPlate, cameraBox
     case wallRender, wallBrick, wallShed, wallGlass, roof
     case fasciaSupermarket, fasciaPetrol, fasciaFood, fasciaGeneric
-    case prop
+    case prop, propBollard, propBarrier, propRoadworks
 }
 
 struct TileKey: Hashable, Sendable { var x: Int; var z: Int }

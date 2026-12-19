@@ -33,6 +33,8 @@ public struct TrafficDirector: TrafficModel {
     /// Roads traffic lives on this tick, each with where the player is alongside (`TrafficDirector+Opposing`).
     var frames: [SpawnFrame] = []
     var opposingAnchors: [OpposingAnchor] = []
+    /// Lane-width sum per road slot (nil = not measured yet).
+    var laneWidthSums: [Double?] = []
     var tickCounter: UInt64 = 0
 
     /// A director with no tuning: it never spawns. The simulation must use `init(tuning:...)`.
