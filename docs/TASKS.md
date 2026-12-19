@@ -132,7 +132,7 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load, see T-029 report)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; neutral wording for repaired save fields; settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
@@ -291,7 +291,7 @@ paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes
 depends: none
 spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1; T-033 code review shoulds (below)
 acceptance:
-- Coins cap, XP cap and minimum physical run time for r1s1 in tuning; JSON valid
+- Coins cap, XP cap (well above anything earnable; over-cap resets to 0) and minimum physical run time per section in tuning; JSON valid (docs/reports/T-029-security-compliance.md)
 - enforcement.json mobileVan.modes includes timeTrial (or documents the timeTrialSections override)
 - GDD 4.6.1 covers van4 at a side-road mouth (30° from the service road)
 - tutorial.json step 4 triggers on the first camera on the player's carriageway (the van), first run locked to r1s1_van1
@@ -306,8 +306,9 @@ acceptance:
 
 ## T-034 Remove real shop/brand names from older docs (public repo)
 owner: security-compliance · status: todo
-paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md
+paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md, docs/SECURITY.md
 depends: none (producer authorises security-compliance to edit these docs for this purpose only)
 spec: docs/reports/T-020-T-021-security-compliance.md §1 should
 acceptance:
 - Real names replaced with spin-off ids or generic words; audit over docs/ (excluding screenshots) gives 0 hits
+- SECURITY.md gains: leaderboards never submit values read from the save
