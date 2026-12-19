@@ -20,10 +20,9 @@ final class SliceFlowTests: XCTestCase {
         if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 120), "first launch did not reach the run")
 
-        let gas = app.buttons["gasPedal"]
-        XCTAssertTrue(gas.waitForExistence(timeout: 30), "gas pedal is not an accessible button")
-        XCTAssertEqual(gas.label, "Gas pedal")
-        XCTAssertTrue(app.buttons["brakePedal"].exists)
+        // Found by label: the container's "controls" identifier overrides the pedals' own identifiers.
+        XCTAssertTrue(app.buttons["Gas pedal"].waitForExistence(timeout: 30), "gas pedal is not an accessible button")
+        XCTAssertTrue(app.buttons["Brake pedal"].exists, "brake pedal is not an accessible button")
         if app.descendants(matching: .any)["tutorialPrompt"].waitForExistence(timeout: 60) { hold() }
         // Pause and resume work mid-run.
         app.buttons["Pause"].tap()
