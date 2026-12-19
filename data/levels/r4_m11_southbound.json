@@ -20,7 +20,7 @@
     {
       "id": "r4s1", "name": "Loughton to the North Circular", "scope": "v1",
       "start": { "description": "Southbound on-slip from the A1168 Chigwell Lane roundabout at J5", "osmWays": [4276421, 4276422, 23678968, 129635683, 23678983], "lat": 51.6405, "lon": 0.0844, "verified": true },
-      "finish": { "description": "J4: the southbound diverge for the A406 westbound (towards Charlie Brown's, where route r1 starts) and the continuation to Redbridge", "osm": "node 328430 'Charlie Brown's' is the motorway_junction nearest J4", "lat": 51.5969619, "lon": 0.0438496, "verified": false },
+      "finish": { "description": "J4: the southbound diverge for the A406 westbound (towards Charlie Brown's Roundabout, where route r1 starts) and the continuation to Redbridge", "osm": "node 328430 (its OSM name is a shortened form; any sign text must use 'Charlie Brown's Roundabout' in full or no name, rule 23) is the motorway_junction nearest J4", "lat": 51.5969619, "lon": 0.0438496, "verified": false },
       "estimatedLengthMetres": 6300,
       "lengthSource": "Wikipedia mileages J5 11.4 mi, J4 7.5 mi",
       "speedLimitsMph": { "observed": [70, 50], "note": "70 mph on all ways near J5. Camera node 12985690792 carries maxspeed=50 mph, which suggests a 50 mph stretch towards J4. To verify.", "verified": false },
@@ -30,7 +30,7 @@
       ],
       "designCamerasNote": "Motorway: no signals, bus lanes or yellow boxes, so no red-light, bus-lane or box-junction cameras.",
       "shops": [],
-      "shopsNote": "Motorway section: no shops (user decision 2026-12-19). The J4 end at Charlie Brown's shares r1s1's shop slots."
+      "shopsNote": "Motorway section: no shops (user decision 2026-12-19). The J4 end at Charlie Brown's Roundabout shares r1s1's shop slots."
     }
   ]
 }

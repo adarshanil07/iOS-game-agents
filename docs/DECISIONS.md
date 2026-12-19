@@ -57,3 +57,21 @@ The user chose to keep github.com/adarshanil07/ios-game-agents public and to pus
 ## 2026-12-19 · D-P01 User delegates checkpoint approvals overnight (producer)
 The user asked the producer to approve all checkpoints using the recommended defaults, log each decision here, and not stop to ask. Scope: GDD, MONETIZATION, GROWTH, ARCHITECTURE, police and car designs, shop list, Charlie Brown's screenshot. Not covered: any App Store / TestFlight upload or submission, purchases, account sign-ups, trade mark filings, changing repo visibility. Every decision below marked "(delegated)" can be reopened by the user.
 
+
+## 2026-12-19 · D-P07 Disk cleared; producer may clear build caches (user)
+The disk filled overnight and stopped all builds. With the user's go-ahead the producer deleted Xcode DerivedData, the repo's and worktrees' `build/` and `.build/` folders, and unavailable simulators (3 GB → 17 GB free). From now on the producer may clear Xcode build caches and finished tasks' build folders without asking. Other apps' caches (Spotify, VS Code, CocoaPods, pip) are left alone.
+
+## 2026-12-19 · D-P08 r1s1 speed cameras: westbound with a mobile camera van (user, option A)
+T-021 found that both real fixed cameras on r1s1 (OSM nodes 256248047, 1430128087) enforce eastbound only. The user chose to keep r1 westbound from Charlie Brown's Roundabout. The two real cameras stay in the data on the eastbound carriageway and flash AI traffic only. The slice's player-facing enforcement is a parked, clearly marked mobile speed-camera van at a seeded design position on the r1s1 westbound carriageway (`source: design`, `illustrative: true`); the two real OSM cameras stay on the eastbound carriageway and never enforce the player. The van's spot is drawn from the run seed out of at least 3 design candidate spots chosen from road geometry only (security option 1, no rule change; the first-run tutorial may use a fixed seed). It enforces the posted OSM limit, uses a fictional livery, and no copy claims a real camera. Conditions: docs/reports/T-020-T-021-security-compliance.md §3. GDD §6.1 (r1s1 ≈ 5.3 km) and §9.1 item 5 are updated in T-033.
+
+## 2026-12-19 · D-P09 Repo stays public; commit 76d4eeb history left as is (user)
+The user accepted the remaining risk in D-P05: the repo stays public and the pushed commit that holds real shop names is not rewritten.
+
+## 2026-12-19 · D-P10 Time Trial van spot is random per run (producer)
+security-compliance rejected a fixed Time Trial van spot (trafficSeed) under SECURITY rule 8. The producer chose per-run van seeds (no rule change): the van has its own generator, so traffic and times stay comparable; the van seed is saved with the run result and ghost. A fixed spot would need the user to approve a rule 8 exception.
+
+## 2026-12-19 · D-P11 Slice goes to internal TestFlight (user)
+The user wants the vertical slice on TestFlight once it passes QA. Internal testing only (the user's own team; no App Review). The upload itself still needs the user's explicit "go" at that moment (D-P01 excludes uploads). Prerequisites the user does: App Store Connect app record for bundle ID com.adarshanil.londondrive, agreements accepted, Xcode signed in to the developer team, TestFlight app on the iPhone.
+
+## 2026-12-19 · D-P12 Apple Team ID kept out of the public repo (producer)
+The user supplied the Apple Developer Team ID. It is not a secret, but the repo is public, so it lives in git-ignored `secrets/apple-team-id.txt`. The architect wires signing through a git-ignored `Config/Signing.local.xcconfig` (DEVELOPMENT_TEAM) that is optional for simulator builds; release-manager uses it for archives. The App Store Connect app record and internal tester group exist (user, D-P11).

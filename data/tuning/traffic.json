@@ -24,6 +24,18 @@
     "bus": 0.04,
     "lorry": 0.04
   },
+  "_sizesMetresNote": "Bounding box [length, width, height] in metres per mix type, width without mirrors. Typical UK vehicles of each class; models must fit inside their box. Every key of mix has an entry and nothing else (the decoder reads sizesMetres as type -> 3 numbers, so no note keys inside it).",
+  "sizesMetres": {
+    "hatchback":   [4.05, 1.78, 1.48],
+    "saloon":      [4.75, 1.83, 1.45],
+    "estate":      [4.85, 1.83, 1.50],
+    "suv":         [4.50, 1.85, 1.68],
+    "smallVan":    [4.40, 1.80, 1.85],
+    "deliveryVan": [5.95, 2.05, 2.55],
+    "blackCab":    [4.85, 1.94, 1.85],
+    "bus":         [10.90, 2.55, 4.40],
+    "lorry":       [10.00, 2.55, 3.80]
+  },
   "busOnlyOnBusRoutes": true,
   "laneSpeedFactorOfLimit": [0.85, 0.95, 1.0, 1.02],
   "perVehicleSpeedJitterFraction": 0.08,
@@ -33,11 +45,15 @@
     "durationSeconds": 2.0,
     "minGapAheadMetres": 15,
     "minGapBehindMetres": 12,
-    "neverIntoPlayerWithinMetres": 10
+    "neverIntoPlayerWithinMetres": 10,
+    "laneOwnershipThreshold": 0.5,
+    "_laneOwnershipNote": "Fraction 0..1 of a lane change's progress (0 = start, 1 = done, over durationSeconds) at which the car's reported lane (VehicleState.lane) switches from the old lane to the target lane. Replaces the hard-coded 0.5 in TrafficDirector+LaneChange.publish."
   },
   "following": {
     "timeHeadwaySeconds": 1.6,
     "minGapMetres": 3.0,
+    "accelMps2": 2.0,
+    "_accelNote": "Traffic speeds up at most accelMps2 (m/s^2) towards its desired speed: 0 to 50 mph (22.4 m/s) in about 11 s, a calm urban car. Replaces the use of comfortableBrakeMps2 as the speed-up limit in TrafficDirector+Driving.updateSpeeds.",
     "comfortableBrakeMps2": 3.0,
     "maxBrakeMps2": 7.0
   },

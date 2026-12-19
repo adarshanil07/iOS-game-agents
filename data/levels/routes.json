@@ -36,7 +36,7 @@
       { "spinOffId": "so_rp5", "kind": "retailPark", "category": "retail park sign", "usedIn": ["r3s1_shop07"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
       { "spinOffId": "so_bigbox_r1", "kind": "formerStore", "category": "former big-box store (current state)", "usedIn": ["r1s2_shop08"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
       { "spinOffId": "so_i_r1_01", "kind": "independent", "category": "international grocery", "usedIn": ["r1s1_shop07"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
-      { "spinOffId": "so_i_r1_02", "kind": "independent", "category": "pizza takeaway", "usedIn": ["r1s1_shop09"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_02", "kind": "independent", "category": "Turkish-style takeaway", "usedIn": ["r1s1_shop09"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
       { "spinOffId": "so_i_r1_03", "kind": "independent", "category": "bar", "usedIn": ["r1s1_shop06"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
       { "spinOffId": "so_i_r1_04", "kind": "independent", "category": "fish and chip shop", "usedIn": ["r1s1_shop11"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
       { "spinOffId": "so_i_r1_05", "kind": "independent", "category": "pub", "usedIn": ["r1s1_shop10"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
