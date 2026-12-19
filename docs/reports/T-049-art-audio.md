@@ -7,7 +7,10 @@ Regenerated: car_nippy, traffic_hatchback, traffic_saloon, traffic_van, traffic_
 Compared old and new usda: only the Headlamps/Taillamps point z values changed; part names, materials and triangle counts are identical.
 Length grows by 0.04 m per vehicle (e.g. nippy 3.90 -> 3.94 m); width and height unchanged.
 
-Other coplanar faces found, NOT changed (out of this task's scope, producer to decide):
-- Wheels on every vehicle (including van_speedcamera): outer face at x = W/2 equals the body side face, so wheel sides may flicker against the body side.
-- van_speedcamera Stripe: width W equals body width, so its side faces sit on the body sides (and the stripe is 0.98 L long, ends 0.01 L inside). Likely flicker; the fix is to make it about 0.02 m wider.
-- Cabin: width 0.92 W, ends inside the body length except traffic_van, whose cabin rear face is at L/2 but sits above the body, so no overlap. Cabin bottom equals body top but faces are opposed, so no flicker.
+## Part 2: wheels and speed-camera stripe (producer widened scope)
+
+- Wheels (all 7 vehicles incl. van_speedcamera): centre x moved from W/2-0.12 to W/2-0.14, so the outer face is 0.02 m inside the body side (inner face 0.26 m in). Only wheel x values changed (32 points per model); y/z unchanged. Wheels still show below the body (body bottom is 0.05 m above wheel centre height minus half wheel... i.e. at y = wheel radius - 0.05, wheels reach y = 0) from side and rear.
+- van_speedcamera Stripe: width W+0.02, so each side face is 0.01 m proud of the body side (8 points changed, x only).
+- Regenerated with build/venv Pillow 10.4.0 into scratch; replaced the 6 vehicles + van_speedcamera usdz. Old vs new usda: same part names, materials and triangle counts; only Wheels (and Stripe on the van) points moved, x only. Overall width unchanged (the van stripe now spans W+0.02 = 2.02 m).
+- Throwaway pairwise check (all axis-aligned face planes of parts on different meshes, equal within 1e-4 m with positive overlap area) over all 20 models: vehicles and van now have only Body top / Cabin bottom, which are opposed faces (cabin sits on the body, hidden contact, no z-fight). Before: 5 per vehicle (wheels x4, ... ) and 7 on the van. Fascia Slab/Panel front also touch as opposed faces (panel sits on slab), not changed.
+- Render: Quick Look thumbnail gave no output; no render or simulator view was made.
