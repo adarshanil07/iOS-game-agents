@@ -128,7 +128,7 @@ acceptance:
 - Simulation zeroes the coin fine on the first run and acts on endsRun / breaksChain; traffic invariance across van seeds tested at Simulation level
 
 ## T-024b Traffic: opposing carriageway, signals and slice gaps
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: review
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
 depends: T-024, T-022
 spec: docs/GDD.md §4.3, §9.1 item 4 (full traffic rules on both carriageways)
@@ -144,12 +144,15 @@ depends: T-020, T-023
 - Phase 1 review shoulds (do first in phase 2): wrap WorldPreviewView/WorldPreviewModel in #if DEBUG; parapet outer-face hint uses right*sign only (RouteGeometry.swift:245); duplicate building ids don't trap (RouteGeometry.swift:219); preview load uses .task {} not an uncancelled Task; assert worst-case visible triangles at the Charlie Brown's preset; lane-line z-fighting; RealityKit-side build test
 
 ## T-026 Scoring, Time Trial and economy
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/GameCore/Scoring/**, Packages/GameCore/Sources/GameCore/Modes/**, Packages/GameCore/Sources/GameCore/Economy/**, Packages/GameCore/Sources/GameCore/Simulation.swift, Packages/GameCore/Tests/GameCoreTests/{Scoring,Modes,Economy}*
 depends: T-023, T-025
+spec: GDD §4.4, §4.5, §4.8 Time Trial, §5; scoring.json, modes.json, economy.json, enforcement.json ticketEffectByMode
 acceptance:
 - As in the architect report T-026
 - Clean Licence limits derive from the unrounded limit time (242.6 s), not estimatedLimitTimeSeconds 243 (T-037 review)
 - Do not re-add Time Trial crash/wreck/reset penalties: T-023 Simulation already records them
+- Simulation passes RoadGraph.opposingRoads into TrafficRoadTags(opposing:) so oncoming traffic appears (T-024b); an r1s1 test proves oncoming vehicles exist
 
 ## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; pass Simulation(firstRun:) for the first-launch run; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
