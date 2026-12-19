@@ -422,6 +422,40 @@ acceptance:
 - With the DEBUG autopilot a full r1s1 run through RunSession ends .finished within the time cap; a headless test proves it
 - It stays on the route (no closed slip roads) and yields to traffic and red lights; nothing of it is in a Release build
 
+## T-057 Lane drops taper instead of ending in a wall: contract
+owner: technical-architect · status: doing
+paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-057-technical-architect.md
+depends: T-052
+spec: docs/reports/T-052-gameplay-engineer.md (lane scan). r1s1 drops: 1750 m rt08->rt09 5->3 lanes, 3807 m rt14->rt15 3->2 lanes
+acceptance:
+- One shared, pure rule gives the drivable left and right edge of a road at any distance, including a taper after a lane drop; physics and rendering both use it
+- Old route files, saves and pinned digests still decode; roads without a drop are unchanged
+
+## T-058 Lane drops taper: driving, route data and rendering
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameWorld/Sources/GameWorld/Geometry/**, matching Tests/**, docs/reports/T-058-gameplay-engineer.md
+depends: T-057, T-043
+acceptance:
+- Holding any lane through every lane drop on r1s1 at 22 and 30 m/s on an empty road gives no wall contact when the driver merges within the taper; a car that never merges meets an angled kerb (a scrape), not a wall across the lane
+- The visible tarmac and kerbs match the drivable edge within 0.1 m; screenshots from the driver's seat at both drops
+- The T-052 lane scan covers the full length of every road, with no 2 m exception
+
+## T-055 Security audit before internal TestFlight
+owner: security-compliance · status: doing
+paths: docs/reports/T-055-security-compliance.md
+depends: T-031 (final delta check after it merges)
+acceptance:
+- Full audit of the code, data, assets and privacy manifest for an internal TestFlight build; musts block the upload (D-P16)
+- Final pass on the exact commit and the built .app, including the name audit
+
+## T-056 Internal TestFlight build and upload
+owner: release-manager · status: doing
+paths: scripts/testflight.sh, docs/release/**, docs/reports/T-056-release-manager.md
+depends: T-031, T-032, T-043, T-052, T-055
+acceptance:
+- One script archives Release, signs with the API key in secrets/, checks the archive and only uploads when told to explicitly
+- Upload happens only after the producer confirms the gate, QA and the security audit passed on that commit (D-P16); internal testers only
+
 ## T-049 Vehicle lamps sit proud of the body (flicker)
 owner: art-audio · status: done
 paths: Assets/Source/gen_assets.py, Packages/WorldAssets/Sources/**/*.usdz, docs/reports/T-049-art-audio.md
@@ -430,7 +464,7 @@ acceptance:
 - Head and tail lamps no longer share a plane with the body on any vehicle; nothing else in the models changes
 
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: review
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
 depends: T-027
 spec: docs/GDD.md §9.1 (Charlie Brown's Roundabout), docs/reports/T-027-code-reviewer.md
@@ -449,6 +483,14 @@ acceptance:
 - A fixed-camera crossing on a tick with no located road still reports the pass and its ticket (CameraEnforcer.swift:100)
 - Stagger test checks the director, not its own arithmetic (TrafficFollowUpTests)
 - Test: modes.json trafficSeedBySection equals trafficSeed in data/levels
+
+## T-053 Junction gap filling (T-043 follow-up, not in the slice)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/**
+depends: T-043
+acceptance:
+- No green notches or square road ends where roads meet at an angle; kerbs end neatly at gore points; lane lines continue through merges (seen in T-043 screenshots)
+- Re-scoped out of T-043 by the producer: the player passes Charlie Brown's on the flyover, and kerbs no longer cross any road
 
 ## T-022b Road network review follow-ups
 owner: gameplay-engineer · status: todo

@@ -24,7 +24,7 @@ public struct RunWorldView: View {
             }
         }
         .ignoresSafeArea()
-        .onChange(of: reduceMotion, initial: true) { _, value in session.reduceMotion = value || reduceMotionOverride }
+        .onChange(of: reduceMotion || reduceMotionOverride, initial: true) { _, value in session.reduceMotion = value }
         .accessibilityIdentifier("gameWorld")
     }
 }

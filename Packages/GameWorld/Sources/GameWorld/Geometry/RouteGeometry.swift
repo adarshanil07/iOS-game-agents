@@ -8,6 +8,7 @@ struct RouteGeometry: Sendable {
     /// Signs and cameras that are placed as USDZ models by the scene, not merged into tiles.
     var placements: [Placement] = []
     private var trenches: [Trench] = []
+    private(set) var clipper = JunctionClipper()
 
     /// A model to instance: `asset` is a WorldAssets USDZ name without extension.
     struct Placement: Sendable {
@@ -52,7 +53,17 @@ struct RouteGeometry: Sendable {
     }
 
     init(route: RouteSectionData) {
-        for road in route.roads { addRoad(road) }
+        let ribbons = Self.joinedRibbons(route.roads)
+        for (i, road) in route.roads.enumerated() {
+            if Task.isCancelled { return }
+            guard let ribbon = ribbons[i], !road.lanes.isEmpty, Self.isLowSurface(road) else { continue }
+            clipper.add(owner: i, priority: Self.priority(road, index: i), ribbon: ribbon, halfWidth: road.lanes.reduce(0) { $0 + $1.widthMetres } / 2)
+        }
+        for (i, road) in route.roads.enumerated() {
+            // A cancelled load stops here with a partial result; RunSession.load checks cancellation right after the build.
+            if Task.isCancelled { return }
+            addRoad(road, index: i, ribbon: ribbons[i])
+        }
         for b in route.buildings { addBuilding(b) }
         // Duplicate building ids in the data keep the first; they must never trap.
         let byBuilding = Dictionary(route.buildings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -66,9 +77,51 @@ struct RouteGeometry: Sendable {
 
     // MARK: Roads
 
-    private mutating func addRoad(_ road: RoadData) {
-        let lift = Self.surfaceLift(road)
-        guard let ribbon = RoadRibbon(centreline: road.centreline.map { $0 + Vec3(0, lift, 0) }), !road.lanes.isEmpty else { return }
+    /// Ground-level carriageway (not a flyover, tunnel or underpass): the roads whose kerbs and lines can collide.
+    static func isLowSurface(_ road: RoadData) -> Bool {
+        guard road.structure == .ground || road.structure == .bridge else { return false }
+        return !(road.structure == .bridge && (road.centreline.map(\.y).max() ?? 0) > 1.0)
+    }
+
+    /// Who keeps a lane line where two surfaces overlap: lower wins. Flyovers never lose theirs.
+    static func priority(_ road: RoadData, index: Int) -> Int {
+        let rank = switch road.role {
+        case .route, .opposing: 0
+        case .junction: 1
+        case .sideRoad: 2
+        case .scenery: 3
+        }
+        return rank * 1_000_000 + index
+    }
+
+    private static func lifted(_ road: RoadData) -> [Vec3] {
+        let lift = surfaceLift(road)
+        return road.centreline.map { $0 + Vec3(0, lift, 0) }
+    }
+
+    /// One ribbon per road. A ground road whose end meets another's start (a roundabout ring, a split road) is mitred
+    /// with it so the two share an edge; reversed twins and sharp turns are left alone.
+    static func joinedRibbons(_ roads: [RoadData]) -> [RoadRibbon?] {
+        let plain = roads.map { RoadRibbon(centreline: lifted($0)) }
+        var previous = [Vec2?](repeating: nil, count: roads.count), next = previous
+        func width(_ r: RoadData) -> Double { r.lanes.reduce(0) { $0 + $1.widthMetres } }
+        for a in roads.indices {
+            guard let ra = plain[a], isLowSurface(roads[a]) else { continue }
+            var best = 0.3, pick: Int?
+            for b in roads.indices where b != a && previous[b] == nil { // one-to-one: a road already claimed keeps its first predecessor
+                guard let rb = plain[b], isLowSurface(roads[b]), abs(width(roads[a]) - width(roads[b])) < 0.5,
+                      let e = ra.points.last, let s = rb.points.first,
+                      simd_length(Vec2(e.x - s.x, e.z - s.z)) < 0.5, abs(e.y - s.y) < 0.5 else { continue }
+                let dot = simd_dot(ra.endDirection, rb.startDirection)
+                if dot > best { best = dot; pick = b }
+            }
+            if let b = pick, let rb = plain[b] { next[a] = rb.startDirection; previous[b] = ra.endDirection }
+        }
+        return roads.indices.map { RoadRibbon(centreline: lifted(roads[$0]), previous: previous[$0], next: next[$0]) }
+    }
+
+    private mutating func addRoad(_ road: RoadData, index: Int, ribbon: RoadRibbon?) {
+        guard let ribbon, !road.lanes.isEmpty else { return }
         counts.roads += 1
         let total = road.lanes.reduce(0) { $0 + $1.widthMetres }
         let left = -total / 2, right = total / 2
@@ -88,38 +141,42 @@ struct RouteGeometry: Sendable {
                     sink.quad(.concrete, ribbon.edge(i, o, lift: 0), ribbon.edge(i + 1, o, lift: 0), ribbon.edge(i + 1, o, lift: 0.9), ribbon.edge(i, o, lift: 0.9), facing: Vec3(ribbon.right[i].x * -sign, 0, ribbon.right[i].z * -sign))
                 }
             } else if road.structure == .ground || road.structure == .bridge {
-                addKerbs(road, ribbon, left: left, right: right)
+                addKerbs(road, index, ribbon, left: left, right: right)
             }
         }
         if road.structure == .tunnel || road.structure == .underpass {
             addTrench(ribbon, left: left, right: right)
         }
-        addLaneLines(road, ribbon, left: left)
+        addLaneLines(road, index, ribbon, left: left)
         if elevated { addPiers(ribbon, width: total) }
     }
 
-    private mutating func addKerbs(_ road: RoadData, _ ribbon: RoadRibbon, left: Double, right: Double) {
+    private mutating func addKerbs(_ road: RoadData, _ index: Int, _ ribbon: RoadRibbon, left: Double, right: Double) {
         let h = Self.kerbHeight, w = Self.kerbWidth
         for (enabled, o, sign) in [(road.kerbs.left, left, -1.0), (road.kerbs.right, right, 1.0)] where enabled {
             let o2 = o + sign * w
             for i in 0..<(ribbon.points.count - 1) {
                 let rOut = Vec3(ribbon.right[i].x * sign, 0, ribbon.right[i].z * sign)
-                sink.quad(.kerb, ribbon.edge(i, o, lift: h), ribbon.edge(i + 1, o, lift: h), ribbon.edge(i + 1, o2, lift: h), ribbon.edge(i, o2, lift: h), facing: Self.up)
-                sink.quad(.kerb, ribbon.edge(i, o), ribbon.edge(i + 1, o), ribbon.edge(i + 1, o, lift: h), ribbon.edge(i, o, lift: h), facing: -rOut)
-                sink.quad(.kerb, ribbon.edge(i, o2), ribbon.edge(i + 1, o2), ribbon.edge(i + 1, o2, lift: h), ribbon.edge(i, o2, lift: h), facing: rOut)
+                for (t0, t1) in clipper.visibleRuns(owner: index, ribbon: ribbon, segment: i, 0, 1, offset: o + sign * w / 2) {
+                    func e(_ t: Double, _ off: Double, _ lift: Double = 0) -> Vec3 { ribbon.edge(i, t: t, off, lift: lift) }
+                    sink.quad(.kerb, e(t0, o, h), e(t1, o, h), e(t1, o2, h), e(t0, o2, h), facing: Self.up)
+                    sink.quad(.kerb, e(t0, o), e(t1, o), e(t1, o, h), e(t0, o, h), facing: -rOut)
+                    sink.quad(.kerb, e(t0, o2), e(t1, o2), e(t1, o2, h), e(t0, o2, h), facing: rOut)
+                }
             }
         }
     }
 
-    private mutating func addLaneLines(_ road: RoadData, _ ribbon: RoadRibbon, left: Double) {
+    private mutating func addLaneLines(_ road: RoadData, _ index: Int, _ ribbon: RoadRibbon, left: Double) {
         var offset = left
-        for (index, lane) in road.lanes.enumerated() {
+        let priority = Self.isLowSurface(road) ? Self.priority(road, index: index) : -1
+        for (laneIndex, lane) in road.lanes.enumerated() {
             offset += lane.widthMetres
-            guard index < road.lanes.count - 1 || lane.rightLine == "solid" else { continue }
+            guard laneIndex < road.lanes.count - 1 || lane.rightLine == "solid" else { continue }
             let lift = Self.lineLift, hw = Self.lineWidth / 2
             switch lane.rightLine {
             case "solid":
-                for i in 0..<(ribbon.points.count - 1) { emitLine(ribbon, i, 0, 1, offset, hw, lift) }
+                for i in 0..<(ribbon.points.count - 1) { emitLine(index, priority, ribbon, i, 0, 1, offset, hw, lift) }
             case "dashed":
                 let dash = 3.0, period = 12.0
                 for i in 0..<(ribbon.points.count - 1) {
@@ -128,7 +185,7 @@ struct RouteGeometry: Sendable {
                     var k = (s0 / period).rounded(.down)
                     while k * period < s1 {
                         let a = max(k * period, s0), b = min(k * period + dash, s1)
-                        if b > a { emitLine(ribbon, i, (a - s0) / seg, (b - s0) / seg, offset, hw, lift) }
+                        if b > a { emitLine(index, priority, ribbon, i, (a - s0) / seg, (b - s0) / seg, offset, hw, lift) }
                         k += 1
                     }
                 }
@@ -137,9 +194,11 @@ struct RouteGeometry: Sendable {
         }
     }
 
-    private mutating func emitLine(_ r: RoadRibbon, _ i: Int, _ t0: Double, _ t1: Double, _ offset: Double, _ hw: Double, _ lift: Double) {
-        sink.quad(.lineWhite, r.edge(i, t: t0, offset - hw, lift: lift), r.edge(i, t: t1, offset - hw, lift: lift),
-                  r.edge(i, t: t1, offset + hw, lift: lift), r.edge(i, t: t0, offset + hw, lift: lift), facing: Self.up)
+    private mutating func emitLine(_ owner: Int, _ priority: Int, _ r: RoadRibbon, _ i: Int, _ t0: Double, _ t1: Double, _ offset: Double, _ hw: Double, _ lift: Double) {
+        for (a, b) in clipper.visibleRuns(owner: owner, priority: priority, ribbon: r, segment: i, t0, t1, offset: offset) {
+            sink.quad(.lineWhite, r.edge(i, t: a, offset - hw, lift: lift), r.edge(i, t: b, offset - hw, lift: lift),
+                      r.edge(i, t: b, offset + hw, lift: lift), r.edge(i, t: a, offset + hw, lift: lift), facing: Self.up)
+        }
     }
 
     private mutating func addPiers(_ ribbon: RoadRibbon, width: Double) {
