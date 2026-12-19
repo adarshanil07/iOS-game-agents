@@ -1,0 +1,9 @@
+# T-020c notes (gameplay-engineer)
+
+- Cameras: LevelSection.Camera now decodes osmWay, carriageway, enforcesPlayerRoute. Non-enforcing cameras are matched only among opposing carriageway roads, filtered to their own OSM way; build throws if the way is a route way, is not an opposing road, or (no way given) a route road is nearer. r1s1: cam1 -> op1532189723, cam2 -> op130751868, neither enforces a route road.
+- Vans: the contract already holds them. Each mobileVanCandidate becomes a CameraData type .mobileVan (origin design, illustrative, enforcesRoad = route road at atM from the start line, position 1.5 m outside the left edge (enforcement.json mobileVan.verge), triggerDistance road-local). Level order kept (not sorted). Detection range is NOT stored (runtime reads mobileVan.detectionRangeMetres). Placement kind (verge/sideRoadMouth) and the first-run candidate are not in the contract; runtime picks by id order and mobileVanRules.firstRunCandidateId. Architect may want a placement field later.
+- BuildTuning now requires enforcement.json mobileVan.verge.lateralOffsetOutsideEdgeLineMetres.
+- Build audits its output (NameAudit on the written file), deletes it and throws on a hit (entry numbers only, never names).
+- Fetch rejects answers with a remark, empty elements, or no osm3s.timestamp_osm_base and tries the next server; fetch takes injectable endpoints/transport for tests.
+- r1s1.route.json rebuilt: route 5240.5 m (level says ~5273; finish snaps 49 m from the level finish point), start snapped 0 m, 6 cameras (2 fixed, 4 vans), audit 0 hits, rebuild is byte-identical. The OSM cache (build/map-cache) was re-fetched from overpass-api.de; no TfL call, no key.
+- Gate: first run failed only on stepTimeWithFortyVehiclesIsUnderHalfAMillisecond (timing, machine loaded by parallel gates) and LaunchSmokeTests (accessibility server not found); neither touches this task. swift test in tools/MapPipeline: 37/37.

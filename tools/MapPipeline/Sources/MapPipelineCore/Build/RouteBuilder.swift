@@ -125,7 +125,8 @@ public enum RouteBuilder {
         signals.sort { $0.data.id < $1.data.id }
 
         // 5. Cameras from the level file (slice scope, OSM-sourced).
-        let cameras = try cameraData(level: level, projection: projection, routeRoads: routeRoads)
+        let vans = try vanCameras(level: level, routeRoads: routeRoads, offsets: offsets, startAlong: s0.along, routeLength: routeLength, tuning: tuning)
+        let cameras = try cameraData(level: level, projection: projection, routeRoads: routeRoads, opposing: opposing) + vans
 
         // 6. Cover zones for flyovers and underpasses.
         let cover = coverZones(model: model, near: routeGrid, tuning: tuning)

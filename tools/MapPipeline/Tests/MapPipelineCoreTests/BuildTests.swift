@@ -6,7 +6,7 @@ import Testing
 @testable import MapPipelineCore
 
 /// A tiny invented OSM extract: a westbound dual carriageway "A999" with side roads, a slip, a flyover, a shop.
-private enum Fixture {
+enum Fixture {
     static let origin = GeoPoint(lat: 51.6, lon: 0.0)
     static let projection = LocalProjection(origin: origin)
 
@@ -41,7 +41,9 @@ private enum Fixture {
         }
     }
 
-    static func osm() throws -> OSMData {
+    static func osm() throws -> OSMData { try OSMData(json: osmJSON()) }
+
+    static func osmJSON() -> Data {
         var b = Builder()
         let line = stride(from: 0.0, through: 2000, by: 100).map { (-$0, 0.0) }
         let trunk = b.way(line, tags: ["highway": "trunk", "ref": "A999", "name": "Test Road", "oneway": "yes", "lanes": "2", "maxspeed": "50 mph"])
@@ -66,24 +68,42 @@ private enum Fixture {
                   tags: ["building": "retail", "building:levels": "3", "shop": "supermarket", "name": "Acme Mart", "brand": "Acme"])
         _ = b.node((-900, 0), tags: ["highway": "speed_camera", "maxspeed": "50 mph"])
         _ = b.node((-1400, 0), tags: ["highway": "traffic_signals"])
-        return try OSMData(json: b.json)
+        return b.json
+    }
+
+    static func x(_ metres: Double, _ z: Double = 0) -> (lat: Double, lon: Double) {
+        let g = projection.unproject(Vec3(metres, 0, z)); return (g.lat, g.lon)
+    }
+
+    static let route1Camera = camera(id: "tsec_cam1", at: x(-900), extra: "")
+    static func camera(id: String, at p: (lat: Double, lon: Double), extra: String) -> String {
+        """
+        {"id":"\(id)","type":"fixedSpeed","source":"osm","illustrative":false,"scope":"slice","osmNode":1,
+         "lat":\(p.lat),"lon":\(p.lon),"limitMph":50,"facing":"unknown","verified":false\(extra)}
+        """
+    }
+
+    static func sectionJSON(cameras: [String], vans: String = "[]") -> String {
+        let fin = x(-1800), shop = x(-790, 50)
+        return """
+        {"id":"tsec","name":"Test section","scope":"slice","lanesVerified":false,"trafficSeed":1,
+         "start":{"lat":\(origin.lat),"lon":\(origin.lon),"verified":false},
+         "finish":{"lat":\(fin.lat),"lon":\(fin.lon),"verified":false},
+         "boundsLatLon":{"south":51.59,"west":-0.04,"north":51.61,"east":0.01},
+         "cameras":[\(cameras.joined(separator: ",")),
+                    {"id":"tsec_rl1","type":"redLight","source":"design","illustrative":true,"scope":"v1","verified":false}],
+         "mobileVanCandidates":\(vans),
+         "shops":[{"slotId":"tsec_shop01","spinOffId":"so_test","type":"supermarket (large)","lat":\(shop.lat),"lon":\(shop.lon)}]}
+        """
+    }
+
+    static func section(cameras: [String], vans: String = "[]") throws -> LevelSection {
+        try JSONDecoder().decode(LevelSection.self, from: Data(sectionJSON(cameras: cameras, vans: vans).utf8))
     }
 
     static let level: LevelSection = {
-        let json = """
-        {"id":"tsec","name":"Test section","scope":"slice","lanesVerified":false,"trafficSeed":1,
-         "start":{"lat":\(origin.lat),"lon":\(origin.lon),"verified":false},
-         "finish":{"lat":\(projection.unproject(Vec3(-1800, 0, 0)).lat),"lon":\(projection.unproject(Vec3(-1800, 0, 0)).lon),"verified":false},
-         "boundsLatLon":{"south":51.59,"west":-0.04,"north":51.61,"east":0.01},
-         "cameras":[{"id":"tsec_cam1","type":"fixedSpeed","source":"osm","illustrative":false,"scope":"slice","osmNode":1,
-                     "lat":\(projection.unproject(Vec3(-900, 0, 0)).lat),"lon":\(projection.unproject(Vec3(-900, 0, 0)).lon),
-                     "limitMph":50,"facing":"unknown","verified":false},
-                    {"id":"tsec_rl1","type":"redLight","source":"design","illustrative":true,"scope":"v1","verified":false}],
-         "shops":[{"slotId":"tsec_shop01","spinOffId":"so_test","type":"supermarket (large)",
-                   "lat":\(projection.unproject(Vec3(-790, 0, 50)).lat),"lon":\(projection.unproject(Vec3(-790, 0, 50)).lon)}]}
-        """
         // swiftlint:disable:next force_try
-        return try! JSONDecoder().decode(LevelSection.self, from: Data(json.utf8))
+        try! section(cameras: [route1Camera])
     }()
 
     static let tuning: BuildTuning = {
@@ -91,12 +111,12 @@ private enum Fixture {
         {"defaultLaneWidthMetres":3.65,"defaultSlipLaneWidthMetres":3.5,
          "sideRoads":{"drivableLengthMetres":200,"minDrivableLengthMetres":30,"blockKinds":["roadworks","roadClosedBarrier","bollards"],"sceneryBeyondBlockMetres":60}}
         """
-        let enforcement = #"{"signals":{"greenSeconds":20,"amberSeconds":3,"redSeconds":25,"redAmberSeconds":2}}"#
+        let enforcement = #"{"signals":{"greenSeconds":20,"amberSeconds":3,"redSeconds":25,"redAmberSeconds":2},"mobileVan":{"verge":{"lateralOffsetOutsideEdgeLineMetres":1.5}}}"#
         // swiftlint:disable:next force_try
         return try! BuildTuning(world: Data(world.utf8), enforcement: Data(enforcement.utf8))
     }()
 
-    static func build() throws -> RouteSectionData {
+    static func build(level: LevelSection = Fixture.level) throws -> RouteSectionData {
         let banned = try BannedNames(names: ["Acme"])
         return try RouteBuilder.build(BuildInputs(routeID: "t", roadRef: "A999", level: level, osm: osm(), tuning: tuning, banned: banned)).route
     }
@@ -201,9 +221,15 @@ struct BuildFixtureTests {
         #expect(!text.contains("Acme"))
     }
 
-    @Test("a missing banned list stops the build (fail closed)")
-    func failsClosedWithoutBannedList() {
-        #expect(throws: (any Error).self) { try Commands.build(repoRoot: URL(filePath: "/nonexistent"), section: "tsec", bannedPath: "/nonexistent/banned.txt") { _ in } }
+    @Test("a missing banned list stops the build with the banned-list error (fail closed)")
+    func failsClosedWithoutBannedList() throws {
+        let repo = try TempRepo.make()
+        defer { try? FileManager.default.removeItem(at: repo.root) }
+        let missing = repo.root.appending(path: "secrets/none.txt").path(percentEncoded: false)
+        #expect(throws: AuditError.bannedListUnreadable(missing)) {
+            try Commands.build(repoRoot: repo.root, section: "tsec", bannedPath: missing) { _ in }
+        }
+        #expect(!FileManager.default.fileExists(atPath: repo.route.path(percentEncoded: false)))
     }
 }
 
@@ -227,15 +253,25 @@ struct BuildR1S1Tests {
         #expect(!route.routePath.roads.isEmpty)
     }
 
-    @Test("both r1s1 fixed cameras are OSM-origin and enforce a route road")
+    @Test("both r1s1 fixed cameras are OSM-origin and enforce the eastbound carriageway, not the route")
     func cameras() throws {
         let route = try Self.load()
-        #expect(route.cameras.map(\.id.rawValue) == ["r1s1_cam1", "r1s1_cam2"])
-        for c in route.cameras {
+        let fixed = route.cameras.filter { $0.type == .fixedSpeed }
+        #expect(fixed.map(\.id.rawValue) == ["r1s1_cam1", "r1s1_cam2"])
+        for c in fixed {
             #expect(c.origin == .osm)
-            #expect(c.type == .fixedSpeed)
-            #expect(route.routePath.roads.contains(c.enforcesRoad))
+            // Both OSM cameras sit on the eastbound carriageway: they never enforce a route road (rule 8, D-P08).
+            #expect(!route.routePath.roads.contains(c.enforcesRoad))
+            #expect(route.roads.first { $0.id == c.enforcesRoad }?.role == .opposing)
         }
+    }
+
+    @Test("the four r1s1 van candidates are carried in level order on the player route")
+    func vans() throws {
+        let route = try Self.load()
+        let vans = route.cameras.filter { $0.type == .mobileVan }
+        #expect(vans.map(\.id.rawValue) == ["r1s1_van1", "r1s1_van2", "r1s1_van3", "r1s1_van4"])
+        #expect(vans.allSatisfy { route.routePath.roads.contains($0.enforcesRoad) && $0.origin == .design && $0.illustrative })
     }
 
     @Test("every r1s1 side road is cut at 200 m or before the next junction (min 30 m) and has a block kind")

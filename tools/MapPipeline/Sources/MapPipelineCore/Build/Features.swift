@@ -58,18 +58,38 @@ extension RouteBuilder {
         return out.sorted { $0.id < $1.id }
     }
 
-    static func cameraData(level: LevelSection, projection: LocalProjection, routeRoads: [BuiltRoad]) throws -> [CameraData] {
+    /// Fixed-speed cameras from the level file, each on its own OSM way. A camera that does not enforce the player
+    /// (`enforcesPlayerRoute: false`) goes on its own carriageway (an opposing road) and must never land on a route road.
+    static func cameraData(level: LevelSection, projection: LocalProjection, routeRoads: [BuiltRoad], opposing: [BuiltRoad] = []) throws -> [CameraData] {
         var out: [CameraData] = []
         for c in level.cameras where c.scope == "slice" && c.type == CameraType.fixedSpeed.rawValue {
             guard let lat = c.lat, let lon = c.lon, let limit = c.limitMph else { throw PipelineError.build("camera \(c.id) has no position or limit") }
             let p = Plan.xz(projection.project(GeoPoint(lat: lat, lon: lon)))
+            let enforcesPlayer = c.enforcesPlayerRoute ?? true
+            var candidates = enforcesPlayer ? routeRoads : opposing
+            if let way = c.osmWay {
+                candidates = candidates.filter { $0.ways.contains(way) }
+                if candidates.isEmpty {
+                    let routeHas = routeRoads.contains { $0.ways.contains(way) }
+                    throw PipelineError.build(enforcesPlayer
+                        ? "camera \(c.id) sits on OSM way \(way), which the player route does not use"
+                        : routeHas ? "camera \(c.id) does not enforce the player but sits on route way \(way)"
+                                   : "camera \(c.id): its OSM way \(way) is not an opposing carriageway near the route")
+                }
+            }
             var best: (road: BuiltRoad, along: Double, off: Double)?
-            for r in routeRoads {
+            for r in candidates {
                 let pr = r.line.project(p)
                 if pr.offset < (best?.off ?? .infinity) { best = (r, pr.along, pr.offset) }
             }
             guard let b = best, b.off <= Defaults.cameraMatchMetres else {
-                throw PipelineError.build("camera \(c.id) is more than \(Int(Defaults.cameraMatchMetres)) m from the route carriageway (the route may not pass it)")
+                throw PipelineError.build("camera \(c.id) is more than \(Int(Defaults.cameraMatchMetres)) m from its carriageway")
+            }
+            if !enforcesPlayer {
+                // Fail closed: a non-enforcing camera must not end up on a route road, whatever the way data says.
+                let onRoute = routeRoads.contains { $0.data.id == b.road.data.id }
+                let nearerRoute = routeRoads.contains { $0.line.project(p).offset < b.off && c.osmWay == nil }
+                guard !onRoute, !nearerRoute else { throw PipelineError.build("camera \(c.id) does not enforce the player but would land on a route road") }
             }
             let at = b.road.line.sample(b.along)
             let source = c.osmNode.map { SourceRef(kind: .osmNode, id: String($0)) } ?? SourceRef(kind: .levelData, id: c.id)
@@ -81,6 +101,30 @@ extension RouteBuilder {
                 exitLine: nil, exitDistance: nil, limitMph: limit, anchor: nil, source: [source]))
         }
         return out.sorted { $0.id < $1.id }
+    }
+
+    /// The level's mobile-van candidate spots as `mobileVan` cameras on the player's route, in the level file's order
+    /// (the order is part of ranked-run determinism). `atM` is metres from the start line. The detection range is
+    /// runtime tuning (enforcement.json mobileVan.detectionRangeMetres), so it is not stored here.
+    static func vanCameras(level: LevelSection, routeRoads: [BuiltRoad], offsets: [Double], startAlong: Double, routeLength: Double,
+                           tuning: BuildTuning) throws -> [CameraData] {
+        try (level.mobileVanCandidates ?? []).map { v in
+            guard v.runtimeCameraType == CameraType.mobileVan.rawValue else { throw PipelineError.build("van candidate \(v.id) has runtime type \(v.runtimeCameraType)") }
+            guard v.enforcesPlayerRoute, v.atM >= 0, v.atM <= routeLength else { throw PipelineError.build("van candidate \(v.id) is not on the player route") }
+            let whole = startAlong + v.atM
+            let road = roadAt(routeRoads, offsets: offsets, along: whole)
+            let index = routeRoads.firstIndex { $0.data.id == road.data.id } ?? 0
+            let local = min(max(whole - offsets[index], 0), road.line.total)
+            let at = road.line.sample(local)
+            let sign: Double = v.side == "left" ? -1 : 1
+            let lateral = rightOf(at.dir) * (sign * (road.halfWidth + tuning.vanVergeOffset))
+            return CameraData(
+                id: CameraID(v.id), type: .mobileVan, origin: .design, illustrative: v.illustrative,
+                position: q(Vec3(at.pos.x + lateral.x, at.pos.y + Defaults.vanHeadHeightMetres, at.pos.z + lateral.y)),
+                enforcesRoad: road.data.id, facingVerified: false,
+                triggerLine: crossLine(at, halfWidth: road.halfWidth + 0.5), triggerDistance: q(local),
+                exitLine: nil, exitDistance: nil, limitMph: v.limitMph, anchor: nil, source: [SourceRef(kind: .levelData, id: v.id)])
+        }
     }
 
     static func coverZones(model: RoadModel, near: PointGrid, tuning: BuildTuning) -> [CoverZoneData] {

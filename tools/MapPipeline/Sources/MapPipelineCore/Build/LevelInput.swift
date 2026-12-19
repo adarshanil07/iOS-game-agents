@@ -29,11 +29,28 @@ public struct LevelSection: Decodable, Sendable {
         public var illustrative: Bool
         public var scope: String
         public var osmNode: Int64?
+        /// The OSM way the camera node sits on, and the carriageway it enforces (T-021 level data).
+        public var osmWay: Int64?
+        public var carriageway: String?
+        /// False: the camera enforces another carriageway, never the player's route (rule 8, D-P08).
+        public var enforcesPlayerRoute: Bool?
         public var lat: Double?
         public var lon: Double?
         public var limitMph: Int?
         public var facing: String?
         public var verified: Bool
+    }
+    /// A design spot for the parked mobile speed-camera van; runtime picks one per run (mobileVanRules).
+    public struct VanCandidate: Decodable, Sendable {
+        public var id: String
+        public var runtimeCameraType: String
+        public var source: String
+        public var illustrative: Bool
+        public var carriageway: String
+        public var enforcesPlayerRoute: Bool
+        public var atM: Double
+        public var side: String
+        public var limitMph: Int
     }
     public struct Shop: Decodable, Sendable {
         public var slotId: String
@@ -52,6 +69,8 @@ public struct LevelSection: Decodable, Sendable {
     public var trafficSeed: Int
     public var boundsLatLon: Bounds
     public var cameras: [Camera]
+    /// Absent in older level files and test fixtures; the order is part of the contract (never reorder).
+    public var mobileVanCandidates: [VanCandidate]?
     public var shops: [Shop]
 }
 
@@ -65,6 +84,8 @@ public struct BuildTuning: Sendable {
     public var defaultSlipLaneWidth: Double
     public var signalGreen: Double
     public var signalCycle: Double
+    /// enforcement.json mobileVan.verge.lateralOffsetOutsideEdgeLineMetres: how far outside the road edge a van parks.
+    public var vanVergeOffset: Double
 
     private struct World: Decodable {
         struct Side: Decodable { var drivableLengthMetres: Double; var minDrivableLengthMetres: Double; var blockKinds: [String]; var sceneryBeyondBlockMetres: Double }
@@ -74,7 +95,9 @@ public struct BuildTuning: Sendable {
     }
     private struct Enforcement: Decodable {
         struct Signals: Decodable { var greenSeconds: Double; var amberSeconds: Double; var redSeconds: Double; var redAmberSeconds: Double }
+        struct Van: Decodable { struct Verge: Decodable { var lateralOffsetOutsideEdgeLineMetres: Double }; var verge: Verge }
         var signals: Signals
+        var mobileVan: Van
     }
 
     public init(world: Data, enforcement: Data) throws {
@@ -88,6 +111,7 @@ public struct BuildTuning: Sendable {
         defaultSlipLaneWidth = w.defaultSlipLaneWidthMetres
         signalGreen = e.signals.greenSeconds
         signalCycle = e.signals.greenSeconds + e.signals.amberSeconds + e.signals.redSeconds + e.signals.redAmberSeconds
+        vanVergeOffset = e.mobileVan.verge.lateralOffsetOutsideEdgeLineMetres
         guard !blockKinds.isEmpty else { throw PipelineError.missing("world.json sideRoads.blockKinds is empty") }
     }
 
@@ -125,6 +149,7 @@ enum Defaults {
     static let shopMaxFromRouteMetres = 450.0
     static let shopMatchMetres = 40.0
     static let cameraMatchMetres = 60.0
+    static let vanHeadHeightMetres = 2.0      // roof of a parked delivery-van camera above the road
     static let coverCorridorMetres = 250.0    // flyovers and underpasses kept this near the route
     static let signalMatchMetres = 12.0
     static let opposingMatchMetres = 150.0

@@ -34,8 +34,23 @@ public enum OverpassFetcher {
         repoRoot.appending(path: "build/map-cache/\(section)/osm.json")
     }
 
-    /// Fetches and writes the cache. Throws if no server returns a valid JSON answer.
-    public static func fetch(bounds: LevelSection.Bounds, to file: URL, log: (String) -> Void) async throws {
+    /// Why an answer must not be cached, or nil if it is a real extract: it needs a dated `osm3s.timestamp_osm_base`,
+    /// a non-empty `elements` list and no `remark` (Overpass answers HTTP 200 with an empty list and a remark on runtime errors).
+    public static func rejection(_ data: Data) -> String? {
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return "answer is not a JSON object" }
+        if let remark = object["remark"] as? String { return "server remark: \(remark.prefix(80))" }
+        guard let elements = object["elements"] as? [Any], !elements.isEmpty else { return "answer has no elements" }
+        guard let meta = object["osm3s"] as? [String: Any], let stamp = meta["timestamp_osm_base"] as? String, stamp.count >= 10 else {
+            return "answer has no osm3s.timestamp_osm_base"
+        }
+        return nil
+    }
+
+    public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
+    /// Fetches and writes the cache. Throws if no server returns a real extract; nothing is written then.
+    public static func fetch(bounds: LevelSection.Bounds, to file: URL, endpoints: [String] = OverpassFetcher.endpoints,
+                             transport: Transport = { try await URLSession.shared.data(for: $0) }, log: (String) -> Void) async throws {
         let body = "data=" + (query(for: bounds).addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
         var failures: [String] = []
         for endpoint in endpoints {
@@ -48,13 +63,11 @@ public enum OverpassFetcher {
             request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
             log("fetching from \(url.host ?? endpoint)")
             do {
-                let (data, response) = try await URLSession.shared.data(for: request)
+                let (data, response) = try await transport(request)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else {
                     failures.append("\(url.host ?? "?"): HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)"); continue
                 }
-                guard (try? JSONSerialization.jsonObject(with: data)) != nil else {
-                    failures.append("\(url.host ?? "?"): answer is not JSON"); continue
-                }
+                if let why = rejection(data) { failures.append("\(url.host ?? "?"): \(why)"); continue }
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try data.write(to: file, options: .atomic)
                 log("cached \(data.count / 1024) KiB at \(file.path(percentEncoded: false))")
