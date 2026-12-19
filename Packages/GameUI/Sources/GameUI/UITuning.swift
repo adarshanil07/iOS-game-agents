@@ -1,0 +1,107 @@
+// Owner: platform-ui-engineer. Typed views of the tuning files GameUI reads (controls, hud, tutorial and the
+// speed tolerance from enforcement). Field names match the JSON keys; `_` keys are ignored by Decodable.
+import CoreContracts
+import Foundation
+import GameCore
+
+public struct ControlsTuning: TuningFile {
+    public static let fileName = "controls.json"
+    public struct DragSteer: Decodable, Sendable {
+        public var fullLockDragPoints: Double
+        public var deadZonePoints: Double
+        public var recentreOnRelease: Bool
+        public var returnToCentreSeconds: Double
+    }
+    public struct Pedals: Decodable, Sendable {
+        public var gasDiameterPoints: Double
+        public var brakeDiameterPoints: Double
+        public var minHitTargetPoints: Double
+        public var sizeScaleOptions: [Double]
+        public var defaultSizeScale: Double
+        public var safeAreaInsetPoints: Double
+    }
+    public struct AutoThrottle: Decodable, Sendable { public var defaultOn: Bool }
+    public struct BoostButton: Decodable, Sendable { public var diameterPoints: Double }
+    public var dragSteer: DragSteer
+    public var pedals: Pedals
+    public var autoThrottle: AutoThrottle
+    public var boostButton: BoostButton
+}
+
+public struct HUDTuning: TuningFile {
+    public static let fileName = "hud.json"
+    public struct Palette: Decodable, Sendable {
+        public var good: String
+        public var warning: String
+        public var neutral: String
+        public var outline: String
+    }
+    public var minTextPoints: Double
+    public var speedReadoutPoints: Double
+    public var palette: Palette
+    public var colourBlindModes: [String]
+    public var pauseAutoOnBackground: Bool
+}
+
+public struct TutorialTuning: TuningFile {
+    public static let fileName = "tutorial.json"
+    public struct Step: Decodable, Sendable, Hashable {
+        public var id: String
+        public var prompt: String
+        public var highlight: String
+        public var triggerValue: Double?
+        public var doneValue: Double
+        public var doneValue2: Double?
+        public var timeoutSeconds: Double
+    }
+    public var firstLaunchGoesStraightToRun: Bool
+    public var skipButtonVisible: Bool
+    public var steps: [Step]
+    public var promptMaxWords: Int
+
+    public func step(_ id: String) throws -> Step {
+        guard let s = steps.first(where: { $0.id == id }) else {
+            throw DataError.invalid(file: Self.fileName, reason: "no tutorial step \(id)")
+        }
+        return s
+    }
+}
+
+/// `enforcement.json: speedTolerance`, needed only for the over-limit HUD cue (same rule GameCore enforces).
+public struct SpeedToleranceTuning: TuningFile {
+    public static let fileName = "enforcement.json"
+    public struct Tolerance: Decodable, Sendable { public var percentOfLimit: Double; public var plusMph: Double }
+    public var speedTolerance: Tolerance
+
+    /// True when `speedMph` is above `limit * (1 + percent/100) + plus`.
+    public func isOver(speedMph: Int, limitMph: Int) -> Bool {
+        Double(speedMph) > Double(limitMph) * (1 + speedTolerance.percentOfLimit / 100) + speedTolerance.plusMph
+    }
+}
+
+/// Everything GameUI reads from `data/tuning`, loaded once at launch. Loading fails closed.
+public struct UITuning: Sendable {
+    public var controls: ControlsTuning
+    public var hud: HUDTuning
+    public var tutorial: TutorialTuning
+    public var tolerance: SpeedToleranceTuning
+    /// `world.json: mphToMps`, to turn the HUD's whole mph back into m/s for tutorial thresholds.
+    public var mphToMps: Double
+    public init(controls: ControlsTuning, hud: HUDTuning, tutorial: TutorialTuning, tolerance: SpeedToleranceTuning,
+                mphToMps: Double) {
+        self.controls = controls; self.hud = hud; self.tutorial = tutorial; self.tolerance = tolerance
+        self.mphToMps = mphToMps
+    }
+
+    public static func load(_ loader: TuningLoader) throws -> UITuning {
+        UITuning(controls: try loader.load(ControlsTuning.self), hud: try loader.load(HUDTuning.self),
+                 tutorial: try loader.load(TutorialTuning.self), tolerance: try loader.load(SpeedToleranceTuning.self),
+                 mphToMps: try loader.load(WorldTuning.self).mphToMps)
+    }
+
+    /// The app bundle's `tuning/` folder (ARCHITECTURE 7.1).
+    public static func loadFromBundle(_ bundle: Bundle = .main) throws -> UITuning {
+        guard let base = bundle.resourceURL else { throw DataError.missingFile("tuning folder") }
+        return try load(TuningLoader(source: .directory(base.appending(path: "tuning"))))
+    }
+}

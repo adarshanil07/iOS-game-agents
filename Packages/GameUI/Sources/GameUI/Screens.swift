@@ -1,0 +1,203 @@
+// Owner: platform-ui-engineer. Countdown, pause, settings, results and the temporary menu (GDD 4.8, 9.1).
+import CoreContracts
+import GameServices
+import SwiftUI
+
+struct CountdownView: View {
+    let model: RunViewModel
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    var body: some View {
+        let reduce = model.settings.reduceMotion(system: systemReduceMotion)
+        Group {
+            if let n = model.countdownNumber {
+                Text("\(n)").id(n)
+                    .accessibilityLabel("Countdown \(n)")
+            } else if model.showsGo {
+                Text("GO!").accessibilityLabel("Go")
+            }
+        }
+        .font(.system(size: 120, weight: .black, design: .rounded))
+        .foregroundStyle(.white)
+        .shadow(color: .black, radius: 0, x: 3, y: 3)
+        .transition(reduce ? .opacity : .scale.combined(with: .opacity))
+        .animation(reduce ? nil : .bouncy, value: model.countdownNumber)
+        .allowsHitTesting(false)
+        .accessibilityIdentifier("countdown")
+    }
+}
+
+struct PauseView: View {
+    let model: RunViewModel
+    @State private var confirmQuit = false
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.6).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Text("Paused").font(.largeTitle.bold()).foregroundStyle(.white)
+                PanelButton("Resume", icon: "play.fill", id: "resume") { model.resume() }
+                PanelButton("Restart", icon: "arrow.clockwise", id: "restart") { model.restart() }
+                PanelButton("Reset car", icon: "arrow.counterclockwise", id: "resetCar") { model.resume(); model.tapReset() }
+                PanelButton("Settings", icon: "gearshape.fill", id: "settings") { model.showSettings = true }
+                PanelButton("Quit", icon: "xmark.circle.fill", id: "quit", role: .destructive) { confirmQuit = true }
+            }
+            .padding(24)
+            .frame(maxWidth: 360)
+            .background(.regularMaterial, in: .rect(cornerRadius: 24))
+        }
+        .confirmationDialog("Quit this run? Nothing is paid.", isPresented: $confirmQuit, titleVisibility: .visible) {
+            Button("Quit run", role: .destructive) { model.quit() }
+            Button("Keep driving", role: .cancel) {}
+        }
+        .sheet(isPresented: Bindable(model).showSettings) { SettingsView(settings: model.settings, tuning: model.tuning) }
+        .accessibilityIdentifier("pauseMenu")
+    }
+}
+
+struct PanelButton: View {
+    var title: String
+    var icon: String
+    var id: String
+    var role: ButtonRole?
+    var action: () -> Void
+    init(_ title: String, icon: String, id: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.title = title; self.icon = icon; self.id = id; self.role = role; self.action = action
+    }
+    var body: some View {
+        Button(role: role, action: action) {
+            Label(title, systemImage: icon).font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(role == .destructive ? .red : .accentColor)
+        .accessibilityIdentifier(id)
+    }
+}
+
+struct SettingsView: View {
+    @Bindable var settings: SettingsModel
+    let tuning: UITuning
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Accessibility") {
+                    Toggle("Reduce Motion", isOn: $settings.values.reduceMotion).accessibilityIdentifier("reduceMotionToggle")
+                    Picker("Colour-blind HUD", selection: $settings.values.colourBlindMode) {
+                        ForEach(tuning.hud.colourBlindModes, id: \.self) { Text(Self.modeName($0)).tag($0) }
+                    }
+                    .accessibilityIdentifier("colourBlindPicker")
+                    Picker("Control size", selection: $settings.values.controlScale) {
+                        ForEach(tuning.controls.pedals.sizeScaleOptions, id: \.self) { Text(Self.scaleName($0)).tag($0) }
+                    }
+                    .accessibilityIdentifier("controlSizePicker")
+                }
+                Section("Feedback") {
+                    Toggle("Haptics", isOn: $settings.values.hapticsEnabled).accessibilityIdentifier("hapticsToggle")
+                }
+            }
+            .navigationTitle("Settings")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+
+    static func modeName(_ id: String) -> String {
+        switch id {
+        case "off": "Off"
+        case "protanopia": "Protanopia (red-weak)"
+        case "deuteranopia": "Deuteranopia (green-weak)"
+        case "tritanopia": "Tritanopia (blue-weak)"
+        default: id.capitalized
+        }
+    }
+    static func scaleName(_ s: Double) -> String { "\(Int((s * 100).rounded()))%" }
+}
+
+struct ResultsView: View {
+    let result: RunResult
+    let palette: HUDPalette
+    var onNext: () -> Void
+    var onAgain: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.7).ignoresSafeArea()
+            HStack(alignment: .top, spacing: 28) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(HUDFormatting.outcomeTitle(result.outcome)).font(.title.bold())
+                    Text(HUDFormatting.resultTime(result.finalSeconds)).font(.system(size: 54, weight: .heavy, design: .rounded))
+                        .monospacedDigit().accessibilityLabel("Final time \(HUDFormatting.resultTime(result.finalSeconds))")
+                    row("Driven", HUDFormatting.resultTime(result.drivenSeconds))
+                    ForEach(Array(result.penalties.enumerated()), id: \.offset) { _, p in
+                        row(HUDFormatting.penaltyName(p), HUDFormatting.penalties(p.timeSeconds) ?? "")
+                    }
+                    if result.penalties.isEmpty { row("Penalties", "None") }
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    row("Points", HUDFormatting.points(result.points))
+                    HStack {
+                        Label("Coins", systemImage: "circle.hexagongrid.fill")
+                        Spacer(minLength: 20)
+                        Text("+\(result.coinsEarned)").bold().monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("coinsRow")
+                    HStack(spacing: 8) {
+                        Image(systemName: result.medal == nil ? "xmark.circle" : "medal.fill").font(.title)
+                            .foregroundStyle(medalColour)
+                        Text(HUDFormatting.medalName(result.medal)).font(.title2.bold())
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("medalRow")
+                    HStack {
+                        Button("Drive again", action: onAgain).buttonStyle(.bordered).accessibilityIdentifier("driveAgain")
+                        Button("Next", action: onNext).buttonStyle(.borderedProminent).accessibilityIdentifier("next")
+                    }
+                    .controlSize(.large)
+                }
+                .frame(minWidth: 220)
+            }
+            .foregroundStyle(.white)
+            .padding(28)
+            .background(.regularMaterial.opacity(0.9), in: .rect(cornerRadius: 24))
+            .environment(\.colorScheme, .dark)
+            .padding()
+        }
+        .accessibilityIdentifier("results")
+    }
+
+    private var medalColour: Color {
+        switch result.medal {
+        case .gold: Color(red: 1, green: 0.8, blue: 0.2)
+        case .silver: Color(white: 0.85)
+        case .bronze: Color(red: 0.8, green: 0.5, blue: 0.2)
+        case nil: .secondary
+        }
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack { Text(label); Spacer(minLength: 20); Text(value).monospacedDigit().bold() }
+            .accessibilityElement(children: .combine)
+    }
+}
+
+/// Stand-in for the main menu until a later task: one button into the Time Trial, plus settings.
+struct MenuView: View {
+    let settings: SettingsModel
+    let tuning: UITuning
+    var onPlay: () -> Void
+    @State private var showSettings = false
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [.indigo, .black], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            VStack(spacing: 16) {
+                // Working title: internal build label only, not for public use.
+                Text("Slip Away").font(.system(size: 44, weight: .black, design: .rounded)).foregroundStyle(.white)
+                Text("Internal build").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                PanelButton("Time Trial", icon: "stopwatch.fill", id: "play", action: onPlay).frame(maxWidth: 320)
+                PanelButton("Settings", icon: "gearshape.fill", id: "menuSettings") { showSettings = true }.frame(maxWidth: 320)
+            }
+        }
+        .sheet(isPresented: $showSettings) { SettingsView(settings: settings, tuning: tuning) }
+        .accessibilityIdentifier("menu")
+    }
+}

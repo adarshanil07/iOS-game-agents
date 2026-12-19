@@ -1,0 +1,151 @@
+// Owner: gameplay-engineer. Following, movement and obstacle gathering (R-TRF-4, R-TRF-6).
+import CoreContracts
+
+extension TrafficDirector {
+    /// Locates the player and police on the road so traffic can keep gaps to them.
+    mutating func gatherObstacles(_ world: WorldTick, police: [VehicleState], config: Config) {
+        obstacles.removeAll(keepingCapacity: true)
+        let tolerance = config.tuning.laneChange.neverIntoPlayerWithinMetres
+        if let o = obstacle(for: world.player, isPlayer: true, world: world, tolerance: tolerance) { obstacles.append(o) }
+        for unit in police {
+            if let o = obstacle(for: unit, isPlayer: false, world: world, tolerance: tolerance) { obstacles.append(o) }
+        }
+    }
+
+    private mutating func obstacle(for vehicle: VehicleState, isPlayer: Bool, world: WorldTick, tolerance: Double) -> TrafficObstacle? {
+        guard let loc = world.road.locate(vehicle.pose.position, maxDistance: tolerance) else { return nil }
+        var other: Int?
+        let lanes = world.road.lanes(of: loc.lane.road)
+        if lanes.indices.contains(loc.lane.lane) {
+            let reach = abs(loc.lateralOffset) + vehicle.size.y / 2
+            if reach > lanes[loc.lane.lane].widthMetres / 2 {
+                let neighbour = loc.lane.lane + (loc.lateralOffset > 0 ? 1 : -1)
+                if lanes.indices.contains(neighbour) { other = neighbour }
+            }
+        }
+        return TrafficObstacle(road: loc.lane.road, roadSlot: slotOf(loc.lane.road), lane: loc.lane.lane, otherLane: other, distance: loc.distance,
+                               length: vehicle.size.x, speed: vehicle.speedMps, isPlayer: isPlayer)
+    }
+
+    /// Bumper-to-bumper gap and speed of the nearest thing ahead of car `i` in `lane`, if any.
+    /// Hot path (every car, every tick): scans forward through the distance-sorted scratch list, so it looks at a
+    /// few neighbours instead of every vehicle. Needs `fillScratch()` first.
+    func leader(ofCar i: Int, in lane: Int) -> (gap: Double, speed: Double)? {
+        let me = scratch[i]
+        let front = me.distance + me.length / 2
+        var bestGap = Double.infinity
+        var bestSpeed = 0.0
+        var k = rank[i] + 1
+        while k < order.count {
+            let other = scratch[order[k]]
+            // Centres only grow from here; a leader further away cannot be closer unless it is longer than the best.
+            if other.distance - maxHalfLength >= front + bestGap { break }
+            if other.slot == me.slot, other.distance > me.distance, other.lanes.0 == lane || other.lanes.1 == lane {
+                let gap = other.distance - other.length / 2 - front
+                if gap < bestGap { bestGap = gap; bestSpeed = other.speed }
+            }
+            k += 1
+        }
+        return bestGap == .infinity ? nil : (bestGap, bestSpeed)
+    }
+
+    func desiredSpeed(of car: TrafficCar, _ world: WorldTick, config: Config) -> Double {
+        let factors = config.tuning.laneSpeedFactorOfLimit
+        let factor = factors[min(car.lane, factors.count - 1)]
+        let limit = Double(world.road.speedLimitMph(on: car.road, atDistance: car.distance)) * config.mphToMps
+        return limit * factor * (1 + car.jitter)
+    }
+
+    /// Decides each car's new speed from the tick-start snapshot, then applies all at once.
+    mutating func updateSpeeds(_ world: WorldTick, config: Config, dt: Double) {
+        let f = config.tuning.following
+        newSpeeds.removeAll(keepingCapacity: true)
+        fillScratch()
+        for i in cars.indices {
+            let car = cars[i]
+            var target = car.isSpinning ? 0 : desiredSpeed(of: car, world, config: config)
+            if !car.isSpinning {
+                var lead = leader(ofCar: i, in: car.lane)
+                if let target2 = car.movingTarget, let l2 = leader(ofCar: i, in: target2), l2.gap < (lead?.gap ?? .infinity) { lead = l2 }
+                if let lead {
+                    // Time-headway law: hold `minGap + v * headway` behind the leader.
+                    let wanted = f.minGapMetres + car.state.speedMps * f.timeHeadwaySeconds
+                    target = min(target, max(0, lead.speed + (lead.gap - wanted) / f.timeHeadwaySeconds))
+                }
+            }
+            let v = car.state.speedMps
+            let dv = min(max(target - v, -f.maxBrakeMps2 * dt), f.comfortableBrakeMps2 * dt)
+            newSpeeds.append(max(0, v + dv))
+        }
+    }
+
+    /// Integrates speed, steps spin and lane-change timers, hops to the next road at a road end.
+    mutating func move(_ world: WorldTick, config: Config, dt: Double) {
+        let lc = config.tuning.laneChange
+        for i in cars.indices {
+            let old = cars[i].state.speedMps
+            let v = newSpeeds[i]
+            cars[i].state.speedMps = v
+            cars[i].distance += v * dt
+            cars[i].state.lights = v < old - 1e-9 ? [.brake] : []
+            if cars[i].isSpinning {
+                cars[i].spinSecondsLeft = max(0, cars[i].spinSecondsLeft - dt)
+                if !cars[i].isSpinning {
+                    cars[i].state.spinning = false
+                    cars[i].state.indicator = .none
+                }
+                continue
+            }
+            switch cars[i].phase {
+            case .idle: break
+            case .indicating(let target, let left):
+                if left - dt > 0 {
+                    cars[i].phase = .indicating(target: target, secondsLeft: left - dt)
+                } else if laneIsClear(for: cars[i], lane: target, config: config) {
+                    cars[i].phase = .changing(target: target, progress: 0)
+                } else {
+                    cars[i].phase = .idle
+                    cars[i].state.indicator = .none
+                }
+            case .changing(let target, let progress):
+                let next = progress + dt / lc.durationSeconds
+                if next >= 1 {
+                    cars[i].lane = target
+                    cars[i].phase = .idle
+                    cars[i].state.indicator = .none
+                } else {
+                    cars[i].phase = .changing(target: target, progress: next)
+                }
+            }
+        }
+    }
+}
+
+extension TrafficDirector {
+    /// Flat copy of everything a car can follow (traffic, player, police) with the lanes it occupies.
+    mutating func fillScratch() {
+        scratch.removeAll(keepingCapacity: true)
+        for car in cars {
+            scratch.append(.init(id: car.state.id, slot: car.roadSlot, lanes: (car.lane, car.movingTarget ?? car.lane),
+                                 distance: car.distance, length: car.length, speed: car.state.speedMps))
+        }
+        for o in obstacles {
+            scratch.append(.init(id: .player, slot: o.roadSlot, lanes: (o.lane, o.otherLane ?? o.lane),
+                                 distance: o.distance, length: o.length, speed: o.speed))
+        }
+        // Sort indices by distance (index breaks ties) and remember each entry's place in that order.
+        var sorted = order
+        sorted.removeAll(keepingCapacity: true)
+        sorted.append(contentsOf: 0..<scratch.count)
+        let s = scratch
+        sorted.sort { (s[$0].distance, $0) < (s[$1].distance, $1) }
+        order = sorted
+        rank.removeAll(keepingCapacity: true)
+        rank.append(contentsOf: repeatElement(0, count: scratch.count))
+        maxHalfLength = 0
+        for (place, index) in order.enumerated() {
+            rank[index] = place
+            maxHalfLength = max(maxHalfLength, scratch[index].length / 2)
+        }
+    }
+}

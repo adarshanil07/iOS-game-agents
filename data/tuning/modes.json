@@ -92,9 +92,10 @@
   },
   "medals": {
     "_note": "Provisional. Time Trial times are seconds; re-derive from verified section lengths with the formulas below, then balance in playtest. Clean Licence times are relative to limitTime = time to drive the section at exactly each speed limit.",
+    "_r1s1Derivation": "T-021: r1s1 verified length 5273 m. Gold 5273/34 = 155.1, silver 5273/29 = 181.8, bronze 5273/24 = 219.7, cap 1.4 x 219.7 = 307.6; rounded to the nearest 5 s. limitTime 242 s (Clean Licence silver <= 302 s, gold <= 266 s). Other sections still use estimated lengths.",
     "timeTrialFormula": { "goldAvgSpeedMps": 34, "silverAvgSpeedMps": 29, "bronzeAvgSpeedMps": 24, "timeCapFactorOfBronze": 1.4, "motorwayGoldAvgSpeedMps": 40, "motorwaySilverAvgSpeedMps": 34, "motorwayBronzeAvgSpeedMps": 28 },
     "timeTrial": {
-      "r1s1": { "gold": 130, "silver": 150, "bronze": 185, "timeCap": 260 },
+      "r1s1": { "gold": 155, "silver": 180, "bronze": 220, "timeCap": 310 },
       "r1s2": { "gold": 120, "silver": 140, "bronze": 170, "timeCap": 240 },
       "r2s1": { "gold": 70,  "silver": 80,  "bronze": 95,  "timeCap": 135 },
       "r2s2": { "gold": 105, "silver": 125, "bronze": 150, "timeCap": 210 },
