@@ -67,7 +67,14 @@ public struct Simulation: GameSimulation {
                 trafficTuning.densityVehiclesPerLaneKm[key]? *= tuning.tutorial.firstRun.trafficDensityFactor
             }
         }
-        let tags = (road as? RoadGraph).map { TrafficRoadTags(roads: $0.sections.flatMap(\.roads)) } ?? TrafficRoadTags()
+        let tags = (road as? RoadGraph).map { graph in
+            var opposing: [RoadID: [RoadID]] = [:]
+            for id in graph.roadIDs {
+                let partners = graph.opposingRoads(of: id)
+                if !partners.isEmpty { opposing[id] = partners }
+            }
+            return TrafficRoadTags(roads: graph.sections.flatMap(\.roads), opposing: opposing)
+        } ?? TrafficRoadTags()
         traffic = try TrafficDirector(tuning: trafficTuning, mphToMps: tuning.world.mphToMps, tags: tags)
         let van = VanRunInfo(mode: setup.mode, sections: setup.sections, vanSeed: setup.vanSeed, firstRun: firstRun,
                              firstRunCandidate: firstRun ? CameraID(tuning.tutorial.firstRun.mobileVanCandidateId) : nil)

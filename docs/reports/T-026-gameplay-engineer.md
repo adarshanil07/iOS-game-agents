@@ -26,3 +26,11 @@
 - `RunPlausibility.rejects`: a `.finished` or `.madeIt` run that fails `passes` (any number of sections, missing or invalid minimum fails closed). `Economy.apply` returns the save unchanged; `makeResult` gives no medal, 0 Coins, 0 XP. Short `.caught`, `.offence`, `.outOfTime` runs still pay.
 - S1 done (every `medals.timeTrial` key needs a `minPhysicalSeconds` entry at load). S3 done (`seconds > 0`, final finite and >= driven).
 - Follow-ups: S2 integer amount validation, S4 (T-031 calls `apply` once per `.ended`), S5 points bests/leaderboard limit, S6 designer may drop the 0.8 length factor, architect: `bestPoints` comment.
+
+## Oncoming-traffic wiring (final item)
+
+- `Simulation.init` now builds `TrafficRoadTags(roads:, opposing:)` from `RoadGraph.opposingRoads(of:)` for every road id, so oncoming traffic exists in a real run.
+- New `DrivingR1S1OncomingTests` (real r1s1): oncoming cars exist on opposing roads and (within 60 m) head against the player (>95%); same seed gives the same run; opposing-carriageway cars stay within 650 m of the player (max seen about 570 m, vs 400 m spawn reach: bends/offset carriageways).
+- T-024c last bullet (anchor does not jump to a crossing road): passes without changing TrafficAI.
+- No pinned digest changed; all GameCore tests (108) and DrivingR1S1Tests pass unchanged.
+- Finding for TrafficAI (not fixed, out of paths): in the same run a car sat on side road `sd4329745_1416558856_b` up to 1079 m from the player. Likely an oncoming car that followed a junction successor onto a side road and is never despawned (side roads have no frame). Needs a despawn rule for cars off the player and opposing roads.
