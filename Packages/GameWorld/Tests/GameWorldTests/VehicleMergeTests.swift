@@ -20,9 +20,9 @@ private func models(of entity: Entity) -> [ModelEntity] {
 
 /// Triangles actually drawn, with instances counted (a model instanced twice draws twice).
 @MainActor
-private func drawnTriangles(_ entity: Entity) -> Int {
-    models(of: entity).reduce(0) { total, e in
-        total + MaterialMerge.placedModels(e.model!.mesh.contents).reduce(0) { sum, placed in
+private func drawnTriangles(_ entity: Entity) throws -> Int {
+    try models(of: entity).reduce(0) { total, e in
+        total + (try MaterialMerge.placedModels(e.model!.mesh.contents, name: "test")).reduce(0) { sum, placed in
             sum + placed.0.parts.reduce(0) { $0 + ($1.triangleIndices?.elements.count ?? 0) / 3 }
         }
     }
@@ -30,6 +30,19 @@ private func drawnTriangles(_ entity: Entity) -> Int {
 
 @MainActor
 @Suite struct VehicleMergeTests {
+    /// Fixed triangle counts per vehicle asset (instances counted); update deliberately when a model changes.
+    static let expectedTriangles: [String: Int] = [
+        "car_nippy": 120, "traffic_hatchback": 120, "traffic_saloon": 120, "traffic_van": 120, "traffic_lorry": 120, "traffic_bus": 120,
+    ]
+
+    @Test("a dangling mesh instance throws badMesh instead of being dropped")
+    func danglingInstanceThrows() throws {
+        #expect(throws: MaterialMergeError.self) {
+            _ = try MaterialMerge.resolve([0, 1, 2], name: "x") { $0 == 1 ? nil : $0 }
+        }
+        #expect(try MaterialMerge.resolve([0, 1], name: "x") { $0 + 1 } == [1, 2])
+    }
+
     @Test("every vehicle model keeps its bounds and triangle count (instances counted) when merged to one draw")
     func mergedMatchesOriginal() async throws {
         for name in SceneModels.vehicleAssets {
@@ -37,8 +50,9 @@ private func drawnTriangles(_ entity: Entity) -> Int {
             let merged = try await MaterialMerge.merge(original, name: name).entity
             let a = original.visualBounds(relativeTo: nil), b = merged.visualBounds(relativeTo: nil)
             #expect(simd_length(a.min - b.min) < 0.01 && simd_length(a.max - b.max) < 0.01, "\(name) bounds")
-            #expect(drawnTriangles(original) == drawnTriangles(merged), "\(name) triangles")
-            #expect(drawnTriangles(merged) > 0, "\(name) empty")
+            let count = try drawnTriangles(merged)
+            #expect(try drawnTriangles(original) == count, "\(name) triangles")
+            #expect(count == Self.expectedTriangles[name], "\(name) triangles \(count) vs pinned")
         }
     }
 
@@ -102,7 +116,7 @@ private func drawnTriangles(_ entity: Entity) -> Int {
     @Test("one height step in the road does not snap the tilt")
     func stepDoesNotSnap() {
         let p = VehicleSync.nextPitch(0, from: Pose(position: [0, 0, 0], yaw: 0), to: Pose(position: [0, 0.8, -1.4], yaw: 0), dt: 1.0 / 60)
-        #expect(p > 0 && p < VehicleSync.maxPitch * 0.25)
+        #expect(p > 0 && p <= VehicleSync.maxPitchRate / 60 + 1e-9)
         #expect(settle(0, Pose(position: [0, 0, 0], yaw: 0), Pose(position: [0, 0.8, -1.4], yaw: 0)) <= VehicleSync.maxPitch)
     }
 
@@ -134,10 +148,28 @@ private func drawnTriangles(_ entity: Entity) -> Int {
         for i in 0..<30 {
             sync.record(player: player, vehicles: [car(7, Pose(position: [500, 50 + 0.1 * Double(i), 500 - Double(i)], yaw: 0))], dt: 1.0 / 60)
         }
+        #expect((sync.pitch(of: VehicleID(7)) ?? 0) > 0.05)
         // Despawn drops the state; a reused id starts from zero.
         sync.record(player: player, vehicles: [], dt: 1.0 / 60)
         #expect(sync.pitch(of: VehicleID(7)) == nil && sync.vehicleCount == 0)
         sync.record(player: player, vehicles: [car(7, Pose(position: [0, 0, 0], yaw: 0))], dt: 1.0 / 60)
         #expect(sync.pitch(of: VehicleID(7)) == 0)
+    }
+
+    @Test("the player's tilt resets on teleport and on removeAll")
+    func playerTiltResets() async throws {
+        let sync = VehicleSync(models: try await SceneModels.load())
+        func me(_ pose: Pose) -> VehicleState {
+            VehicleState(id: VehicleID(0), kind: .player(CarID("nippy")), pose: pose, speedMps: 5, steerAngle: 0,
+                         lane: nil, indicator: .none, lights: [], spinning: false, size: Vec3(4, 1.8, 1.5))
+        }
+        for i in 0..<30 { sync.record(player: me(Pose(position: [0, 0.1 * Double(i), -Double(i)], yaw: 0)), vehicles: [], dt: 1.0 / 60) }
+        #expect(sync.playerPitchNow > 0.05)
+        sync.record(player: me(Pose(position: [500, 50, 500], yaw: 0)), vehicles: [], dt: 1.0 / 60)
+        #expect(sync.playerPitchNow == 0)
+        for i in 0..<30 { sync.record(player: me(Pose(position: [500, 50 + 0.1 * Double(i), 500 - Double(i)], yaw: 0)), vehicles: [], dt: 1.0 / 60) }
+        #expect(sync.playerPitchNow > 0.05)
+        sync.removeAll()
+        #expect(sync.playerPitchNow == 0)
     }
 }

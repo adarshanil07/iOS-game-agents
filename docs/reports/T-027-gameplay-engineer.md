@@ -84,3 +84,9 @@ Not verified: on-device frame rate and real draw-call counts (no counter in Real
 - Screenshot T-027-ramp.png: the Nippy climbing the r1s1 flyover approach at 9% of the route, body nose-up with wheels on the surface.
 - Correction to the screenshots note: the orange object in T-027-driving-traffic.png is not a camera gantry; it is a road-closed barrier on a side road.
 
+
+## Fix round 4
+- `MaterialMerge.placedModels` now throws `badMesh(name)` for a dangling instance (pure helper `resolve`, tested). Merged shadowed `matrix` renamed `entityMatrix`. Triangle counts pinned per asset (all six vehicle assets are 120 triangles) so a loss on both sides cannot pass.
+- VehicleMergeTests: first-tick tilt must be <= maxPitchRate/60 (the rate clamp is now tested); new `playerPitchNow` accessor with a test for player tilt reset on teleport and removeAll; id-reuse test asserts a non-zero tilt before despawn.
+- Merged task/T-049-lamps. The tyre-corner test passed unchanged (no new tolerance needed).
+- Screenshot T-027-driving.png retaken with the new models: player rear (tail lights, wheels) at 49 mph, no flicker; traffic only far ahead at that moment. No van close-up: the van is only placed when the run picks it and there is no preset for it (ViewPresets is outside my paths), so T-049-van.png was not made.

@@ -35,6 +35,9 @@ final class VehicleSync {
     /// Current smoothed tilt of a tracked traffic vehicle (radians); nil once it has despawned.
     func pitch(of id: VehicleID) -> Double? { tracked[id]?.pitch }
 
+    /// Current smoothed tilt of the player's vehicle (radians); zero before the first record.
+    var playerPitchNow: Double { playerPitch.current }
+
     /// Call once after every simulation tick with the new state.
     func record(_ state: RunState, dt: Double = 1.0 / 60) { record(player: state.player, vehicles: state.vehicles, dt: dt) }
 
