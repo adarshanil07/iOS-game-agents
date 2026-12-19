@@ -121,6 +121,10 @@ public protocol AgeAssuranceService: Sendable {
 public protocol FeelPlaying: AnyObject {
     func react(to events: [GameEvent], hud: HUDSnapshot)
     func setHapticsEnabled(_ enabled: Bool)
+    /// The in-game Reduce Motion setting; the effective value is this OR the system setting.
+    func setReduceMotion(_ enabled: Bool)
+    /// Sound-effects volume, 0...1 (Settings slider); music is separate.
+    func setEffectsVolume(_ volume: Double)
 }
 
 // MARK: Time (GameCore never reads the clock; services do and pass values in)

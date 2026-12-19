@@ -13,7 +13,7 @@ Working title "Slip Away" is never used in identifiers. Bundle id, target, schem
 | Performance target | 60 fps on iPhone 13 (A15), 120 fps where ProMotion allows; no thermal throttling in a 15-minute session. |
 | Language | Swift 6 language mode, strict concurrency `complete`, **warnings are errors** (Xcode targets via `Config/Shared.xcconfig`; every package target via `.treatAllWarnings(as: .error)`). |
 | Gate simulator | `SIM="iPhone 17 Pro"` (iOS 26.1 runtime). Parallel tasks: `"iPhone 17"`, `"iPhone Air"` (also `"iPhone 17 Pro Max"`, `"iPhone 16e"`). The iOS 18.2 simulators (iPhone 16 family) cannot run an iOS 26 app. |
-| Signing | Simulator only for now; `DEVELOPMENT_TEAM` empty. A team id goes in the git-ignored `Config/Signing.local.xcconfig`, set up with the user, never committed. |
+| Signing | `Config/Shared.xcconfig` leaves `DEVELOPMENT_TEAM` empty and optionally includes (`#include?`) the git-ignored `Config/Signing.local.xcconfig` (`*.local.xcconfig` in `.gitignore`), which sets `DEVELOPMENT_TEAM` from `secrets/apple-team-id.txt` for device and TestFlight builds; the one-line command that creates it is in `Shared.xcconfig`. Never committed (D-P12). The simulator gate passes with or without it. |
 
 ## 2. Modules
 
@@ -24,7 +24,7 @@ Working title "Slip Away" is never used in identifiers. Bundle id, target, schem
                ╱   │               │
       GameWorld    │          GameServices
          │  ╲      │               │
-         │ WorldAssets             │
+         │ WorldAssets ◄───────────┤   (GameServices reads bundled sounds)
           ╲                        ╱
            GameCore package: GameCore ─► TrafficAI, PoliceAI, Enforcement, RoadNetwork ─► CoreContracts
 tools/MapPipeline (Mac only) ─► CoreContracts        (arrows = "depends on"; no cycles)
@@ -41,7 +41,7 @@ tools/MapPipeline (Mac only) ─► CoreContracts        (arrows = "depends on";
 | **CoreTestSupport** | Test fakes (`StraightRoad`, `testTick`) shared by GameCore test targets; never linked into the app | CoreContracts | qa-engineer | `Packages/GameCore/Tests/CoreTestSupport/**` |
 | **GameWorld** | RealityKit: route meshes from route files, entity sync from `RunState`, `RunSession` (frame loop), chase camera, effects | GameCore, WorldAssets | gameplay-engineer (contracts: architect) | `Packages/GameWorld/Sources/GameWorld/**` (`Contracts/` = architect) |
 | **WorldAssets** | Bundled models, textures, audio + `manifest.json` (licence per asset) | none | art-audio | `Packages/WorldAssets/Sources/WorldAssets/Resources/**` |
-| **GameServices** | Saves, StoreKit 2, Game Center, ads protocol, haptics/audio (feel), age assurance, wall clock | GameCore | platform-ui-engineer (contracts: architect) | `Packages/GameServices/Sources/GameServices/**` (`Contracts/` = architect) |
+| **GameServices** | Saves, StoreKit 2, Game Center, ads protocol, haptics/audio (feel), age assurance, wall clock | GameCore, WorldAssets (sound files) | platform-ui-engineer (contracts: architect) | `Packages/GameServices/Sources/GameServices/**` (`Contracts/` = architect) |
 | **GameUI** | SwiftUI menus, HUD, touch controls, pause, results, settings, tutorial, `AppServices` wiring | GameCore, GameWorld, GameServices | platform-ui-engineer | `Packages/GameUI/Sources/GameUI/**` |
 | **App** | `@main`, reads build flags, builds `AppServices`, shows `RootView`; privacy manifest | GameUI (+ products for imports) | platform-ui-engineer | `App/**` |
 | **MapPipeline** | Offline OSM (+ optional TfL) → `data/routes/*.route.json` | CoreContracts | map-data task (gameplay-engineer); sanitiser files: architect | `tools/MapPipeline/**` |
@@ -68,7 +68,7 @@ Contracts are public, documented, `Sendable` value types and protocols. Engineer
 | Random.swift | `SeededGenerator`, `RandomStream`, `FNV1a64` | xoshiro256** seeded by SplitMix64; per-subsystem streams; FNV-1a for daily picks |
 | FixedStep.swift | `TickRate`, `FixedStepAccumulator` | 60 Hz fixed tick; frame-time accumulator with interpolation alpha |
 | Input.swift | `PlayerInput` | Quantised steer/throttle/brake + edge buttons (bit-exact replays) |
-| RunSetup.swift | `GameMode`, `RunSetup`, `GameClock` | What defines a run (mode, sections, car, ranked, seed, in-game clock) |
+| RunSetup.swift | `GameMode`, `RunSetup`, `GameClock` | What defines a run (mode, sections, car, ranked, seed, vanSeed, in-game clock). `vanSeed` is separate from the traffic seed (section 5.1); `RunResult.vanSeed` and `GhostTrack.vanSeed` read it from their `setup` |
 | RunState.swift | `RunState`, `RunPhase`, `RunOutcome`, `VehicleState`, `VehicleKind`, `RouteProgress`, `CameraWarning`, `ScoreState`, `Penalty`, `Offence`, `SignalState`, `PursuitState`, `Prompts` | Observable state after each tick |
 | Events.swift | `GameEvent`, `RunResult`, `Medal`, `RunStats` | What happened this tick; final result with Coins/XP computed by GameCore |
 | Simulation.swift | `GameSimulation` | `step(input:dt:)`, `quit()`, `state`; the determinism contract |
@@ -78,11 +78,11 @@ Contracts are public, documented, `Sendable` value types and protocols. Engineer
 | FeatureFlags.swift | `FeatureFlags` | `competitiveFeaturesEnabled` (section 10) |
 | SaveGame.swift | `SaveGame`, `SectionBest`, `PlayerSettings` | Save schema (section 9) |
 | Replay.swift | `InputLog`, `GhostTrack`, `Digest` | Replays, ghosts, deterministic state fingerprints |
-| HUD.swift | `HUDSnapshot` | Small Equatable HUD view of `RunState` |
+| HUD.swift | `HUDSnapshot` | Small Equatable HUD view of `RunState`, including `nearestTrafficAheadMetres` / `nearestTrafficAhead` (tutorial step 3) |
 
 **`Packages/GameWorld/Sources/GameWorld/Contracts/`**: `RunSessionDriving` (the live run as GameUI sees it), `GameEventObserver`, `RenderSpace` (the only Double→Float / yaw→quaternion conversion).
 
-**`Packages/GameServices/Sources/GameServices/Contracts/`**: `SaveStore` + `SaveLoadResult`, `AdProvider` + `AdPlacement` + `AdOutcome`, `LeaderboardService`, `PurchaseService` + `StoreProduct` + `PurchaseOutcome` + `Grant`, `AgeAssuranceService` + `AgeSignals` + `AgeBand` + `ConsentOutcome`, `FeelPlaying`, `WallClock`.
+**`Packages/GameServices/Sources/GameServices/Contracts/`**: `SaveStore` + `SaveLoadResult`, `AdProvider` + `AdPlacement` + `AdOutcome`, `LeaderboardService`, `PurchaseService` + `StoreProduct` + `PurchaseOutcome` + `Grant`, `AgeAssuranceService` + `AgeSignals` + `AgeBand` + `ConsentOutcome`, `FeelPlaying` (`react`, `setHapticsEnabled`, `setReduceMotion`, `setEffectsVolume`), `WallClock`.
 
 **Map pipeline sanitiser** (`tools/MapPipeline/Sources/MapPipelineCore/TagFilter.swift`, `Secrets.swift`, `Audit.swift`, `Projection.swift`): contract with docs/SECURITY.md rules 10-11b and R-13.
 
@@ -112,6 +112,7 @@ end of run: RunResult → Economy (GameCore) → SaveGame → SaveStore.save (as
 ### 5.1 Deterministic simulation
 - Fixed tick `world.json: simulation.fixedTickHz` = **60 Hz** (confirmed). `dt` is always `TickRate.dt`; the simulation preconditions it.
 - One `RunSetup.seed` per run (GDD 4.11). Each subsystem draws from its own `SeededGenerator.stream(.traffic | .trafficLaneChange | .signals | .police | .enforcement | .surprises | .cosmetic, seed:)`, so Time Trial traffic for a section's `trafficSeed` is identical in every mode and unaffected by police draws.
+- **Van seed (D-P10, SECURITY rule 8):** mobile-van placement uses its own generator seeded with `RunSetup.vanSeed ^ enforcement.json: mobileVan.placementSeedSalt`, never `seed`. The caller that builds the `RunSetup` picks it (GameCore never draws system randomness): Time Trial = a fresh random `UInt64` at run start (never `trafficSeed`), Clean Licence = `seed` (the init default), first run = `firstRunCandidateId` (seed unused). Two Time Trial runs with different van seeds have identical traffic. `vanSeed` is encoded only when it differs from `seed` and decodes to `seed` when absent, so older saves and pinned digests stay valid.
 - Banned in GameCore logic: `Date()`, system random, `Dictionary`/`Set` iteration order (sort or use arrays), floating-point results from RealityKit or physics. Collections in state are sorted by id.
 - **Floating point:** `Double` throughout. Same binary + same inputs is bit-exact on one device. Across devices/OS versions, libm transcendentals (`sin`, `cos`, `atan2`, `exp`) are not guaranteed identical, so GameCore uses its own polynomial versions for anything that feeds state (gameplay-engineer adds `GameCore/Math/DMath.swift` in the driving task; QA pins test vectors).
 - **Verification:** `Digest.of(state)` (sorted-key JSON, FNV-1a) compares states; QA replays recorded `InputLog`s and checks the final digest. `Digest` fails closed: non-finite floats encode as `"nan"`/`"inf"`, any other encode failure traps (never a shared 0); a pinned digest test guards the encoding.
@@ -143,7 +144,8 @@ Arcade, kinematic, in GameCore: bicycle-model steering with grip limit, accelera
 - Tests, the playtest harness and replays read `<repo>/data/tuning` directly.
 
 ### 7.2 Route files
-- `data/routes/<sectionId>.route.json` (generated by `tools/MapPipeline`, owned by the map-data task) and optional `data/routes/<sectionId>.tfl.<layer>.json`. Bundled as `routes/` by a folder reference the architect adds when the first file exists.
+- `data/routes/<sectionId>.route.json` (generated by `tools/MapPipeline`, owned by the map-data task) and optional `data/routes/<sectionId>.tfl.<layer>.json`. Bundled as the folder `routes/` (folder reference in the app target, T-020b), read at `Bundle.main.resourceURL!.appending(path: "routes")`. Everything in `data/routes/` ships, so only built, audited route files go there.
+- **Cameras:** level files call the van `type: mobileSpeed`; `CameraType(levelType:)` and `CameraType` decoding map it to `.mobileVan` (route files always write `mobileVan`). Van records carry `CameraData.placement` (`verge` | `sideRoadMouth`, from `mobileVanCandidates[].placement`); it is nil for every other camera and omitted from the JSON when nil.
 - JSON, sorted keys, coordinates rounded to 1 cm: diffable and deterministic (same inputs = same bytes). Expected 1 to 3 MB per section; if a file passes 4 MB the pipeline also writes an LZFSE-compressed copy and the loader prefers it.
 - `formatVersion` = 1; loaders reject other versions.
 - **Adding a road or section is data only:** add the section to `data/levels`, run `map-pipeline fetch` and `build`, commit the output. No Swift changes.
@@ -175,7 +177,7 @@ data/levels/<route>.json (bounds, start/finish, cameras, shop slots, trafficSeed
 - **Audit fails closed (binding):** a missing, unreadable or empty list, no paths, a path that does not exist or cannot be read, or paths containing no files exit 2. Folders and `.app` bundles are scanned recursively (hidden files included); every file is read as bytes and matched as lossy UTF-8 and as UTF-16 (both byte orders). Matching is case-insensitive and whole-word (no letter or digit directly before or after, so names like "A&Z" work). **Limits:** it cannot catch near-spellings, spacing or punctuation variants, names in compressed data (`Assets.car`, LZFSE copies: audit the uncompressed sources), or names drawn in images, textures and models; security-compliance and art review cover those.
 - **TfL key:** `TflKey.load()` reads Keychain generic password service `tfl-app-key` (or `TFL_APP_KEY`). Never printed, logged, cached or put in errors; every URL printed or saved goes through `Redact.url`. The app never calls TfL. TfL features stay in their own files, never merged into OSM features; deleting a file removes the layer (R-13).
 - **Verification:** each section has a verification task (game-designer) that checks lanes, limits, camera facing, start/finish and side roads against OSM and sets `verified` in `data/levels`; the pipeline copies it to `Provenance.verified` and per-limit `verified`.
-- **Attribution:** `Provenance.attributions` feeds the credits/About screen ("© OpenStreetMap contributors, ODbL"; TfL lines exactly as docs/SECURITY.md rule 5 when a TfL file is present).
+- **Attribution:** `Provenance.attributions` feeds the credits/About screen with each line exactly as docs/SECURITY.md rule 5 words it. For OSM that is `Provenance.osmAttribution`: "Map data © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright" (the pipeline writes the constant, never its own copy); TfL lines likewise when a TfL file is present. The OSM extract date of every bundled route file is listed in `docs/CREDITS.md`.
 
 ## 9. Save format
 
@@ -228,7 +230,7 @@ data/levels/<route>.json (bounds, start/finish, cameras, shop slots, trafficSeed
 
 ## 14. Tests and the gate
 
-- One Swift Testing target per module (GameCore package: 7 incl. CoreTestSupportTests; GameWorld, GameServices, GameUI, WorldAssets: 1 each) plus the `LondonDriveUITests` XCUITest launch smoke test. All are in the shared `LondonDrive` scheme; `scripts/gate.sh` runs `swift test` on GameCore (Mac) and then the scheme on the simulator.
+- One Swift Testing target per module (GameCore package: 7 incl. CoreTestSupportTests; GameWorld, GameServices, GameUI, WorldAssets: 1 each) plus the `LondonDriveUITests` XCUITest launch smoke test. All are in the shared `LondonDrive` scheme; `scripts/gate.sh` runs `swift test` on GameCore (Mac) and then the scheme on the simulator with a result bundle (`build/gate.xcresult`). It prints passed/total per test bundle and fails if any `.testTarget` in `Packages/*/Package.swift` (or `LondonDriveUITests`) ran no tests, so a new test target must be added to the scheme in the same change.
 - Data-driven tests read `<repo>/data/...` via `#filePath`, which works on the Mac and in the simulator.
 - `tools/MapPipeline` tests run with `swift test --package-path tools/MapPipeline` (Mac only, not in the gate; every change to the pipeline runs them).
 - Every test has at least one `#expect` on real behaviour. Stubs get tests that pin what the stub does (no events, no ids taken, no random draws) until the feature task replaces them.

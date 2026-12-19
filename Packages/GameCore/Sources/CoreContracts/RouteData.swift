@@ -59,7 +59,8 @@ public struct RouteSectionData: Hashable, Codable, Sendable {
 
 /// Where the data came from. Feeds the credits screen and `docs/CREDITS.md`.
 public struct Provenance: Hashable, Codable, Sendable {
-    /// e.g. "© OpenStreetMap contributors, ODbL".
+    /// Credit lines shown on the splash and in Settings > About > Data licences, each exactly as
+    /// docs/SECURITY.md rule 5 words it. For OSM data that is `Provenance.osmAttribution`.
     public var attributions: [String]
     /// OSM extract date (yyyy-MM-dd) the file was built from. Not a build timestamp (keeps output stable).
     public var osmExtractDate: String
@@ -71,6 +72,10 @@ public struct Provenance: Hashable, Codable, Sendable {
         self.attributions = attributions; self.osmExtractDate = osmExtractDate
         self.pipelineVersion = pipelineVersion; self.verified = verified
     }
+
+    /// The OpenStreetMap credit, word for word as docs/SECURITY.md rule 5 requires. The map pipeline writes
+    /// this constant (never its own copy) into every route file; tests compare against it.
+    public static let osmAttribution = "Map data © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright"
 }
 
 /// Reference back to source data for verification (never shipped as a name).
@@ -236,6 +241,22 @@ public struct SignalData: Hashable, Codable, Sendable {
 
 public enum CameraType: String, Hashable, Codable, Sendable {
     case fixedSpeed, averageSpeed, redLight, busLane, boxJunction, mobileVan
+
+    /// Maps a `data/levels` camera `type` to the runtime type. Level files call the van `mobileSpeed`
+    /// (docs/SECURITY.md rule 8 wording); at runtime it is `mobileVan`. Every other level type is the raw value.
+    public init?(levelType: String) {
+        if levelType == "mobileSpeed" { self = .mobileVan } else { self.init(rawValue: levelType) }
+    }
+
+    /// Decodes the runtime names and the level-file alias `mobileSpeed`; always encodes the runtime name.
+    public init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let type = CameraType(levelType: raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath,
+                                                    debugDescription: "Unknown camera type \(raw)"))
+        }
+        self = type
+    }
 }
 
 /// An enforcement camera (GDD 4.6). Matches `data/levels` camera records.
@@ -261,13 +282,25 @@ public struct CameraData: Hashable, Codable, Sendable {
     /// Signal / bus lane / yellow box this camera watches (design cameras).
     public var anchor: SourceRef?
     public var source: [SourceRef]
+    /// Where a mobile van parks (`mobileVanCandidates[].placement` in the level file). Nil for every other type.
+    public var placement: VanPlacement?
+
+    /// Mobile-van parking spot kinds (GDD 4.6.1). Never on a pole, gantry or fixed housing (SECURITY rule 8).
+    public enum VanPlacement: String, Hashable, Codable, Sendable {
+        /// On the verge beside the carriageway.
+        case verge
+        /// In the mouth of a side road, facing the route.
+        case sideRoadMouth
+    }
+
     public init(id: CameraID, type: CameraType, origin: Origin, illustrative: Bool, position: Vec3, enforcesRoad: RoadID,
                 facingVerified: Bool, triggerLine: LineSegment, triggerDistance: Double, exitLine: LineSegment?,
-                exitDistance: Double?, limitMph: Int, anchor: SourceRef?, source: [SourceRef]) {
+                exitDistance: Double?, limitMph: Int, anchor: SourceRef?, source: [SourceRef],
+                placement: VanPlacement? = nil) {
         self.id = id; self.type = type; self.origin = origin; self.illustrative = illustrative; self.position = position
         self.enforcesRoad = enforcesRoad; self.facingVerified = facingVerified; self.triggerLine = triggerLine
         self.triggerDistance = triggerDistance; self.exitLine = exitLine; self.exitDistance = exitDistance
-        self.limitMph = limitMph; self.anchor = anchor; self.source = source
+        self.limitMph = limitMph; self.anchor = anchor; self.source = source; self.placement = placement
     }
 }
 
