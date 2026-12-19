@@ -32,5 +32,12 @@
     "outline": "#101418"
   },
   "colourBlindModes": ["off", "protanopia", "deuteranopia", "tritanopia"],
+  "_statusColoursNote": "GameUI reads okColour / warningColour for the current colourBlindModes setting instead of hard-coding them. okColour = within limit, ready, good; warningColour = over limit, camera ahead, penalty. Shapes and icons stay as in overLimitState (colour is never the only cue). Tritanopia (blue-yellow confusion) keeps the red-versus-cyan axis: teal versus vermilion, with vermilion the lighter of the two so the pair also differs in brightness. Keys of statusColoursByColourBlindMode match colourBlindModes exactly.",
+  "statusColoursByColourBlindMode": {
+    "off":          { "okColour": "#2F7DE1", "warningColour": "#F28C28" },
+    "protanopia":   { "okColour": "#2F7DE1", "warningColour": "#F28C28" },
+    "deuteranopia": { "okColour": "#2F7DE1", "warningColour": "#F28C28" },
+    "tritanopia":   { "okColour": "#00858C", "warningColour": "#FF5A36" }
+  },
   "pauseAutoOnBackground": true
 }
