@@ -48,8 +48,8 @@ acceptance:
 - Open risks listed in docs/SECURITY.md
 
 ## T-003 Architecture, contracts and starter project
-owner: technical-architect · status: todo
-paths: docs/ARCHITECTURE.md, docs/DECISIONS.md, App/**, Packages/**, Config/**, *.xcodeproj, *.xcworkspace, .gate-scheme
+owner: technical-architect · status: doing
+paths: docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-003-technical-architect.md, App/**, Packages/**, UITests/**, Config/**, tools/**, *.xcodeproj, *.xcworkspace, .gate-scheme, .gitignore
 depends: T-001, T-005, Concept checkpoint
 spec: docs/BRIEF.md#13-first-steps (step 4), docs/GDD.md
 acceptance:
@@ -126,7 +126,7 @@ acceptance:
 - GDD §11 table marks each X item as resolved by D-P03
 
 ## T-012 Mirror achievement renames and 9+ event fill
-owner: game-designer · status: todo
+owner: game-designer · status: review
 paths: data/tuning/achievements.json, data/tuning/events.json, docs/reports/T-012-game-designer.md
 depends: T-009, T-011
 spec: docs/GROWTH.md (achievement table, live-ops calendar), docs/SECURITY.md rule 23-24, §4a

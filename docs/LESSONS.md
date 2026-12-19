@@ -7,3 +7,4 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [art-audio] Shop spin-offs: copy the building, layout and colour feel, never the name or logo; no near-spellings or sound-alikes of the real name.
 - [technical-architect] OSM data carries real shop and brand names: the map import must strip them; QA greps the built app for them.
 - [growth-liveops] Avoid famous names in titles (e.g. Charlie Brown, Houdini) even when a real place shares it; App Store Connect IDs are permanent, so never put the working title or old mode names in them.
+- [all] Min iOS is 26.0: run the gate with SIM="iPhone 17 Pro" (parallel tasks: "iPhone 17", "iPhone Air"). The iPhone 16 simulators run iOS 18 and cannot run the app.

@@ -1,0 +1,6 @@
+// Owner: technical-architect. UI test target settings.
+PRODUCT_NAME = LondonDriveUITests
+PRODUCT_BUNDLE_IDENTIFIER = com.adarshanil.londondrive.uitests
+GENERATE_INFOPLIST_FILE = YES
+TEST_TARGET_NAME = LondonDrive
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @loader_path/Frameworks
