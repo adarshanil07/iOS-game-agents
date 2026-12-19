@@ -5,8 +5,9 @@ import MapPipelineCore
 
 let usage = """
 usage: map-pipeline <command> [options]
-  fetch  --section r1s1 [--tfl]        download OSM for the section bounds (data/levels) into build/map-cache/
-  build  --section r1s1                build data/routes/r1s1.route.json from the cache + data/levels
+  fetch  --section r1s1 [--repo <root>]   download OSM for the section bounds (data/levels) into build/map-cache/
+  build  --section r1s1 [--banned <file>] [--repo <root>]
+                                       build data/routes/r1s1.route.json from the cache + data/levels
   audit  [--banned <file>] <paths...> fail if any banned real shop/brand name appears in the files or
                                        folders (recursive). Default list: secrets/banned-names.txt (git-ignored;
                                        run from the repo root). Exit 0 clean, 1 names found, 2 cannot audit.
@@ -40,8 +41,28 @@ case "audit":
         exit(2)
     }
 case "fetch", "build":
-    print("\(command): not implemented yet (map pipeline task)")
-    exit(2)
+    var opts = Array(args.dropFirst())
+    func option(_ name: String) -> String? {
+        guard let i = opts.firstIndex(of: name), i + 1 < opts.count else { return nil }
+        let v = opts[i + 1]
+        opts.removeSubrange(i...(i + 1))
+        return v
+    }
+    guard let section = option("--section") else { print(usage); exit(64) }
+    let banned = option("--banned") ?? BannedNames.defaultPath
+    let root = URL(filePath: option("--repo") ?? FileManager.default.currentDirectoryPath, directoryHint: .isDirectory)
+    if opts.contains("--tfl") { print("--tfl is not available in the slice (TfL layers are v1)"); exit(64) }
+    do {
+        if command == "fetch" {
+            try await Commands.fetch(repoRoot: root, section: section) { print($0) }
+        } else {
+            try Commands.build(repoRoot: root, section: section, bannedPath: banned) { print($0) }
+        }
+        exit(0)
+    } catch {
+        print("\(command) FAILED: \(error)")
+        exit(2)
+    }
 default:
     print(usage); exit(64)
 }
