@@ -20,12 +20,22 @@ public protocol RunSessionDriving: AnyObject, Observable {
     var isPaused: Bool { get set }
     /// Non-nil once the run has ended.
     var result: RunResult? { get }
-    /// Same setup, same seed, fresh simulation.
+    /// Same setup (so the same `seed`, `vanSeed` and first-run flag), fresh simulation. If that fails,
+    /// `restartError` is set and the old run stays on screen, paused.
+    /// A new Time Trial attempt needs a fresh `vanSeed` (D-P10), so build a new session for it instead.
     func restart()
+    /// Why the last `restart()` failed; nil when it worked. GameUI must show it and not resume the old run.
+    var restartError: (any Error)? { get }
     /// Ends the run as quit (nothing paid).
     func quit()
-    /// Observers are held weakly and called on the main actor after each frame's ticks.
+    /// Observers are held weakly and called on the main actor after a frame's ticks, only when there were
+    /// events. Per-frame work (engine sound) belongs in GameUI's frame loop, not in an observer.
     func addObserver(_ observer: any GameEventObserver)
+}
+
+extension RunSessionDriving {
+    /// For sessions whose `restart()` cannot fail (scripted previews and fakes).
+    public var restartError: (any Error)? { nil }
 }
 
 /// Reacts to simulation events: haptics/audio (GameServices via GameUI), tutorial, effects.

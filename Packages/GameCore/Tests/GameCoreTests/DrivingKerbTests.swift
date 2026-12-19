@@ -38,15 +38,19 @@ import RoadNetwork
     @Test func a_kerb_contact_breaks_the_chain_and_clean_stretch() throws {
         var sim = try runningSim(tuning: tuning)
         sim.state.score.chain = 3
+        sim.state.score.chainSecondsLeft = 10          // a live chain window (T-026 expires a chain with none)
         sim.state.score.cleanStretchMetres = 120
         sim.placePlayer(Pose(position: Vec3(4.0, 0, -500), yaw: -0.3), speedMps: 12)
-        let events = sim.tick(.neutral, count: 120)
+        // The stretch restarts from 0 at the contact (T-026: it grows again as the car keeps driving clean).
+        var events: [GameEvent] = []
+        for _ in 0..<120 where !events.contains(.chainBroken(length: 3)) { events += sim.tick(.neutral) }
         #expect(events.contains(.chainBroken(length: 3)))
         #expect(sim.state.score.cleanStretchMetres == 0)
     }
 
     @Test func driving_into_the_end_of_the_road_stops_the_car() throws {
-        var sim = try runningSim(road: StraightRoad(lengthMetres: 300), tuning: tuning)
+        // Free Roam has no finish line (T-026), so the car meets the end of the road, not the finish.
+        var sim = try runningSim(road: StraightRoad(lengthMetres: 300), setup: driveSetup(mode: .freeRoam), tuning: tuning)
         sim.placePlayer(Pose(position: Vec3(0, 0, -250), yaw: 0), speedMps: 10)
         sim.tick(.neutral, count: 60 * 10)
         #expect(sim.state.player.speedMps == 0 || sim.state.player.speedMps < 0.01)

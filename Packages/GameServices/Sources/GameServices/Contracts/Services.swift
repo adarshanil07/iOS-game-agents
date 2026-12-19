@@ -125,6 +125,11 @@ public protocol FeelPlaying: AnyObject {
     func setReduceMotion(_ enabled: Bool)
     /// Sound-effects volume, 0...1 (Settings slider); music is separate.
     func setEffectsVolume(_ volume: Double)
+    /// Builds sounds before the first countdown so it does not hitch. Call once while loading.
+    func warmUp()
+    /// Silences everything, including the engine and wind loops. Call on pause, on leaving a run and when the
+    /// app stops being active; the next `react` during a run starts the loops again.
+    func stopAll()
 }
 
 // MARK: Time (GameCore never reads the clock; services do and pass values in)

@@ -36,6 +36,9 @@ public struct SectionBest: Hashable, Codable, Sendable {
     public var ranked: Bool
     /// Time Trial final time; nil for points modes.
     public var bestFinalSeconds: Double?
+    /// Best points for points modes; nil for Time Trial. Display only: never submit or back-fill it to a
+    /// leaderboard, and never grant Coins, XP, medals or achievements from it. Leaderboard scores come only from
+    /// the `RunResult` of a run that just finished in this session and passed `RunPlausibility` (docs/SECURITY.md).
     public var bestPoints: Int?
     public var bestMedal: Medal?
     /// File name of the stored ghost (`<id>.ghost`), v1.
