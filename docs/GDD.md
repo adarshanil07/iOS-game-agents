@@ -1,5 +1,5 @@
 # Slip Away (working title): Game Design Document
-owner: game-designer · status: draft v2.2 (T-007, T-011 competitive switch per D-P03, T-033 camera van per D-P08, 2026-12-19, applies the user's decisions), waiting for the user's approval
+owner: game-designer · status: draft v2.3 (T-007, T-011 competitive switch per D-P03, T-033 camera van per D-P08, T-035 save limits and review fixes, 2026-12-19, applies the user's decisions), waiting for the user's approval
 
 "Slip Away" is a working title only: not public, may change, and needs App Store and trade mark clearance before any public use (BRIEF Producer decisions). The police-escape mode is **Shake the Tail** (mode id `shakeTheTail`).
 
@@ -64,20 +64,21 @@ All HUD inside the safe area (notch and home indicator clear). Layout keys in `h
 
 ## 3b. First 60 seconds (`tutorial.json`)
 
-The first launch skips all menus and drops the player into a Time Trial of section r1s1 (Charlie Brown's Roundabout to Crooked Billet) in the Nippy, unranked, with traffic at `firstRun.trafficDensityFactor` of normal and no Coin fines for tickets. A 3 s countdown runs with the Charlie Brown's Roundabout flyovers ahead. The first run always uses camera-van spot `r1s1_van1` (930 m, `mobileVanRules.firstRunCandidateId`) so step 4 comes early.
+The first launch skips all menus and drops the player into a Time Trial of section r1s1 (Charlie Brown's Roundabout to Crooked Billet) in the Nippy, unranked, with traffic at `firstRun.trafficDensityFactor` of normal and no Coin fines for tickets. A 3 s countdown runs with the Charlie Brown's Roundabout flyovers ahead. The first run never draws the van: it is locked to camera-van spot `r1s1_van1` (930 m; `tutorial.json: firstRun.mobileVanCandidateId`, which must equal the level file's `mobileVanRules.firstRunCandidateId`) so step 4 comes early. Replaying the tutorial from Settings uses the same spot.
 
 | Step | Trigger | Prompt (upper-centre, max `promptMaxWords` words) | Highlight | Done when | Timeout |
 |---|---|---|---|---|---|
 | 1 gas | Countdown ends | "Hold to drive" | GAS pedal pulses | Speed > `steps[gas].doneValue` m/s | none |
 | 2 steer | 2 s after step 1 done | "Drag to steer" | Left-half steer zone | Steer input above 0.5 for 0.5 s total | 15 s |
 | 3 near miss | A traffic car within 60 m ahead | "Pass close for points" | Ring on the nearest traffic car | First near miss | 20 s |
-| 4 camera | First speed camera on the player's carriageway within 300 m (on r1s1: the camera van) | "Speed camera! Slow down to the limit" | Speed-limit roundel | Car passes the camera | none |
+| 4 camera | `playerCarriagewayCameraAheadWithinMetres`: the first camera that enforces the player's carriageway (`enforcesPlayerRoute` true: fixed, average-speed or mobile van) within `steps[camera].triggerValue` (300 m) of route distance ahead. On the first run this is the van `r1s1_van1`, so it fires at route distance 630 m. Cameras on the other carriageway (`r1s1_cam1`, `r1s1_cam2`) never trigger it | "Speed camera! Slow down to the limit" | Speed-limit roundel | Car passes the camera | none |
 | 4b brake | Step 4 active and still over tolerance at 120 m from the camera | "Tap to brake" | BRAKE pedal | Brake pressed | none |
 
 Rules:
 - Any step whose action the player already did before its prompt completes silently (`anyStepAutoCompletesIfActionDoneBeforePrompt`).
 - A "Skip" button (top-left, beside pause) ends the tutorial at once; the run continues normally. Tutorial completion is saved; it never shows again unless replayed from Settings.
 - After the finish the results screen shows time, points, Coins and the medal, then a single "Next" button to the main menu. Steps 1 to 4 have all happened within roughly the first 45 s at normal driving speed (the first-run van `r1s1_van1` is 930 m from the start; its warning starts at 630 m, about 30 s in).
+- Test: on the first run, step 4 starts on the tick the player's route distance reaches 630 m (± one tick), never earlier, and the van stands at `r1s1_van1` for any run seed.
 - Later lessons fire once, at first use (`laterTeaching`): Shake the Tail, Clean Licence and the first x2 chain.
 
 ## 4. Rules
@@ -134,7 +135,7 @@ Format: **Given / When / Then.** Keys in brackets.
 - **Red-light, bus-lane and box-junction cameras: `source: design`, `illustrative: true`.** There is no usable official camera-location dataset (docs/SECURITY.md verdict 11). The designer places each one at a **real anchor feature** on the route: a signal stop line, a bus lane or a yellow box. Anchors come from OSM or, optionally, from the TfL open-data layers (TfL Traffic Signals, TfL Bus Lanes, TfL Yellow Box Junctions). A real anchor does not mean a real camera is there. If the map-data task cannot find a camera's anchor in OSM or TfL data, the camera is **dropped**, never moved to an invented spot. Slots per section: `cameras[]` entries with `anchor` in the level files.
 - **TfL layers are optional.** If used: each layer stays in its own file, never merged into OSM features; credits on splash and in About exactly as docs/SECURITY.md rule 5 (`Powered by TfL Open Data` + OS/Geomni + OGL lines); source, layer URL and extract date in `docs/CREDITS.md`; the API key (if any) is never committed and agents never read it. If the TfL layers are not used, anchors come from OSM only.
 - **About screen** always shows `enforcement.json: cameraSources.aboutScreenNote` ("Camera positions are illustrative and may not match real enforcement cameras."). The game never uses device location and never presents itself as a real camera guide.
-- **Mobile camera vans: `source: design`, `illustrative: true`, level `type: mobileSpeed`.** Placed from the van seed (`mobileVan.vanSeedSource`, 4.11) among design candidate spots (`mobileVanCandidates` in the level section) chosen from road geometry only. Clean Licence on every section; Time Trial only on the sections in `enforcement.json: mobileVan.timeTrialSections` (r1s1, D-P08). Details in 4.6.1.
+- **Mobile camera vans: `source: design`, `illustrative: true`, level `type: mobileSpeed`.** Placed from the van seed (`mobileVan.vanSeedSource`, 4.11) among design candidate spots (`mobileVanCandidates` in the level section) chosen from road geometry only. `mobileVan.modes` lists `cleanLicence` and `timeTrial`: Clean Licence on every section; Time Trial only on the sections in `enforcement.json: mobileVan.timeTrialSections` (r1s1, D-P08), every other Time Trial section has no van (`mobileVan._modesNote`). Shake the Tail and Free Roam have no vans. Details in 4.6.1.
 
 | Camera type | Placement (data) | Detects | Offence rule (testable) | Scope |
 |---|---|---|---|---|
@@ -158,8 +159,10 @@ Camera direction: each camera enforces only the carriageway it faces. Where OSM 
 
 #### 4.6.1 Mobile camera van (`enforcement.json: mobileVan`, spots in `data/levels` `mobileVanCandidates`)
 - **What it looks like:** a parked, clearly marked mobile speed-camera van: our `deliveryVan` body (`traffic.json: sizesMetres.deliveryVan`), high roof, in the fictional police force's livery (Capital Patrol placeholder, 4.7) or a generic livery with the words "SPEED CHECK" on the sides and rear and our own camera icon (the HUD camera icon, not a road-sign pictogram). Camera housing in the rear window, a small roof mast. No real partnership, council, Met or TfL name, logo or mark, and no copy of a real enforcement van's layout (SECURITY rules 7, 15). Art: art-audio; security-compliance checks the livery.
-- **Where:** parked on the left verge (van centre `verge.lateralOffsetOutsideEdgeLineMetres` outside the left edge line), facing the direction of travel, rear camera looking back at approaching traffic; or in a side-road mouth. Never on a pole, gantry or fixed-camera housing, never in a lane. It is solid: hitting it is normal contact (4.1).
-- **Which spot:** the section's `mobileVanCandidates` are fixed design spots chosen from road geometry only (method recorded in the level file `mobileVanRules.method`; never from police, TfL, council or safety-camera-partnership lists, FOI files or commercial camera databases). At run start a separate generator seeded with the van seed XOR `placementSeedSalt` picks the spot(s) (`mobileVanRules.pickRule`). In Time Trial the van has its own per-run seed (`vanSeedSource`), so the spot changes each run while traffic, seeded by `trafficSeed`, stays the same; in Clean Licence it comes from the run seed. The seed is saved with the run result and ghost. The first-launch tutorial run always uses `firstRunCandidateId` (`r1s1_van1`).
+- **Where:** in every placement the camera is the rear window, looking back at approaching traffic on the carriageway it enforces. Never on a pole, gantry or fixed-camera housing, never in a lane. It is solid: hitting it is normal contact (4.1).
+  - **Verge (and layby):** parked on the left verge (van centre `verge.lateralOffsetOutsideEdgeLineMetres` outside the left edge line), facing the direction of travel, so the rear camera looks back along the carriageway.
+  - **Side-road mouth (`r1s1_van4`):** the van has driven nose-first into the side road (the service road, `sideRoadOsmWay` in the level file) and parked on that road's left edge, its front bumper `sideRoadMouth.noseIntoSideRoadMetres` (10 m) in from the main road's edge line, measured along the side road centreline. Its body is turned `sideRoadMouth.bodyAngleFromSideRoadAxisDegrees` (30°) from the side road's axis, towards the approaching westbound traffic, so the rear window looks out across the mouth and back along the main carriageway. This is what the level file's "facing the main carriageway at 30 degrees" means: the camera (rear) faces the main carriageway, the nose points into the service road. The service road lane stays clear. Detection still uses route distance and the line-of-sight ray from the van's rear (below), exactly as for verge vans. Test: van4's rear-window point has a clear line of sight to a car on the westbound lanes at d = atM − 100 with no traffic between.
+- **Which spot:** the section's `mobileVanCandidates` are fixed design spots chosen from road geometry only (method recorded in the level file `mobileVanRules.method`; never from police, TfL, council or safety-camera-partnership lists, FOI files or commercial camera databases). At run start a separate generator seeded with the van seed XOR `placementSeedSalt` picks the spot(s) (`mobileVanRules.pickRule`). In Time Trial the van has its own per-run seed (`vanSeedSource`), so the spot changes each run while traffic, seeded by `trafficSeed`, stays the same; in Clean Licence it comes from the run seed. The seed is saved with the run result and ghost. The first-launch tutorial run always uses `firstRunCandidateId` (`r1s1_van1`; `tutorial.json: firstRun.mobileVanCandidateId`).
 - **r1s1 candidates:** `r1s1_van1` 930 m (verge), `r1s1_van2` 2250 m (verge), `r1s1_van3` 3450 m (verge), `r1s1_van4` 4962 m (service-road mouth); all westbound, left side, 50 mph.
 - **How it warns:** exactly like a fixed camera (`warnsLikeFixedCamera`): HUD camera icon with distance from `warning.hudWarningDistanceMetres` (300 m) and beeps at `beepAtDistancesMetres` (300 m, 150 m). Tutorial step 4 fires on it.
 - **Limit and tolerance:** the van's `limitMph` is the posted OSM limit at its spot (50 mph for every r1s1 candidate). Offence when speed > limit × 1.10 + 2 mph (`speedTolerance`): above 57 mph at 50; 56.9 mph is legal.
@@ -253,6 +256,8 @@ Test: same seed + same recorded inputs at the fixed tick = identical final state
 - Getting a higher medal also awards the lower ones not yet held (`economy.json: medalRewardsAreCumulative`).
 
 **Coins and XP per run:** Coins = floor(points × `economy.json: runPayout.coinsPerPoint`) + `finishCoinBonus` (only if finished) − fines (never below 0). XP = floor(points × `progression.json: xp.xpPerPoint`) + `xpForFinishingSection` if finished. Quitting from the pause menu pays nothing. Target: a typical 2 to 3 minute run pays about `runPayout.targetCoinsPerTypicalRun` Coins (worked estimate in the report).
+
+**Physically possible times** (`modes.json: saveLimits`): each section and full route has `minPhysicalSeconds`, the time below which no run is possible even in the fastest car, fully upgraded, boosting the whole way (`saveLimits.formula`: floor(length × `lengthSafetyFactor` / `speedCeilingMps`); r1s1 = 38 s against a 155 s gold). A saved best time that is not finite or is below its section's value is removed on load (that section shows no best) and reported as repaired with a neutral message; a finished run below it never becomes a best. The minimum is per section, never one global value. Tests: a saved r1s1 best of 37.9 s is removed; 38.0 s is kept; a section missing from the table fails tuning load.
 
 **Leaderboards** (`modes.json: leaderboards`): Time Trial and Clean Licence one per section, plus full-route boards for r1 and r2 (r3 and r4 are single-section); Shake the Tail one per route (it always drives a full route); one weekly featured board (`events.json: weeklyFeaturedBoard`). Ranked runs only, all with equal tuning (`rankedUsesEqualTuning`), so Coins can never buy a leaderboard advantage. Board ids, challenge flags and Game Center set-up: `docs/GROWTH.md` 1.2.
 
@@ -355,6 +360,7 @@ One soft currency, **Coins**, plus **XP** (not buyable). Real-money prices, ad f
 - **Sinks:** cars (`cars.json: priceCoins`, 180,000 total), upgrades (about 122,000 total), cosmetics (`economy.json: cosmetics`: paints, car wheels (rims), stripes, plate frames, custom plates; about 48,000 total; cosmetics bought once work on every car). No repair costs, fuel or consumables.
 - **Custom number plates:** `customPlate` length and characters; a bad-word filter is required (list owned by security-compliance). Default plate = car name.
 - Any purchase over `confirmPurchaseAboveCoins` asks for confirmation; no item costs more than `maxItemPriceCoins`.
+- **Save limits** (`economy.json: saveLimits.maxCoins`, `progression.json: saveLimits.maxXP`): on load, a Coins or XP total below 0 or above its cap is impossible and that one field is reset to 0 and reported with a neutral message ("Some progress could not be read and was reset"), never "tamper" or "cheat". Because over-cap resets to 0, both caps sit about 38x above the most a player could ever hold (non-stop play for 10 years plus 1,000 of the largest Coin pack; derivation in each file's `_derivation`). The caps are never shown to the player. XP keeps counting after the top level. Tests: Coins = maxCoins loads unchanged; maxCoins + 1 loads as 0 with one repair reported; −1 loads as 0.
 - **Fun at zero spend:** everything is earnable with Coins and XP; ranked leaderboards use equal tuning; no energy, timers or paywalls on routes or modes. Ads never appear while driving, in the countdown, the tutorial, the first run, Free Roam or right after a purchase (`economy.json: adCaps.neverDuring`).
 - **Daily reward (user decision):** a fixed **7-day calendar** (`economy.json: dailyCalendar`), every day's reward shown in advance. One claim per UTC day; a missed day pauses it, never resets it; after day 7 it starts again at day 1. A rewarded ad may double that day's fixed reward, never randomise it. There is no reward wheel, spin, mystery box or random drop anywhere in the game (`randomRewards: false`; docs/SECURITY.md rule 18).
 - **Ads and caps:** formats, placements and caps are owned by docs/MONETIZATION.md; the numbers are mirrored in `economy.json: adCaps` so code and tests read one place. All ads are non-personalised with child treatment for every player.
@@ -373,7 +379,7 @@ A bundled 13-week calendar (91 days) from docs/GROWTH.md 5, switched on by the d
 
 ## 8. Feel
 
-Numbers per event in `feel.json: events` (haptic level, haptic seconds, shake metres and seconds, FOV kick degrees and seconds, popup seconds). Haptic levels light/medium/heavy are defined in `feel.json: haptics`. Speed effects: speed lines from `speedEffects.speedLinesFromMps`, motion blur from `motionBlurFromMps`.
+Numbers per event in `feel.json: events` (haptic level, haptic seconds, shake metres and seconds, FOV kick degrees and seconds, popup seconds). Haptic levels light/medium/heavy are defined in `feel.json: haptics`. Speed effects: speed lines from `speedEffects.speedLinesFromMps`, motion blur from `motionBlurFromMps`. The continuous engine and wind layers (Accelerating, High speed rows) mix by `feel.json: placeholderSynthMix`: engine pitch = speed fraction × `engine.pitchRangeCents`, engine volume = `engine.volumeAtRest` + `engine.volumeGainAtFullSpeed` × speed fraction, wind volume (at high speed only) = `wind.volumeAtRest` + `wind.volumeGainAtFullSpeed` × speed fraction, where speed fraction = speed / `speedEffects.maxMotionBlurAtMps`, clamped to 0..1. These are the placeholder-synth values; they stay the mix source when real sounds arrive and are re-tuned by ear then.
 
 | Event | Animation | Particles | Sound | Haptic | Camera | Reduce Motion version |
 |---|---|---|---|---|---|---|
@@ -420,7 +426,7 @@ The slice is done when all of these work, and nothing else is required:
 7. **Controls:** drag steer + pedals only. Chase camera only.
 8. **First 60 seconds:** tutorial steps 1 to 4b.
 9. **Feel:** rows of section 8 for GO, accelerating, high speed, near miss, chain, scrape, crash, wreck, camera warning, camera flash, finish, medal; Reduce Motion versions of each.
-10. **Save:** Coins total and r1s1 best time saved locally (Codable or SwiftData per ARCHITECTURE).
+10. **Save:** Coins total and r1s1 best time saved locally (Codable or SwiftData per ARCHITECTURE), with the save limits of sections 5 and 7 (`saveLimits` in `economy.json`, `progression.json`, `modes.json`).
 11. **Settings:** Reduce Motion, haptics on/off, colour-blind HUD mode.
 12. Works offline; no ads, no purchases, no analytics in the slice.
 
@@ -451,6 +457,7 @@ The slice is done when all of these work, and nothing else is required:
 | Other 14 cars, upgrades, cosmetics, plates | | ✓ | |
 | XP, levels, unlocks | | ✓ | |
 | Coins earned and saved | ✓ | ✓ | |
+| Save limits (Coins and XP caps, per-section minimum times) | ✓ | ✓ | |
 | Daily/weekly challenges, 7-day calendar, medals with Coin rewards | | ✓ | |
 | Achievements (24, `achievements.json`) | | ✓ | |
 | Competitive switch, both states tested | | ✓ | |
@@ -501,6 +508,10 @@ The slice is done when all of these work, and nothing else is required:
 | 2026-12-19 | D-34 Van placement uses its own generator (van seed XOR `placementSeedSalt`; van seed per `mobileVan.vanSeedSource`: fresh per run in Time Trial, run seed in Clean Licence) | Placing or removing vans must never shift traffic draws, so ghosts and ranked traffic stay identical |
 | 2026-12-19 | D-35 Traffic sizes, acceleration (2.0 m/s²) and lane-ownership threshold (0.5) move into `traffic.json` | No magic numbers in TrafficAI (T-024 used placeholders and the braking value as acceleration) |
 | 2026-12-19 | D-36 "Charlie Brown's Roundabout" is never shortened in any name or GDD text; r1s1 is "Charlie Brown's Roundabout to Crooked Billet" | docs/SECURITY.md rule 23 |
+| 2026-12-19 | D-37 Coins and XP save caps are 1e12 each (`saveLimits`), about 38x the most a player could ever hold | Over-cap resets to 0, so a cap a real player could reach would wipe progress; security asked for at least 10x (T-029 review). Range checks still catch negative and absurd values |
+| 2026-12-19 | D-38 Minimum physical time is per section and full route (`modes.json: saveLimits.minPhysicalSeconds`), from the fastest car fully upgraded and boosting the whole way, with a 9% speed and 20% length margin | A single global minimum would be meaningless across 2.3 to 9.3 km sections; the margins keep every legal run (including on estimated lengths) above the line |
+| 2026-12-19 | D-39 `mobileVan.modes` lists `timeTrial`, limited to `timeTrialSections`; tutorial step 4 triggers on the first camera enforcing the player's carriageway (the van on r1s1) and the first run is locked to `r1s1_van1` in `tutorial.json` | T-033 review: the modes list and the override disagreed, and step 4 still named a fixed speed camera that r1s1 does not have on the player's side |
+| 2026-12-19 | D-40 A side-road-mouth van (`r1s1_van4`) parks nose-first 10 m into the side road, body 30° from its axis, rear camera looking across the mouth at approaching traffic | Makes the GDD and the level file agree (T-033 security should); every van's camera is its rear window, so one detection rule fits all placements |
 
 ## 11. Open questions and cross-document differences
 

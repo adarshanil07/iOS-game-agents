@@ -36,6 +36,13 @@
     "motionBlurFromMps": 36.0,
     "maxMotionBlurAtMps": 60.0
   },
+  "placeholderSynthMix": {
+    "_doc": "docs/GDD.md#8-feel (Accelerating, High speed rows)",
+    "_note": "Continuous engine and wind layers of the T-029 placeholder synth (GameServices SynthFeelAudio.updateContinuous). Values match the current code; the engineer reads them from here instead of literals. Kept when real sounds replace the synth (T-036), then re-tuned by ear.",
+    "_rule": "speedFraction = clamp(speedMps / speedEffects.maxMotionBlurAtMps, 0, 1); highSpeed = speedMps >= speedEffects.speedLinesFromMps. Engine pitch (cents) = speedFraction x engine.pitchRangeCents. Engine volume = engine.volumeAtRest + engine.volumeGainAtFullSpeed x speedFraction. Wind volume = highSpeed ? wind.volumeAtRest + wind.volumeGainAtFullSpeed x speedFraction : 0. Volumes are 0..1 player-node volumes before the effects volume setting.",
+    "engine": { "pitchRangeCents": 1200, "volumeAtRest": 0.3, "volumeGainAtFullSpeed": 0.5 },
+    "wind": { "volumeAtRest": 0.2, "volumeGainAtFullSpeed": 0.6, "onlyAtHighSpeed": true }
+  },
   "reduceMotion": {
     "shakeMultiplier": 0.0,
     "fovKickMultiplier": 0.0,

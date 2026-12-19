@@ -116,6 +116,12 @@
       "defaultPlateText": "car name in capitals, e.g. NIPPY"
     }
   },
+  "saveLimits": {
+    "_doc": "docs/GDD.md#7-economy-and-monetization-hooks (Save limits). Read by GameServices SaveLimits.maxCoins (T-029, T-031).",
+    "_rule": "On load, a Coins total below 0 or above maxCoins is impossible and that field alone is reset to 0 and reported as repaired (neutral message, never 'tamper' or 'cheat'). Because over-cap resets to 0, the cap sits far above anything a real player can hold.",
+    "maxCoins": 1000000000000,
+    "_derivation": "Ceiling on legitimate Coins: non-stop play 24 h a day for 10 years at 720 runs a day (one run every 120 s) x 10,000 Coins a run (about 16x targetCoinsPerTypicalRun, above any doubled real run) = 26.3 billion, plus 1,000 coinsLarge packs (120 million): about 2.6e10. maxCoins 1e12 is about 38x that, and well inside the exact-integer range of a JSON double (2^53). Never shown as a goal or limit to the player."
+  },
   "noRepairCosts": true,
   "noFuel": true,
   "noConsumables": true,

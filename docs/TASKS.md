@@ -11,7 +11,7 @@ depends: T-003
 spec: docs/ARCHITECTURE.md §7.2, §8; docs/GDD.md §3.2, §4.2, §6.1
 acceptance:
 - As in the architect report T-020
-- Replace the real chain example "M&S" in MapPipeline tests and code comments with the made-up "A&Z" (security S1)
+- Replace the real chain example (banned entry #6) in MapPipeline tests and code comments with the made-up "A&Z" (security S1)
 
 ## T-024 Traffic AI
 owner: gameplay-engineer · status: done
@@ -21,7 +21,7 @@ spec: docs/GDD.md §4.3, data/tuning/traffic.json
 acceptance:
 - As in the architect report T-024
 
-## T-028 GameUI shell, controls and HUD
+## T-028 GameUI app frame, controls and HUD
 owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/**, Packages/GameUI/Tests/GameUITests/**, App/** (not App/Competitive/**)
 depends: T-003
@@ -38,7 +38,7 @@ acceptance:
 - hud.json gains the tritanopia warning/ok colour pair (from T-028 review) so GameUI reads it from data
 
 ## T-030 Slice art
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
 depends: T-003
 acceptance:
@@ -46,7 +46,7 @@ acceptance:
 - docs/CREDITS.md has an OpenStreetMap (ODbL) row (security T-020 must 3)
 
 ## T-020c T-020 fix round: camera matching, hardening, r1s1 rebuild (done on the T-020 branch; T-020 merges after this)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
 depends: T-020, T-021, T-033
 spec: docs/reports/T-020-code-reviewer.md shoulds 1-3; docs/reports/T-020-T-021-security-compliance.md §1 musts 1-2
@@ -58,13 +58,17 @@ acceptance:
 - failsClosedWithoutBannedList uses a valid temp repo and asserts the banned-list error
 - r1s1.route.json rebuilt from the T-021/T-033 level data (length ≈5273 m, start node 256243573, van placed); audit 0 hits; deterministic
 
-## T-020b Bundle route files; ARCHITECTURE "M&S" example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
+## T-020b Bundle route files; ARCHITECTURE banned example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
 owner: technical-architect · status: todo
-paths: LondonDrive.xcodeproj, docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**
+paths: LondonDrive.xcodeproj, Config/**, scripts/gate.sh, docs/CREDITS.md (OSM date only), docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**, Packages/*/Package.swift
 depends: T-020
 acceptance:
 - Route files bundled; HUDSnapshot nearest traffic ahead (m)
+- The change that first bundles data/routes/*.route.json fills the real OSM extract date in docs/CREDITS.md (security blocks the placeholder)
+- ARCHITECTURE.md:178 and Provenance.attributions emit the SECURITY rule 5 OSM string word for word (docs/reports/T-030-security-compliance.md)
+- Signing: optional git-ignored Config/Signing.local.xcconfig sets DEVELOPMENT_TEAM from secrets/apple-team-id.txt; simulator gate still passes without it (D-P12)
 - scripts/gate.sh runs every package's tests (GameServices tests were skipped in T-029); GameServices depends on WorldAssets (sounds)
+- Contracts: van CameraData gains a placement field (verge | sideRoadMouth) (T-020 re-review)
 - Contracts: FeelPlaying gains setReduceMotion and setEffectsVolume
 - Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
 
@@ -77,7 +81,7 @@ acceptance:
 - RoadGraph conforms to RoadQuerying with non-optional startPose (construction throws on an empty route); StraightRoad start pose matches its start line
 
 ## T-025 Speed cameras: fixed (AI traffic) and mobile van (player)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/EnforcementTests/**
 depends: T-003, T-033
 spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
@@ -102,7 +106,7 @@ acceptance:
 - T-021 review shoulds 1-4 and the routes.json so_i_r1_02 fix (docs/reports/T-021-code-reviewer.md)
 
 ## T-029 Saves and feel
-owner: platform-ui-engineer · status: review
+owner: platform-ui-engineer · status: done
 paths: Packages/GameServices/Sources/GameServices/**, Packages/GameServices/Tests/GameServicesTests/**
 depends: T-003
 acceptance:
@@ -132,13 +136,17 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore, see T-029 report)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
 ## T-032 Slice QA
 owner: qa-engineer · status: todo
 depends: T-031
+acceptance:
+- As in the architect report T-032
+- Tests: speedCeilingMps ≥ top speed × engine factor × boost (cars.json, boost.json); tutorial firstRun.mobileVanCandidateId equals the level's firstRunCandidateId (T-035 review)
+- WorldAssets test: every file in Resources has exactly one manifest entry and vice versa (T-030 review)
 
 ## Milestone 0 — Concept and foundation
 Input: docs/BRIEF.md. Concept checkpoint (user approves GDD, MONETIZATION, GROWTH, name) comes before T-003 starts.
@@ -286,12 +294,12 @@ acceptance:
 - ev_a12_showdown cardText is "Time trial on the A12, Redbridge to Mile End."
 
 ## T-035 Save limits in tuning; T-033 review shoulds; tutorial van step
-owner: game-designer · status: todo
-paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json, data/tuning/enforcement.json, data/tuning/tutorial.json, data/levels/T-007*, docs/GDD.md
+owner: game-designer · status: done
+paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json, data/tuning/enforcement.json, data/tuning/tutorial.json, docs/reports/T-007-game-designer.md, docs/GDD.md
 depends: none
 spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1; T-033 code review shoulds (below)
 acceptance:
-- Coins cap, XP cap and minimum physical run time for r1s1 in tuning; JSON valid
+- Coins cap, XP cap (well above anything earnable; over-cap resets to 0) and minimum physical run time per section in tuning; JSON valid (docs/reports/T-029-security-compliance.md)
 - enforcement.json mobileVan.modes includes timeTrial (or documents the timeTrialSections override)
 - GDD 4.6.1 covers van4 at a side-road mouth (30° from the service road)
 - tutorial.json step 4 triggers on the first camera on the player's carriageway (the van), first run locked to r1s1_van1
@@ -299,15 +307,16 @@ acceptance:
 
 ## T-036 Slice sounds (engine, tyres, camera flash, UI)
 owner: art-audio · status: todo
-paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
+paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md, Assets/Source/**, docs/reports/T-030-art-audio.md
 depends: T-030
 acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
 
 ## T-034 Remove real shop/brand names from older docs (public repo)
-owner: security-compliance · status: todo
-paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md
+owner: security-compliance · status: done
+paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md, docs/SECURITY.md
 depends: none (producer authorises security-compliance to edit these docs for this purpose only)
 spec: docs/reports/T-020-T-021-security-compliance.md §1 should
 acceptance:
 - Real names replaced with spin-off ids or generic words; audit over docs/ (excluding screenshots) gives 0 hits
+- SECURITY.md gains: leaderboards never submit values read from the save
