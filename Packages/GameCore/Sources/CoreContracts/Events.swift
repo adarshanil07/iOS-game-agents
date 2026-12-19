@@ -34,6 +34,18 @@ public enum GameEvent: Hashable, Codable, Sendable {
     case cameraFlash(CameraID)
     case ticket(Penalty)
     case cameraPassedLegally(CameraID)
+    /// The player went past a camera or van that enforces their carriageway, whatever the outcome: legal,
+    /// ticketed or unseen (GDD 4.6.1, D-42; D-A17). Only a "went past" signal (tutorial step 4): it carries and
+    /// earns no points, Coins or stats, and has no feel cue.
+    ///
+    /// Emitted by Enforcement at most once per camera per pass, on the tick the pass is over and after that
+    /// tick's `cameraFlash`, `ticket` or `cameraPassedLegally` for the same camera:
+    /// - fixed camera: the tick the front bumper crosses `triggerLine` on the carriageway it enforces;
+    /// - mobile van: the first tick on the route carriageway at or past the van after a tick before it, so a
+    ///   detour off the carriageway beside the van still ends the pass. A van's ticket can come much earlier.
+    /// Never for a camera on another carriageway or a van not active in this run. A run that ends first
+    /// (Clean Licence offence, quit) sends none.
+    case cameraPassed(CameraID)
 
     // Police (GDD 4.7)
     case pursuitStarted(heat: Int)

@@ -193,6 +193,34 @@ import CoreTestSupport
     }
 }
 
+@Suite struct OldFilesStillDecodeTests {
+    @Test func versionOneSaveDecodesUnchanged() throws {
+        // A literal v1 payload (Time Trial best, no bestPoints key), as written before T-044.
+        let json = """
+        {"bests":[{"bestFinalSeconds":181.5,"bestMedal":"silver","mode":"timeTrial","ranked":false,"section":"r1s1"}],\
+        "coins":1200,"ownedCars":["nippy"],"selectedCar":"nippy","settings":{"colourBlindMode":"off","controlScale":1,\
+        "effectsVolume":1,"hapticsEnabled":true,"musicVolume":0.8,"reduceMotion":false},"tutorialCompleted":true,\
+        "version":1,"xp":340}
+        """
+        let save = try JSONDecoder().decode(SaveGame.self, from: Data(json.utf8))
+        #expect(save.coins == 1200 && save.xp == 340 && save.tutorialCompleted)
+        #expect(save.bests.first?.bestFinalSeconds == 181.5)
+        #expect(save.bests.first?.bestPoints == nil)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        #expect(String(decoding: try encoder.encode(save), as: UTF8.self) == json)
+    }
+
+    @Test func cameraPassedIsADistinctEventAndOldEventsKeepTheirEncoding() throws {
+        let passed = GameEvent.cameraPassed("v1"), legal = GameEvent.cameraPassedLegally("v1")
+        #expect(passed != legal)
+        // The payload is the camera id only: no points.
+        #expect(String(decoding: try JSONEncoder().encode(passed), as: UTF8.self) == #"{"cameraPassed":{"_0":"v1"}}"#)
+        let old = Data(#"{"cameraPassedLegally":{"_0":"v1"}}"#.utf8)
+        #expect(try JSONDecoder().decode(GameEvent.self, from: old) == legal)
+    }
+}
+
 @Suite struct DigestTests {
     let setup = RunSetup(mode: .timeTrial, sections: ["r1s1"], car: "nippy", ranked: false, seed: 1_406_001,
                          gameClock: GameClock(weekday: 2, secondsSinceMidnight: 50_400))
