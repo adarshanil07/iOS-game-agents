@@ -71,3 +71,24 @@ Conditions either way:
 4. Livery: our fictional force or a generic "speed enforcement" van. No real partnership name or logo, no Met or TfL marks, no copy of a real van layout (rules 7, 15).
 5. Copy: no "real camera here" text; the About note "Camera positions are illustrative and may not match real enforcement cameras." covers vans; no store or marketing claim about A406 camera positions (R-14, Apple 1.4.4).
 6. **[must] D-P08 wording:** replace "a parked, clearly marked van that game design places in r1s1" with "a parked, clearly marked mobile speed-camera van at a seeded design position on the r1s1 westbound carriageway (`source: design`, `illustrative: true`); the two real OSM cameras stay on the eastbound carriageway and never enforce the player." (If Option 2 is chosen, say "fixed design position" and note the rule 8 exception.)
+
+## Sign-off: T-020 + T-020c (map pipeline), 2026-12-19
+
+Inputs: `build/review/T-020.diff`; worktree `.claude/worktrees/agent-a9db6f3535dd659c1` at 2258652 (T-020c fix round 2 + main merged). Verdict: **approve**, 0 musts open.
+
+| §1 must | Status | Evidence |
+|---|---|---|
+| 1 Camera on its own carriageway | pass | Rebuilt `data/routes/r1s1.route.json`: `r1s1_cam1` enforces `op1532189723`, `r1s1_cam2` enforces `op130751868`, both `role: opposing`, source way = the camera's own OSM way; no `route` road has either way as a source. `Features.cameraData` filters to the camera's `osmWay` among opposing roads and throws if the way is a route way, is not opposing, or (no way given) a route road is nearer. Tests: HardeningTests "opposite carriageway enforces its own way", "throws if a non-enforcing camera would land on a route road"; BuildTests r1s1 eastbound check. |
+| 2 Rebuild + audit | pass | Rebuilt from T-021 level data. Vans `r1s1_van1..4`: `type mobileVan`, `origin design`, `illustrative true`, `facingVerified false`, source `levelData`, on route roads rt05/rt12/rt14/rt20. `map-pipeline audit --banned secrets/banned-names.txt data` (worktree): 25 files, 51 names, **0 hits** (list not printed). Missing list: exit 2. |
+| 3 OSM CREDITS row | pass (on main) | Extract-date placeholder to be filled by T-020b when the route is bundled; not a merge blocker. |
+
+Other checks:
+- **Self-audit fails closed:** `Commands.build` writes to a temp file, runs `NameAudit` on it, throws on any hit (entry numbers only) before the move; write, audit and read errors all propagate; temp file removed in `defer`. `NameAudit.run` throws on no paths, nothing scanned or any unreadable file. Test proves an existing route file is untouched after a failing build.
+- **Fetch hardening:** rejects Overpass answers with a remark, no elements or no `timestamp_osm_base`; tested.
+- **TfL key:** no `TflKey` use in `Fetch/` or `map-pipeline`; `--tfl` exits 64; the only network call is the Overpass `URLSession` in the tool (not in the app). Re-fetch went to overpass-api.de only.
+- `swift test` in `tools/MapPipeline`: 40/40.
+- `provenance`: ODbL attribution, extract date 2026-12-19, pipeline version, present.
+
+Should (non-blocking, gameplay-engineer, next pipeline task):
+- `Features.swift`: `enforcesPlayerRoute ?? true` defaults a fixed camera with no flag to the player route. Fail closed instead: throw when a `fixedSpeed` slice camera lacks `enforcesPlayerRoute`, and cross-check `carriageway` against the route direction (decoded today but unused for fixed cameras).
+- Level-data length drift (5273 vs 5289.8 m, 0.3%) is cosmetic; designer to rescale per the T-020c report.

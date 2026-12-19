@@ -5,7 +5,7 @@ owner: producer. Format: see CLAUDE.md. Newest milestone at the top.
 Full acceptance for each task: docs/reports/T-003-technical-architect.md (same id), plus the extra lines below. Gate SIM per task given in the brief. Max 3 agents at once.
 
 ## T-020 Map pipeline: fetch and build r1s1
-owner: gameplay-engineer · status: review
+owner: gameplay-engineer · status: done
 paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
 depends: T-003
 spec: docs/ARCHITECTURE.md §7.2, §8; docs/GDD.md §3.2, §4.2, §6.1
@@ -45,8 +45,8 @@ acceptance:
 - As in the architect report T-030; £0 budget; security-compliance reviews every asset
 - docs/CREDITS.md has an OpenStreetMap (ODbL) row (security T-020 must 3)
 
-## T-020c T-020 fix round: camera matching, hardening, r1s1 rebuild (done on the T-020 branch; T-020 merges after this)
-owner: gameplay-engineer · status: doing
+## T-020c T-020 fix round: camera matching, hardening, r1s1 rebuild (done on the T-020 branch)
+owner: gameplay-engineer · status: done
 paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
 depends: T-020, T-021, T-033
 spec: docs/reports/T-020-code-reviewer.md shoulds 1-3; docs/reports/T-020-T-021-security-compliance.md §1 musts 1-2
@@ -59,7 +59,7 @@ acceptance:
 - r1s1.route.json rebuilt from the T-021/T-033 level data (length ≈5273 m, start node 256243573, van placed); audit 0 hits; deterministic
 
 ## T-020b Bundle route files; ARCHITECTURE banned example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
-owner: technical-architect · status: todo
+owner: technical-architect · status: doing
 paths: LondonDrive.xcodeproj, Config/**, scripts/gate.sh, docs/CREDITS.md (OSM date only), docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**, Packages/*/Package.swift
 depends: T-020
 acceptance:
@@ -73,7 +73,7 @@ acceptance:
 - Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
 
 ## T-022 Road network
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Tests/CoreTestSupport/**
 depends: T-020
 acceptance:
@@ -319,6 +319,7 @@ depends: T-020
 spec: docs/reports/T-020-code-reviewer.md "Verify fix round 2"
 acceptance:
 - Shoulds 1-2 and the follow-ups fixed, each with a test; r1s1 output unchanged (byte-identical)
+- Security sign-off should: a fixed camera with no enforcesPlayerRoute flag fails the build (no `?? true`); camera carriageway checked against route direction
 
 ## T-037 r1s1 level metres match the route file (WGS84)
 owner: game-designer · status: todo
