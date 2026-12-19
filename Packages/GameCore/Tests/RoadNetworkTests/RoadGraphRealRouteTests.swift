@@ -168,4 +168,30 @@ func loadR1S1() throws -> RoadGraph {
             }
         }
     }
+
+    /// T-051: no road surface crosses another with a height gap between 0.3 m and 5 m (the car would drive through it).
+    @Test func noRoadSurfaceCrossesAnotherInTheDriveThroughBand() throws {
+        let roads = try route().roads
+        func hit(_ a: Vec3, _ b: Vec3, _ c: Vec3, _ e: Vec3) -> (Double, Double)? {
+            let rx = b.x - a.x, rz = b.z - a.z, sx = e.x - c.x, sz = e.z - c.z
+            let den = rx * sz - rz * sx
+            guard abs(den) > 1e-9 else { return nil }
+            let t = ((c.x - a.x) * sz - (c.z - a.z) * sx) / den, u = ((c.x - a.x) * rz - (c.z - a.z) * rx) / den
+            return (0...1).contains(t) && (0...1).contains(u) ? (t, u) : nil
+        }
+        var crossings = 0
+        for i in roads.indices {
+            for j in roads.indices where j > i {
+                for (a, b) in zip(roads[i].centreline, roads[i].centreline.dropFirst()) {
+                    for (c, e) in zip(roads[j].centreline, roads[j].centreline.dropFirst()) {
+                        guard let (t, u) = hit(a, b, c, e) else { continue }
+                        crossings += 1
+                        let gap = abs((a.y + t * (b.y - a.y)) - (c.y + u * (e.y - c.y)))
+                        #expect(!(0.3...5.0).contains(gap), "\(roads[i].id) x \(roads[j].id): \(gap) m")
+                    }
+                }
+            }
+        }
+        #expect(crossings > 0)
+    }
 }
