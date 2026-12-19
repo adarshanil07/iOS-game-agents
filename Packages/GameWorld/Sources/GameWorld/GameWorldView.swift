@@ -1,4 +1,5 @@
 // Owner: gameplay-engineer. Starter from T-003: an empty placeholder scene (road strip, grass, one box car).
+import CoreContracts
 import RealityKit
 import SwiftUI
 
@@ -8,6 +9,26 @@ public struct GameWorldView: View {
     public init() {}
 
     public var body: some View {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "worldPreview"), let source = Self.bundledRouteSource() {
+            WorldPreviewView(routeSource: source, initialPreset: UserDefaults.standard.string(forKey: "worldPreviewPreset"))
+        } else {
+            placeholder
+        }
+        #else
+        placeholder
+        #endif
+    }
+
+    #if DEBUG
+    /// Reads `routes/` from the app bundle (T-020b copies `data/routes` there).
+    private static func bundledRouteSource() -> DataSource? {
+        guard let dir = Bundle.main.url(forResource: "routes", withExtension: nil) else { return nil }
+        return DataSource.directory(dir)
+    }
+    #endif
+
+    private var placeholder: some View {
         RealityView { content in
             content.camera = .virtual
             content.add(PlaceholderScene.make())

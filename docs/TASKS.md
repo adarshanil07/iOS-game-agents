@@ -128,7 +128,7 @@ acceptance:
 - Simulation zeroes the coin fine on the first run and acts on endsRun / breaksChain; traffic invariance across van seeds tested at Simulation level
 
 ## T-024b Traffic: opposing carriageway, signals and slice gaps
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
 depends: T-024, T-022
 spec: docs/GDD.md §4.3, §9.1 item 4 (full traffic rules on both carriageways)
@@ -139,6 +139,9 @@ acceptance:
 ## T-027 World rendering and RunSession (perf spike first; Charlie Brown's screenshot)
 owner: gameplay-engineer · status: doing
 depends: T-020, T-023
+- Phase 1 (meshes + perf spike + DEBUG preview) merged (gate PASS, 219 tests). Phase 2 after T-023: RunSession, chase camera, effects, car and traffic models from WorldAssets (USDZ, not boxes), textures, tunnel/underpass ground and trench walls
+- Producer review of phase-1 screenshot: roads, buildings and roundabout read correctly but the roundabout is a distant flat ring and the flyovers aren't visible. The approval screenshot must frame Charlie Brown's Roundabout and its flyovers close-up, with the debug overlay and the RootView HUD hidden
+- Phase 1 review shoulds (do first in phase 2): wrap WorldPreviewView/WorldPreviewModel in #if DEBUG; parapet outer-face hint uses right*sign only (RouteGeometry.swift:245); duplicate building ids don't trap (RouteGeometry.swift:219); preview load uses .task {} not an uncancelled Task; assert worst-case visible triangles at the Charlie Brown's preset; lane-line z-fighting; RealityKit-side build test
 
 ## T-026 Scoring, Time Trial and economy
 owner: gameplay-engineer · status: todo
@@ -334,7 +337,7 @@ acceptance:
 - GDD states whether a van pass with the player speeding but sight blocked counts as cameraPassedLegally for Clean Licence scoring
 
 ## T-020e Gate fails closed on summary parse errors; ARCHITECTURE decisions
-owner: technical-architect · status: doing
+owner: technical-architect · status: done
 paths: scripts/gate.sh, docs/ARCHITECTURE.md, docs/DECISIONS.md (D-A entries only)
 depends: T-020b
 spec: T-020b code review shoulds 1-2
