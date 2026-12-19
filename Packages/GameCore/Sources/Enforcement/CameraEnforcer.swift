@@ -31,6 +31,8 @@ public struct CameraEnforcer: EnforcementModel {
         var lastRemaining: Double?
         /// Van only: the player was over the threshold inside the zone while the van could not see them (D-42).
         var speedingUnseen = false
+        /// `GameEvent.cameraPassed` was already sent for this pass (D-A17).
+        var reportedPassed = false
     }
 
     /// An enforcer with no cameras. Kept so the starter `Simulation` still compiles until it constructs the
@@ -101,12 +103,17 @@ public struct CameraEnforcer: EnforcementModel {
                 if EnforcementGeometry.crosses(from: previousFront, to: front, line: camera.triggerLine) {
                     resolve(camera, speedMps: speedMps, maxTickets: tuning.fixedSpeed.maxTicketsPerPass,
                             effect: effect, world: world, tuning: tuning, events: &events)
+                    reportPassed(camera.id, events: &events)
                 }
             case .mobileVan:
                 guard let vanDistance = vanRouteDistance[index], let routePos, routePos.onRouteCarriageway else { continue }
                 let d = routePos.distanceAlongMetres
                 let remaining = vanDistance - d
+                // Read before the far check and before `warn` overwrites it (not `lastRouteDistance`: that is nil
+                // after a tick off the carriageway).
+                let crossedVan = (passes[camera.id]?.lastRemaining ?? 0) > 0 && remaining <= 0
                 if abs(remaining) > activeRadius {
+                    if crossedVan { reportPassed(camera.id, events: &events) }
                     if !passes.isEmpty { passes[camera.id] = nil }
                     continue
                 }
@@ -122,6 +129,7 @@ public struct CameraEnforcer: EnforcementModel {
                 if let last = lastRouteDistance, last < vanDistance, d >= vanDistance {
                     markPassed(camera, events: &events)
                 }
+                if crossedVan { reportPassed(camera.id, events: &events) }
             default:
                 break
             }
@@ -184,6 +192,15 @@ public struct CameraEnforcer: EnforcementModel {
             pass.passedLegally = true
             events.append(.cameraPassedLegally(camera.id))
         }
+    }
+
+    /// Sends `cameraPassed` once per pass, whatever the outcome (D-A17).
+    private mutating func reportPassed(_ id: CameraID, events: inout [GameEvent]) {
+        var pass = passes[id] ?? Pass()
+        defer { passes[id] = pass }
+        guard !pass.reportedPassed else { return }
+        pass.reportedPassed = true
+        events.append(.cameraPassed(id))
     }
 
     private mutating func markPassed(_ camera: CameraData, events: inout [GameEvent]) {
