@@ -34,7 +34,7 @@ extension RoadGraph {
                     let vx = px - seg.dx * u, vz = pz - seg.dz * u
                     let s = vx * -seg.dz + vz * seg.dx            // right of travel = (-dz, dx)
                     let e = along - u
-                    let out = Swift.max(0, Swift.max(s - seg.rightEdge, seg.leftEdge - s))
+                    let out = outside(seg, s, seg.cum + u)
                     if out * out + e * e > limit2 { continue }
                     let t = seg.len > 0 ? u / seg.len : 0
                     let dy = y - (seg.ay + (seg.by - seg.ay) * t)
@@ -50,6 +50,56 @@ extension RoadGraph {
             }
         }
         return best
+    }
+
+    /// Distance beyond the drivable edges at `distance` along the road (zero inside), including the start taper.
+    @inline(__always)
+    func outside(_ seg: Segment, _ s: Double, _ distance: Double) -> Double {
+        guard let taper = seg.taper else { return Swift.max(0, Swift.max(s - seg.rightEdge, seg.leftEdge - s)) }
+        let edges = DrivableEdges(width: seg.width, taper: taper, atDistance: distance)
+        return Swift.max(0, Swift.max(s - edges.right, edges.left - s))
+    }
+
+    /// Outward normal of an angled taper edge if the nearest drivable surface to `position` has a taper there.
+    /// Surfaces are ranked by distance to the surface itself, not to a lane centre; a taper wins ties within 0.05 m.
+    public func taperNormal(near position: Vec3, maxDistance: Double) -> Vec2? {
+        let x = position.x, z = position.z
+        guard let r = roadGrid.cells(minX: x - maxDistance, minZ: z - maxDistance, maxX: x + maxDistance, maxZ: z + maxDistance) else { return nil }
+        var best = Double.infinity
+        var bestTaper: Vec2?
+        let limit2 = maxDistance * maxDistance
+        for row in r.r0...r.r1 {
+            for col in r.c0...r.c1 {
+                let cell = row * roadGrid.cols + col
+                var k = Int(roadGrid.starts[cell]); let end = Int(roadGrid.starts[cell + 1])
+                while k < end {
+                    let seg = segments[Int(roadGrid.items[k])]; k += 1
+                    let px = x - seg.ax, pz = z - seg.az
+                    let along = px * seg.dx + pz * seg.dz
+                    let u = Swift.min(Swift.max(along, 0), seg.usable)
+                    let s = (px - seg.dx * u) * -seg.dz + (pz - seg.dz * u) * seg.dx
+                    let e = along - u
+                    let t = seg.len > 0 ? u / seg.len : 0
+                    if abs(position.y - (seg.ay + (seg.by - seg.ay) * t)) > 3 { continue }
+                    let out = outside(seg, s, seg.cum + u)
+                    let d2 = out * out + e * e
+                    if d2 > limit2 { continue }
+                    let d = d2.squareRoot()
+                    var normal: Vec2?
+                    if let taper = seg.taper, seg.cum + u < taper.lengthMetres {
+                        let edges = DrivableEdges(width: seg.width, taper: taper, atDistance: seg.cum + u)
+                        normal = edges.outwardNormal(onRight: s > 0, forward: Vec2(seg.dx, seg.dz))
+                    }
+                    if d < best - 0.05 {
+                        best = d; bestTaper = normal
+                    } else if d <= best + 0.05 {
+                        if bestTaper == nil { bestTaper = normal }
+                        best = Swift.min(best, d)
+                    }
+                }
+            }
+        }
+        return bestTaper
     }
 
     public func locate(_ position: Vec3, maxDistance: Double) -> RoadLocation? {

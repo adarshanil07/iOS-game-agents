@@ -73,7 +73,8 @@ struct PlayerDriver: Sendable {
             barrierNormal = nil
             return
         }
-        let n = RoadEdges.outwardNormal(at: point, car: car, road: road)
+        let taperN = RoadEdges.taperNormal(at: point, car: car, road: road)
+        let n = taperN ?? RoadEdges.outwardNormal(at: point, car: car, road: road)
         barrierNormal = n
         let f = DMath.forward(yaw: car.pose.yaw)
         let velocity = f * car.speedMps
@@ -85,6 +86,8 @@ struct PlayerDriver: Sendable {
         moved.pose.position = Vec3(before.position.x + slide.x * dt, car.pose.position.y, before.position.z + slide.y * dt)
         if RoadEdges.offRoadPoint(moved, road: road) == nil {
             car.pose.position = moved.pose.position
+        } else if taperN != nil, retrySlide(&moved, n: n, road: road) {
+            car.pose.position = moved.pose.position
         } else {
             car.pose = Pose(position: before.position, yaw: before.yaw)
         }
@@ -94,6 +97,14 @@ struct PlayerDriver: Sendable {
                          at: point, tick: tick, fx: &fx)
         }
         barrierTouching = true
+    }
+
+    /// At a bend in the centre line the slide along a taper kerb can end just off the road: nudge it 0.05 m in
+    /// along the kerb normal once. True when the nudged position is on the road.
+    private func retrySlide(_ moved: inout VehicleState, n: Vec2, road: any RoadQuerying) -> Bool {
+        moved.pose.position.x -= n.x * 0.05
+        moved.pose.position.z -= n.y * 0.05
+        return RoadEdges.offRoadPoint(moved, road: road) == nil
     }
 
     // MARK: Contact
