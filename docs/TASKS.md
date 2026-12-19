@@ -155,7 +155,7 @@ acceptance:
 - Simulation passes RoadGraph.opposingRoads into TrafficRoadTags(opposing:) so oncoming traffic appears (T-024b); an r1s1 test proves oncoming vehicles exist
 
 ## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; credits: decode route attributions per file and show loadFailed on the splash; unit tests for a failing folder and a malformed route file (T-039 reviews); SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; pass Simulation(firstRun:) for the first-launch run; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 depends: T-026, T-027, T-028, T-029
 
 ## T-032 Slice QA
@@ -361,7 +361,7 @@ acceptance:
 - UI test finds the exact Provenance.osmAttribution text; screenshot of the About screen; security-compliance approves
 
 ## T-044 Integration contracts: camera-passed event, bestPoints comment, app icon setting
-owner: technical-architect · status: review
+owner: technical-architect · status: done
 paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, Config/App.xcconfig, docs/ARCHITECTURE.md, docs/DECISIONS.md, plus any exhaustive `switch` over GameEvent that must gain the new case to compile
 depends: T-026
 spec: docs/GDD.md D-42 (tutorial step 4 completes after an unseen van pass), docs/reports/T-026-security-compliance.md
@@ -371,7 +371,7 @@ acceptance:
 - ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon set; gate passes before and after the icon lands
 
 ## T-045 App icon
-owner: art-audio · status: review
+owner: art-audio · status: done
 paths: App/Assets.xcassets/**, Assets/icon/**, docs/CREDITS.md, docs/reports/T-045-art-audio.md, docs/reports/screens/T-045-*
 depends: -
 spec: docs/GDD.md (look, player car), docs/SECURITY.md (names, marks)
@@ -390,7 +390,7 @@ acceptance:
 - All T-024c acceptance bullets
 
 ## T-047 Time Trial traffic seed in modes.json; GDD van-pass wording
-owner: game-designer · status: doing
+owner: game-designer · status: review
 paths: data/tuning/modes.json, docs/GDD.md, docs/reports/T-047-game-designer.md
 depends: T-044
 acceptance:
@@ -398,7 +398,7 @@ acceptance:
 - GDD 4.6.1 wording matches the T-044 rule for when a van pass ends
 
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
 depends: T-027
 spec: docs/GDD.md §9.1 (Charlie Brown's Roundabout), docs/reports/T-027-code-reviewer.md
