@@ -69,3 +69,6 @@ The user accepted the remaining risk in D-P05: the repo stays public and the pus
 
 ## 2026-12-19 · D-P10 Time Trial van spot is random per run (producer)
 security-compliance rejected a fixed Time Trial van spot (trafficSeed) under SECURITY rule 8. The producer chose per-run van seeds (no rule change): the van has its own generator, so traffic and times stay comparable; the van seed is saved with the run result and ghost. A fixed spot would need the user to approve a rule 8 exception.
+
+## 2026-12-19 · D-P11 Slice goes to internal TestFlight (user)
+The user wants the vertical slice on TestFlight once it passes QA. Internal testing only (the user's own team; no App Review). The upload itself still needs the user's explicit "go" at that moment (D-P01 excludes uploads). Prerequisites the user does: App Store Connect app record for bundle ID com.adarshanil.londondrive, agreements accepted, Xcode signed in to the developer team, TestFlight app on the iPhone.
