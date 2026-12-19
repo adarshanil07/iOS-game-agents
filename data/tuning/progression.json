@@ -1,0 +1,35 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#6-progression-and-levels",
+  "xp": {
+    "xpPerPoint": 0.1,
+    "xpForFinishingSection": 50,
+    "buyable": false
+  },
+  "levels": {
+    "maxLevel": 30,
+    "xpToNextLevelBase": 600,
+    "xpToNextLevelStep": 300,
+    "_rule": "XP needed to go from level n to n+1 = xpToNextLevelBase + xpToNextLevelStep * (n - 1)."
+  },
+  "modeUnlocks": {
+    "timeTrial": { "level": 1 },
+    "freeRoam": { "level": 2 },
+    "shakeTheTail": { "level": 2 },
+    "cleanLicence": { "level": 3 },
+    "driveTogether": { "level": 5, "_scope": "later" }
+  },
+  "sectionUnlocks": {
+    "r1s1": { "level": 1 },
+    "r1s2": { "level": 1, "afterFinishing": "r1s1" },
+    "r4s1": { "level": 4 },
+    "r2s1": { "level": 6 },
+    "r2s2": { "level": 6, "afterFinishing": "r2s1" },
+    "r2s3": { "level": 6, "afterFinishing": "r2s2" },
+    "r3s1": { "level": 9 }
+  },
+  "fullRouteRun": {
+    "unlockWhen": "every section of the route finished at least once in any mode",
+    "sectionsJoinSeamlessly": true
+  }
+}

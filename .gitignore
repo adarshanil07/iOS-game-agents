@@ -9,3 +9,5 @@ xcuserdata/
 *.p12
 *.mobileprovision
 .claude/settings.local.json
+secrets/
+*.local.xcconfig

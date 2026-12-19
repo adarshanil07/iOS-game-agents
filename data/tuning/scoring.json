@@ -1,0 +1,61 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#5-win-lose-scoring",
+  "distancePointsPerMetre": 0.1,
+  "nearMiss": {
+    "maxGapMetres": 1.0,
+    "minGapMetres": 0.2,
+    "minPlayerSpeedMps": 22.0,
+    "basePoints": 50,
+    "closenessFactorAtMaxGap": 1.0,
+    "closenessFactorAtMinGap": 2.0,
+    "speedFactorReferenceMps": 22.0,
+    "speedFactorMax": 2.5,
+    "policeCarMultiplier": 2.0,
+    "busOrLorryMultiplier": 1.5,
+    "maxPerVehiclePerPass": 1
+  },
+  "chain": {
+    "windowSeconds": 4.0,
+    "multiplierStep": 0.25,
+    "multiplierMax": 5.0,
+    "breaksOn": ["anyContact", "ticket", "windowExpired", "reset"]
+  },
+  "speedBonus": {
+    "thresholdMps": 31.3,
+    "pointsPerSecond": 10,
+    "modes": ["timeTrial", "shakeTheTail"]
+  },
+  "cleanStretch": {
+    "lengthMetres": 500,
+    "points": 100,
+    "brokenBy": ["anyContact"]
+  },
+  "sectionFinishPoints": 500,
+  "shakeTheTail": {
+    "survivalPointsPerSecondPerHeat": 5,
+    "lineOfSightBreakPoints": 100,
+    "lineOfSightBreakMinIntervalSeconds": 3.0,
+    "escapeBonusPerHeat": 500,
+    "routeCompleteBonus": 1000,
+    "routeCompleteBonusPerHeat": 500
+  },
+  "cleanLicence": {
+    "cameraPassedLegallyPoints": 150,
+    "redLightRespectedPoints": 100,
+    "boxJunctionClearPoints": 50,
+    "busLaneAvoidedPoints": 50,
+    "spottedVanPoints": 250,
+    "spottedUnmarkedPoints": 250,
+    "spotRangeMetres": 30,
+    "distancePointsPerMetre": 0.2
+  },
+  "penalties": {
+    "crashTimePenaltySeconds": 3.0,
+    "wreckTimePenaltySeconds": 5.0,
+    "ticketTimePenaltySeconds": 5.0,
+    "resetTimePenaltySeconds": 5.0,
+    "ticketCoinFine": 100,
+    "fineNeverBelowZero": true
+  }
+}

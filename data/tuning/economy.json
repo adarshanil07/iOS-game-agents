@@ -1,0 +1,123 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#7-economy-and-monetization-hooks",
+  "_note": "Coin amounts, grants and caps. Real-money price tiers are chosen in App Store Connect by monetization-strategist (docs/MONETIZATION.md); this file mirrors what each product grants and the ad caps so code holds no numbers. If MONETIZATION.md changes, this file is edited to match. Car prices live in cars.json.",
+  "currency": "coins",
+  "runPayout": {
+    "coinsPerPoint": 0.1,
+    "finishCoinBonus": 200,
+    "roundDown": true,
+    "targetCoinsPerTypicalRun": 600
+  },
+  "medalFirstTimeCoins": { "bronze": 500, "silver": 1000, "gold": 2500 },
+  "medalRewardsAreCumulative": true,
+  "challenges": { "dailyCount": 3, "dailyCoins": 500, "weeklyCount": 1, "weeklyCoins": 5000 },
+  "dailyCalendar": {
+    "_rule": "Fixed 7-day calendar, every reward shown in advance. One claim per UTC day. A missed day pauses the calendar (the next claim is the next unclaimed day), it never resets. After day 7 the calendar starts again at day 1. No random reward of any kind.",
+    "coinsByDay": [500, 500, 1000, 1000, 1500, 2000, 3000],
+    "missedDayResets": false,
+    "restartsAfterDay7": true,
+    "resetTimeUtc": "00:00",
+    "randomRewards": false
+  },
+  "rewardedAdHooks": {
+    "doubleRunPayoutMultiplier": 2.0,
+    "garageFlatCoins": 1000,
+    "doubleDailyCalendar": true,
+    "continueRun": true,
+    "_note": "An ad may double a fixed reward, never randomise it."
+  },
+  "adCaps": {
+    "_source": "docs/MONETIZATION.md Ads (owner monetization-strategist)",
+    "rewarded": {
+      "doubleRunPayoutPerRun": 1,
+      "continuePerRun": 1,
+      "garageCoinsPerDay": 5,
+      "totalPerDay": 12
+    },
+    "interstitial": {
+      "graceCompletedRuns": 3,
+      "graceHoursAfterInstall": 24,
+      "maxOnePerCompletedRuns": 3,
+      "minSecondsBetween": 180,
+      "maxPerDay": 6,
+      "skipIfRunShorterThanSeconds": 60,
+      "skipIfRewardedWithinSeconds": 180,
+      "skipHoursAfterCoinPackPurchase": 24
+    },
+    "neverDuring": ["driving", "countdown", "firstRun", "tutorial", "freeRoam", "cameraFlashOrTicket", "shop", "settings", "privacyScreens", "afterPurchase"]
+  },
+  "iapGrants": {
+    "_source": "docs/MONETIZATION.md Products. Product ids use the bundle prefix chosen by the architect.",
+    "coinsSmall": { "productSuffix": "coins.small", "coins": 15000 },
+    "coinsMedium": { "productSuffix": "coins.medium", "coins": 50000 },
+    "coinsLarge": { "productSuffix": "coins.large", "coins": 120000 },
+    "removeAds": { "productSuffix": "removeads", "removes": ["interstitial", "banner"], "rewardedStaysOptional": true },
+    "starterPack": {
+      "productSuffix": "starter",
+      "coins": 20000,
+      "carId": "zing",
+      "grantsCarRegardlessOfLevel": true,
+      "notOfferedBeforeFirstRunFinished": true,
+      "_note": "Zing is also buyable with Coins (cars.json). Ranked runs use equal tuning, so owning it early gives no leaderboard advantage."
+    }
+  },
+  "confirmPurchaseAboveCoins": 10000,
+  "maxItemPriceCoins": 150000,
+  "cosmetics": {
+    "scope": "ownedOnceUsableOnEveryCar",
+    "paints": [
+      { "id": "paint_pillarbox",  "name": "Pillar Box",   "priceCoins": 0 },
+      { "id": "paint_chalk",      "name": "Chalk",        "priceCoins": 0 },
+      { "id": "paint_slate",      "name": "Slate",        "priceCoins": 0 },
+      { "id": "paint_tangerine",  "name": "Tangerine",    "priceCoins": 100 },
+      { "id": "paint_lime",       "name": "Lime",         "priceCoins": 100 },
+      { "id": "paint_sky",        "name": "Sky",          "priceCoins": 100 },
+      { "id": "paint_mint",       "name": "Mint",         "priceCoins": 150 },
+      { "id": "paint_lemon",      "name": "Lemon",        "priceCoins": 150 },
+      { "id": "paint_plum",       "name": "Plum",         "priceCoins": 200 },
+      { "id": "paint_teal",       "name": "Teal",         "priceCoins": 200 },
+      { "id": "paint_bubblegum",  "name": "Bubblegum",    "priceCoins": 250 },
+      { "id": "paint_racing",     "name": "Racing Green", "priceCoins": 250 },
+      { "id": "paint_midnight",   "name": "Midnight",     "priceCoins": 300 },
+      { "id": "paint_copper",     "name": "Copper",       "priceCoins": 300 },
+      { "id": "paint_gold",       "name": "Gold Flake",   "priceCoins": 400 },
+      { "id": "paint_pearl",      "name": "Pearl",        "priceCoins": 400 },
+      { "id": "paint_chrome",     "name": "Chrome",       "priceCoins": 500 },
+      { "id": "paint_aurora",     "name": "Aurora",       "priceCoins": 500 },
+      { "id": "paint_thames",     "name": "River Blue",   "priceCoins": 500 },
+      { "id": "paint_sunset",     "name": "Sunset Fade",  "priceCoins": 500 }
+    ],
+    "eventPaints": {
+      "_rule": "Earned free during an event (events.json). When the event ends each one goes into the paint shop at afterEventPriceCoins, so nothing is exclusive or lost for good. Never sold for real money.",
+      "items": [
+        { "id": "paint_launch_blue", "name": "Launch Blue",      "eventId": "ev_launch",       "afterEventPriceCoins": 300 },
+        { "id": "paint_tide_pool",   "name": "Tide Pool",        "eventId": "ev_fresh_paint",  "afterEventPriceCoins": 300 },
+        { "id": "paint_hedgerow",    "name": "Hedgerow",         "eventId": "ev_fresh_paint",  "afterEventPriceCoins": 300 },
+        { "id": "paint_brick_dust",  "name": "Brick Dust",       "eventId": "ev_fresh_paint",  "afterEventPriceCoins": 300 },
+        { "id": "paint_fox_orange",  "name": "Fox Orange",       "eventId": "ev_fresh_paint",  "afterEventPriceCoins": 300 },
+        { "id": "paint_milestone",   "name": "Milestone Silver", "eventId": "ev_three_months", "afterEventPriceCoins": 300 }
+      ]
+    },
+    "wheelPrices": [500, 500, 750, 750, 1000, 1000, 1000, 1250, 1250, 1500, 1500, 1500, 1750, 1750, 2000, 2000],
+    "_wheelPricesNote": "Car wheel (rim) cosmetics only. There is no reward wheel anywhere in the game.",
+    "stripePrices": [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000],
+    "plateFrames": [
+      { "id": "frame_plain",   "name": "Plain",   "priceCoins": 0 },
+      { "id": "frame_day_out", "name": "Day Out", "eventId": "ev_bank_holiday", "afterEventPriceCoins": 500 }
+    ],
+    "customPlatePerCarCoins": 1000,
+    "customPlate": {
+      "minChars": 1,
+      "maxChars": 7,
+      "allowedChars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ",
+      "badWordFilter": "required (list owned by security-compliance)",
+      "neverLeavesDevice": true,
+      "defaultPlateText": "car name in capitals, e.g. NIPPY"
+    }
+  },
+  "noRepairCosts": true,
+  "noFuel": true,
+  "noConsumables": true,
+  "randomRewards": false
+}

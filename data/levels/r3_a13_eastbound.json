@@ -1,0 +1,39 @@
+{
+  "_owner": "game-designer",
+  "_source": "OpenStreetMap contributors, ODbL (camera nodes; shop positions via Nominatim 2026-12-19). Route extent confirmed by the user 2026-12-19; start and end not yet checked against OSM ways. Optional TfL open-data layers only as anchors for design cameras (docs/SECURITY.md rules 4, 5, 8).",
+  "id": "r3",
+  "name": "A13 Newham Way around Beckton",
+  "direction": "eastbound",
+  "osmRef": "A13",
+  "roadClass": "trunk (dual carriageway)",
+  "sections": [
+    {
+      "id": "r3s1", "name": "Canning Town to Beckton (A406 junction)", "scope": "v1",
+      "start": { "description": "A13 eastbound after the Canning Town flyover", "lat": 51.514, "lon": 0.010, "verified": false },
+      "finish": { "description": "A13 eastbound at the A406 / Beckton junction", "lat": 51.525, "lon": 0.085, "verified": false },
+      "estimatedLengthMetres": 5300, "trafficSeed": 1313001,
+      "speedLimitsMph": { "observed": [50], "verified": false },
+      "cameras": [
+        { "id": "r3s1_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 4062811930, "lat": 51.5209322, "lon": 0.0617608, "limitMph": 50, "facing": "unknown", "verified": false },
+        { "id": "r3s1_cam2", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 4062811964, "lat": 51.5216626, "lon": 0.0625866, "limitMph": 50, "facing": "unknown", "verified": false },
+        { "id": "r3s1_cam3", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 10810977063, "lat": 51.5263876, "lon": 0.0758444, "limitMph": null, "facingDegrees": 240, "verified": false, "note": "Faces 240 deg, so it likely enforces westbound traffic, not our eastbound run." },
+        { "id": "r3s1_cam4", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 10810977064, "lat": 51.5260951, "lon": 0.0761814, "limitMph": null, "facingDegrees": 55, "verified": false },
+        { "id": "r3s1_rl1", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Eastbound signal stop line at the first at-grade signalised junction on Newham Way east of Canning Town (Prince Regent Lane area)", "approxLat": 51.5185, "approxLon": 0.0330, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
+        { "id": "r3s1_bx1", "type": "boxJunction", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "yellowBox", "description": "Yellow box at the same junction as r3s1_rl1, if present", "approxLat": 51.5185, "approxLon": 0.0330, "anchorSources": ["tfl:yellowBoxes", "osm"] }, "verified": false },
+        { "id": "r3s1_rl2", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Eastbound signal stop line at the Beckton retail junction (Claps Gate Lane area)", "approxLat": 51.5215, "approxLon": 0.0650, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
+        { "id": "r3s1_bl1", "type": "busLane", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "busLane", "description": "First eastbound bus lane on Newham Way, if present in OSM or the TfL bus lane layer; otherwise dropped", "approxLat": 51.5175, "approxLon": 0.0250, "anchorSources": ["osm", "tfl:busLanes"] }, "verified": false }
+      ],
+      "shops": [
+        { "slotId": "r3s1_shop01", "spinOffId": "so_c05", "chainOrIndependent": "chain", "type": "petrol station", "lat": 51.5170, "lon": 0.0235, "where": "Newham Way (the A13 itself), Custom House", "visibility": "fronts the route", "building": "Canopy forecourt with shop", "colourFamily": "green and yellow", "verified": false },
+        { "slotId": "r3s1_shop02", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "supermarket (large store with car park)", "lat": 51.5213, "lon": 0.0659, "where": "Beckton retail area beside the A13", "visibility": "verify: beside the carriageway", "building": "Large supermarket shed with car park", "colourFamily": "orange", "verified": false },
+        { "slotId": "r3s1_shop03", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "petrol station (supermarket forecourt)", "lat": 51.5216, "lon": 0.0692, "where": "Beckton retail area beside the A13", "visibility": "verify", "building": "Canopy forecourt with kiosk", "colourFamily": "orange", "verified": false },
+        { "slotId": "r3s1_shop04", "spinOffId": "so_c11", "chainOrIndependent": "chain", "type": "discount supermarket", "lat": 51.5208, "lon": 0.0695, "where": "Beckton retail area beside the A13", "visibility": "verify", "building": "Single-storey store with car park", "colourFamily": "blue, yellow and red", "verified": false },
+        { "slotId": "r3s1_shop05", "spinOffId": "so_c10", "chainOrIndependent": "chain", "type": "discount supermarket", "lat": 51.5233, "lon": 0.0705, "where": "Retail park beside the A13 at Beckton", "visibility": "verify", "building": "Single-storey shed", "colourFamily": "blue and orange", "verified": false },
+        { "slotId": "r3s1_shop06", "spinOffId": "so_rp4", "chainOrIndependent": "retailPark", "type": "retail park sign and unit fronts", "lat": 51.5226, "lon": 0.0702, "where": "Triangular retail park beside the A13 at Beckton", "visibility": "verify", "building": "Big sheds and car park; park totem sign. Unit list to be surveyed", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r3s1_shop07", "spinOffId": "so_rp5", "chainOrIndependent": "retailPark", "type": "retail park sign and unit fronts", "lat": 51.5207, "lon": 0.0713, "where": "Second retail park beside the A13 at Beckton", "visibility": "verify", "building": "Big sheds and car park; park totem sign. Unit list to be surveyed", "colourFamily": "fromReference", "verified": false }
+      ]
+    }
+  ],
+  "shopsNote": "No real shop names anywhere in this file (docs/SECURITY.md rules 10-11b). Internal real-name list: docs/reports/T-007-game-designer.md. The large shopping park south of the A13 near the A406 is about 1 km away and is not modelled.",
+  "excludedNearbyCameras": "OSM nodes 3725105803, 3725105817 (40 mph) lie east of the A406 junction near Barking."
+}

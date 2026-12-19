@@ -1,0 +1,43 @@
+# Monetisation research
+owner: monetization-strategist · task T-002 · researched 2026-12-19
+
+Rule used: if a number was not found in a source, it says "not found". Nothing is estimated here. Store prices are regional and change; each is a snapshot on the date above and must be re-checked on the live page.
+
+## 1. Comparable games
+
+| Game | Model | What is sold, prices seen | Ads seen | Results found | Source |
+|---|---|---|---|---|---|
+| **Traffic Racer** (Soner Kara) | Free, ads + IAP | "Remove Ads" IAP: USD 1.99 (Azerbaijan listing), EUR 1.99 (Spain), INR 199 (India), RM 9.90 (Malaysia). US listing not retrieved. | Reviews report ads still appearing after buying No Ads, and ads covering the road in play (user reports, unconfirmed). | No revenue figures found. | [App Store listing](https://apps.apple.com/az/app/traffic-racer/id547101139) (retrieved 2026-12-19) |
+| **Hill Climb Racing** / **HCR2** (Fingersoft) | Free, coins IAP + ads (HCR2 also a VIP subscription) | Coin packs and bundles that include ad removal, e.g. "20 000 000 coins & ad-free" USD 49.99; Monthly VIP subscription (HCR2). Everything can be unlocked by playing. | Started with bottom banners, then added rewarded video; interstitials added later. | Old AdMob case study: about 60% of income from coin purchases, 40% from ads. Fingersoft says only a small share of players buy, so ads monetise the rest. Dated (circa 2014). | [AdMob case study](https://admob.google.co.in/home/resources/fingersoft-uses-admob-in-app-purchases-to-make-the-most-of-hill-climb-racing/), [Pocketgamer.biz interview](https://www.pocketgamer.biz/diversifying-monetisation-fingersoft-right-balance), [HCR2 listing](https://apps.apple.com/en-US/app/id1146465836) |
+| **Smashy Road: Wanted** (Bearbit Studios) | Free, ads + IAP; rated 9+ | "No Ads" USD 2.99 on one regional listing. Not confirmed whether it removes interstitials only. | Not confirmed from the listing. | Not found. 9+ rating is a useful precedent for a police-chase game with cartoon crashes. | [App Store listing](https://apps.apple.com/bg/app/id1020119327) (retrieved 2026-12-19) |
+| **Police Runner** (Ketchapp) | Free, ads + IAP | Remove Ads USD 4.99. A reviewer reports ads return after changing phone (restore problem). | Not stated. | Not found. | [App Store listing](https://apps.apple.com/nz/app/police-runner/id1404418358) |
+| **Car Parking Multiplayer** (olzhass) | Free, IAP (coins/money, cars) | US: 100 coins USD 1.99 up to 1,000,000 game money USD 17.99; car unlocks sold. Rated 4+. No ad-removal item found. | Not found. | Not found. | [App Store listing](https://apps.apple.com/us/app/id1374868881) |
+| **CSR Racing 2** (Zynga/NaturalMotion) | Free, hard currency + random-reward crates | Gold packs USD 2.99 / 4.99 / 9.99 on the US listing; gold keys USD 9.99; car-part crates. | Rewarded video is not mentioned in anything found. | Not found. Older Pocketgamer.biz analysis: gold USD 2.99 for 300 up to USD 99.99 for 16,500 (historical). | [US listing](https://apps.apple.com/us/app/id887947640), [Pocketgamer.biz](https://www.pocketgamer.biz/how-does-csr-racing-2-monetise/) |
+| **Asphalt 9: Legends** (Gameloft) | Free, heavy IAP, random-reward packs ("Blueprints"), energy-style gating | Not retrieved (no price list found). | Not found. | Reviews and commentary call it very aggressive; one review lists "microtransactions everywhere" as a con. No revenue figures found. Gameloft says monetisation is embedded in gameplay systems. | [Gaming Trend review](https://gamingtrend.com/reviews/dash-for-cash-asphalt-9-legends-review/), [Global Games Forum](https://www.globalgamesforum.com/news/how-gameloft-barcelona-designs-liveops-to-drive-iap-at-scale) |
+
+## 2. What the comparables tell us
+
+1. The closest fit (Traffic Racer, Hill Climb Racing, Smashy Road) is free, ads plus a small number of purchases, with a one-off Remove Ads at roughly USD 2 to 5. This is the pattern to follow.
+2. Hill Climb Racing's lesson, from the developer: few players pay, so ads monetise the rest, and rewarded ads suit players who will not buy. Banners came first, then rewarded, then interstitials. Source is old; no current split found.
+3. Remove Ads must work properly and must survive restore and device changes (complaints on Traffic Racer and Police Runner). Use StoreKit 2 entitlements and test restore.
+4. Ads drawn over the play area are a top complaint; we never show any during driving.
+5. Random-reward systems (CSR2, Asphalt) are the heavy-monetisation end of the genre. They are incompatible with this game's 9+ target and brief ("no loot boxes").
+6. Not found: conversion rates, ARPDAU, eCPMs, retention benchmarks for this genre from a citable source. None are used as facts in `docs/MONETIZATION.md`; targets there are labelled hypotheses.
+
+## 3. Rules and platform sources
+
+| Topic | Finding | Source |
+|---|---|---|
+| Apple Small Business Program | 15% commission if you and associated developer accounts earned no more than USD 1 million in proceeds in the qualifying period; 30% above. You must be Account Holder, accept the Paid Apps agreement and enrol. Proceeds are adjusted 15 days after the end of the fiscal month of approval. Exceeding USD 1M in a year reverts you to 30% for the rest of the year; you can requalify. Sources differ on exact measurement window; confirm at enrolment. | [Apple developer page](https://developer.apple.com/app-store/small-business-program/), [Apple Newsroom 2020-11](https://www.apple.com/newsroom/2020/11/apple-announces-app-store-small-business-program/) |
+| App Store age ratings (2025 update) | Tiers are 4+, 9+, 13+, 16+, 18+ (12+ and 17+ removed). Per Apple's reference: loot boxes listed at 9+ globally (16+ in Australia); simulated gambling 13+ if infrequent, 18+ if frequent; gambling 18+; advertising and in-app controls listed at 4+. Ratings vary by region. Questionnaire deadline was 2026-01-31. | [Apple age ratings reference](https://developer.apple.com/help/app-store-connect/reference/age-ratings), [9to5Mac 2025-07-24](https://9to5mac.com/2025/07/24/apple-notifies-developers-of-new-app-store-age-rating-system/) |
+| ICO Children's Code, games tips | Risk-assess randomised rewards; assess and document time-limited or one-time offers aimed at children; marketing off by default for children, consider contextual ads only; check third-party ad providers show age-appropriate content. Page says it is under review because of the Data (Use and Access) Act 2025. | [ICO top tips for games designers](https://ico.org.uk/for-organisations/childrens-code-hub/top-tips-for-games-designers-how-to-comply-with-the-children-s-code) |
+| UK consumer law for in-game selling | CMA/OFT 2014 principles: no direct exhortation to children to buy or to persuade a parent. Guidance pre-dates the DMCC Act 2024 unfair commercial practices rules in force from 2025-04-06; substance carries over. Exact DMCC wording on false urgency not verified here; security-compliance to confirm. | [Principles for online and app-based games](https://www.gov.uk/government/publications/principles-for-online-and-app-based-games) |
+| AdMob age treatment | iOS `ageRestrictedTreatment` on `GADRequestConfiguration` (values child, teen, unspecified) replaces the deprecated child-directed and under-age-of-consent tags; the most conservative setting wins if both are set. Under the older tags, child treatment disables personalised ads and remarketing and stops IDFA transmission; the page does not state this directly for the new `.child` value. Mediation adapters forward the signal to listed networks at minimum versions. | [AdMob iOS targeting](https://developers.google.com/admob/ios/targeting) |
+| AdMob privacy manifest | Google Mobile Ads iOS SDK added privacy manifest support in 11.2.0 (2024-03-14). Whether the current SDK bundles the file was not confirmed; check the downloaded framework. | [AdMob iOS release notes](https://developers.google.com/admob/ios/rel-notes) |
+| UK VAT in Apple prices | Apple prices in the UK include 20% VAT; the tier chart changes over time (UK rises in 2017 and 2023). No current price matrix was retrievable here; use App Store Connect's price tool. | [MacRumors 2023-01-27](https://www.macrumors.com/2023/01/27/app-store-price-increase-february-2023/) |
+
+## 4. Gaps to close before launch
+
+- Current Apple price points for GBP and USD, and regional equivalents (read from App Store Connect).
+- AdMob under `.child` treatment: expected fill and eCPM. Not found; will be known only from test traffic.
+- Whether Apple's Declared Age Range API (iOS 26+) is worth adopting later; not researched here.

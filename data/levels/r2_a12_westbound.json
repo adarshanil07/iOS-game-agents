@@ -1,0 +1,67 @@
+{
+  "_owner": "game-designer",
+  "_source": "OpenStreetMap contributors, ODbL (cameras, Redbridge Roundabout node, shop positions via Nominatim 2026-12-19). Junction order and mileages from Wikipedia 'A12 road (England)' junction table. To verify against OSM before art. Optional TfL open-data layers only as anchors for design cameras (docs/SECURITY.md rules 4, 5, 8).",
+  "id": "r2",
+  "name": "A12: Redbridge Roundabout to the Mile End exit",
+  "direction": "westbound then southbound",
+  "osmRef": "A12",
+  "roadClass": "trunk (dual carriageway, tunnels and flyovers on the M11 Link and East Cross Route)",
+  "estimatedLengthMetres": 9200,
+  "lengthVerified": false,
+  "keyPoints": [
+    { "name": "Redbridge Roundabout (A406 / A12)", "osm": "node 252331739", "lat": 51.5802912, "lon": 0.0414173, "verified": true },
+    { "name": "Wanstead (south-west exit, north-east entrance only)", "wikipediaMile": 6.5, "verified": false },
+    { "name": "Green Man, Leytonstone (A113 / A114)", "wikipediaMile": "5.4-5.9", "verified": false },
+    { "name": "A106 (Leyton / Eastway)", "wikipediaMile": "3.1-3.5", "verified": false },
+    { "name": "Hackney Wick (A106, no south-west exit)", "wikipediaMile": "2.2-2.7", "verified": false },
+    { "name": "Old Ford (B142)", "wikipediaMile": "1.5-1.8", "verified": false },
+    { "name": "Bow Interchange (A11 west signed Mile End / A118 east)", "wikipediaMile": "1.0-1.3", "verified": false }
+  ],
+  "speedLimitsMph": { "observed": [40, 50], "note": "Only from camera tags; per-way maxspeed not yet extracted.", "verified": false },
+  "sections": [
+    {
+      "id": "r2s1", "name": "Redbridge to Green Man", "scope": "v1",
+      "estimatedLengthMetres": 2300, "trafficSeed": 1212001,
+      "cameras": [
+        { "id": "r2s1_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 12779256858, "lat": 51.5770051, "lon": 0.0340952, "limitMph": 40, "facing": "unknown", "verified": false },
+        { "id": "r2s1_rl1", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signal stop line on the Redbridge Roundabout exit towards the A12 westbound (start area)", "approxLat": 51.5803, "approxLon": 0.0414, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
+        { "id": "r2s1_bl1", "type": "busLane", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "busLane", "description": "First westbound bus lane on Eastern Avenue between Redbridge and Green Man, if present in OSM or the TfL bus lane layer; otherwise dropped", "approxLat": 51.5770, "approxLon": 0.0300, "anchorSources": ["osm", "tfl:busLanes"] }, "verified": false }
+      ],
+      "shops": [
+        { "slotId": "r2s1_shop01", "spinOffId": "so_c13", "chainOrIndependent": "chain", "type": "petrol station", "lat": 51.5737, "lon": 0.0176, "where": "Hollybush Hill beside the Green Man interchange", "visibility": "verify: side road or slip within 200 m", "building": "Canopy forecourt with kiosk", "colourFamily": "fromReference", "verified": false }
+      ]
+    },
+    {
+      "id": "r2s2", "name": "Green Man to Hackney Wick (M11 Link Road)", "scope": "v1",
+      "estimatedLengthMetres": 3600, "trafficSeed": 1212002,
+      "cameras": [
+        { "id": "r2s2_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 2625347931, "lat": 51.5686636, "lon": 0.0077062, "limitMph": null, "facing": "unknown", "verified": false, "note": "No maxspeed tag; section assignment unverified (near Green Man)." },
+        { "id": "r2s2_cam2", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 2625347932, "lat": 51.5691442, "lon": 0.0083043, "limitMph": null, "facing": "unknown", "verified": false },
+        { "id": "r2s2_rl1", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signals on the Green Man roundabout reached from the A12 slip", "approxLat": 51.5725, "approxLon": 0.0160, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
+        { "id": "r2s2_bx1", "type": "boxJunction", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "yellowBox", "description": "Yellow box on the Green Man roundabout, if present", "approxLat": 51.5725, "approxLon": 0.0160, "anchorSources": ["tfl:yellowBoxes", "osm"] }, "verified": false },
+        { "id": "r2s2_rl2", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signals at the A106 junction at Leyton (beside the Leyton retail park)", "approxLat": 51.5560, "approxLon": -0.0120, "anchorSources": ["osm", "tfl:signals"] }, "verified": false }
+      ],
+      "shops": [
+        { "slotId": "r2s2_shop01", "spinOffId": "so_c02", "chainOrIndependent": "chain", "type": "supermarket", "lat": 51.5719, "lon": 0.0139, "where": "Leytonstone, beside the A12 just south-west of Green Man", "visibility": "verify: the A12 is in a cutting here", "building": "Supermarket with car park", "colourFamily": "blue and red on white", "verified": false },
+        { "slotId": "r2s2_shop02", "spinOffId": "so_c10", "chainOrIndependent": "chain", "type": "discount supermarket", "lat": 51.5693, "lon": 0.0112, "where": "Leytonstone, beside the A12 cutting", "visibility": "verify: the A12 is in a cutting here", "building": "Single-storey store", "colourFamily": "blue and orange", "verified": false },
+        { "slotId": "r2s2_shop03", "spinOffId": "so_rp3", "chainOrIndependent": "retailPark", "type": "retail park sign and unit fronts", "lat": 51.5555, "lon": -0.0099, "where": "Retail park beside the A12 at the A106 junction, Leyton", "visibility": "fronts the route", "building": "Big sheds and car park; park totem sign. Unit list to be surveyed", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r2s2_shop04", "spinOffId": "so_c12", "chainOrIndependent": "chain", "type": "superstore and petrol station", "lat": 51.5564, "lon": -0.0090, "where": "In the Leyton retail park (r2s2_shop03)", "visibility": "fronts the route", "building": "Large superstore shed with forecourt", "colourFamily": "green", "verified": false }
+      ]
+    },
+    {
+      "id": "r2s3", "name": "Hackney Wick to the Mile End exit (East Cross Route)", "scope": "v1",
+      "estimatedLengthMetres": 3300, "trafficSeed": 1212003,
+      "finish": { "description": "A12 southbound at the Bow Interchange diverge for A11 Mile End", "verified": false },
+      "cameras": [
+        { "id": "r2s3_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 2351328732, "lat": 51.5426807, "lon": -0.0284342, "limitMph": null, "facing": "unknown", "verified": false },
+        { "id": "r2s3_cam2", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 2351328724, "lat": 51.5386975, "lon": -0.0258786, "limitMph": null, "facing": "unknown", "verified": false },
+        { "id": "r2s3_rl1", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signals at the Bow Interchange slip for the A11 (finish area)", "approxLat": 51.5310, "approxLon": -0.0190, "anchorSources": ["osm", "tfl:signals"] }, "verified": false }
+      ],
+      "shops": [
+        { "slotId": "r2s3_shop01", "spinOffId": "so_c04", "chainOrIndependent": "chain", "type": "petrol station", "lat": 51.5345, "lon": -0.0215, "where": "Wick Lane beside the A12 near Old Ford", "visibility": "verify: side road within 200 m", "building": "Canopy forecourt with kiosk", "colourFamily": "yellow and red", "verified": false }
+      ]
+    }
+  ],
+  "shopsNote": "No real shop names anywhere in this file (docs/SECURITY.md rules 10-11b). Internal real-name list: docs/reports/T-007-game-designer.md. Most of the M11 Link Road is in a cutting or tunnel with no shopfronts.",
+  "excludedNearbyCameras": "OSM nodes 421965982, 421965984, 421965985, 2140822154 lie south of Bow Interchange (beyond the route end). Nodes 12985739212, 6431188690, 6383174224, 6383174225 lie east of Redbridge Roundabout (before the start)."
+}

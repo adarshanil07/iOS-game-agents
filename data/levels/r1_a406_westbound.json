@@ -1,0 +1,106 @@
+{
+  "_owner": "game-designer",
+  "_source": "OpenStreetMap contributors, ODbL. Overpass queries 2026-12-19; shop positions from the OSM Nominatim search 2026-12-19. Optional TfL open-data layers (yellow boxes, bus lanes, signals) only as anchors for design cameras, kept in their own files with TfL attribution (docs/SECURITY.md rules 4, 5, 8).",
+  "id": "r1",
+  "name": "A406 North Circular: Charlie Brown's to Great Cambridge Road",
+  "direction": "westbound",
+  "osmRef": "A406",
+  "osmNames": ["North Circular Road", "Walthamstow Avenue", "Lea Valley Viaduct", "Angel Road", "Sterling Way"],
+  "roadClass": "trunk (dual carriageway)",
+  "estimatedLengthMetres": 8400,
+  "lengthVerified": false,
+  "keyPoints": [
+    { "name": "Charlie Brown's Roundabout (A113, under the M11 link flyovers)", "osm": "way 2863605 (roundabout ring, A113)", "lat": 51.5939, "lon": 0.0362, "verified": true },
+    { "name": "Charlie Brown's (M11 link diverge)", "osm": "node 328430", "lat": 51.5969619, "lon": 0.0438496, "verified": true },
+    { "name": "George Lane Roundabout (B168)", "osm": "way 2817954", "lat": 51.5934, "lon": 0.0257, "verified": true },
+    { "name": "Waterworks Corner (A104)", "osm": "node 256249453 / node 209251", "lat": 51.5953, "lon": 0.0185, "verified": true },
+    { "name": "Crooked Billet Interchange (A112 / A1009)", "osm": "node 256252306 / node 209231", "lat": 51.6004, "lon": -0.0091, "verified": true },
+    { "name": "Cooks Ferry", "osm": "node 256259085 / node 209213", "lat": 51.6123, "lon": -0.0330, "verified": true },
+    { "name": "Angel Road Junction (A1055 Meridian Way)", "osm": "node 9449917129", "lat": 51.6131, "lon": -0.0489, "verified": true },
+    { "name": "Great Cambridge Road Roundabout (A10)", "osm": "node 1447892067", "lat": 51.6150071, "lon": -0.0802590, "verified": true }
+  ],
+  "speedLimitsMph": {
+    "observed": [50, 40, 30],
+    "note": "Main carriageway mostly 50 mph east of Crooked Billet and 40 mph west of Cooks Ferry; 30 mph appears on some slips. Exact change points to be taken from OSM maxspeed per way by the map pipeline.",
+    "verified": false
+  },
+  "sections": [
+    {
+      "id": "r1s1",
+      "name": "Charlie Brown's to Crooked Billet",
+      "scope": "slice",
+      "start": { "description": "A406 westbound main carriageway beside Charlie Brown's Roundabout, flyovers in view", "lat": 51.5955, "lon": 0.0400, "verified": false },
+      "finish": { "description": "Finish line 200 m past the westbound fixed speed camera west of Crooked Billet Interchange", "lat": 51.6060, "lon": -0.0270, "verified": false },
+      "estimatedLengthMetres": 4400,
+      "estimatedLimitTimeSeconds": 200,
+      "lanesMainline": "2-3 per direction (OSM lanes 2,3; up to 5 at junctions)",
+      "lanesVerified": false,
+      "trafficSeed": 1406001,
+      "boundsLatLon": { "south": 51.590, "west": -0.030, "north": 51.609, "east": 0.046 },
+      "cameras": [
+        { "id": "r1s1_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 256248047, "lat": 51.5962848, "lon": 0.0274167, "limitMph": 50, "facing": "unknown", "carriageway": "assumed westbound", "verified": false, "note": "OSM has no direction tag. Slice treats it as enforcing westbound until checked." },
+        { "id": "r1s1_cam2", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 1430128087, "lat": 51.6053997, "lon": -0.0247041, "limitMph": 50, "facing": "unknown", "carriageway": "assumed westbound", "verified": false, "note": "OSM has no direction tag." },
+        { "id": "r1s1_rl1", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signalised entry on the Waterworks Corner (A104) junction reached from the westbound slip", "approxLat": 51.5953, "approxLon": 0.0185, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
+        { "id": "r1s1_rl2", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signalised entry on the Crooked Billet roundabout from the westbound off-slip", "approxLat": 51.6004, "approxLon": -0.0091, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
+        { "id": "r1s1_bx1", "type": "boxJunction", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "yellowBox", "description": "Yellow box on the Crooked Billet roundabout circulating carriageway, if one is in the TfL yellow box layer or OSM", "approxLat": 51.6004, "approxLon": -0.0091, "anchorSources": ["tfl:yellowBoxes", "osm"] }, "verified": false }
+      ],
+      "sideRoads": "Every slip and side road leaving the section: drivable 200 m then blocked (world.json sideRoads).",
+      "shops": [
+        { "slotId": "r1s1_shop01", "spinOffId": "so_c02", "chainOrIndependent": "chain", "type": "supermarket (large store with car park)", "lat": 51.5920, "lon": 0.0402, "where": "Beside Charlie Brown's Roundabout on the A1400 side, south of the start", "visibility": "seen from the roundabout and flyovers; in the approval screenshot view", "building": "Large single-storey supermarket shed, flat roof, glazed corner entrance, surface car park facing the road", "colourFamily": "blue and red on white", "verified": false },
+        { "slotId": "r1s1_shop02", "spinOffId": "so_c04", "chainOrIndependent": "chain", "type": "petrol station", "lat": 51.5926, "lon": 0.0430, "where": "A1400 just east of Charlie Brown's Roundabout, behind the start line", "visibility": "behind the player at the start; seen in Free Roam and in r4's finish", "building": "Canopy forecourt with small kiosk shop", "colourFamily": "yellow and red", "verified": false },
+        { "slotId": "r1s1_shop03", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "supermarket (mid-size, high street)", "lat": 51.5935, "lon": 0.0240, "where": "George Lane parade near the George Lane Roundabout", "visibility": "verify: include only if within 200 m along a drivable side road or visible from the carriageway", "building": "Two-storey parade unit with wide glazed shopfront", "colourFamily": "orange", "verified": false },
+        { "slotId": "r1s1_shop04", "spinOffId": "so_c03", "chainOrIndependent": "chain", "type": "food hall (small supermarket)", "lat": 51.5942, "lon": 0.0242, "where": "George Lane parade", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit, single fascia", "colourFamily": "dark green and black", "verified": false },
+        { "slotId": "r1s1_shop05", "spinOffId": "so_c09", "chainOrIndependent": "chain", "type": "bar and restaurant", "lat": 51.5945, "lon": 0.0240, "where": "George Lane parade", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit with tall windows and outdoor seating", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s1_shop06", "spinOffId": "so_i_r1_03", "chainOrIndependent": "independent", "type": "bar", "lat": 51.5945, "lon": 0.0240, "where": "George Lane parade, next to r1s1_shop05", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s1_shop07", "spinOffId": "so_i_r1_01", "chainOrIndependent": "independent", "type": "international grocery", "lat": 51.5934, "lon": 0.0252, "where": "George Lane, beside the George Lane Roundabout", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit with fruit and veg display under an awning", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s1_shop08", "spinOffId": "so_c07", "chainOrIndependent": "chain", "type": "fried chicken takeaway", "lat": 51.5932, "lon": 0.0255, "where": "George Lane, beside the George Lane Roundabout", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit", "colourFamily": "red and white", "verified": false },
+        { "slotId": "r1s1_shop09", "spinOffId": "so_i_r1_02", "chainOrIndependent": "independent", "type": "pizza takeaway", "lat": 51.5928, "lon": 0.0260, "where": "George Lane, beside the George Lane Roundabout", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s1_shop10", "spinOffId": "so_i_r1_05", "chainOrIndependent": "independent", "type": "pub", "lat": 51.5947, "lon": 0.0226, "where": "High Road South Woodford near the A406", "visibility": "verify (as r1s1_shop03)", "building": "Traditional corner pub, brick, hanging sign (our own art)", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s1_shop11", "spinOffId": "so_i_r1_04", "chainOrIndependent": "independent", "type": "fish and chip shop", "lat": 51.5942, "lon": 0.0222, "where": "High Road South Woodford near the A406", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s1_shop12", "spinOffId": "so_c14", "chainOrIndependent": "chain", "type": "supermarket (mid-size)", "lat": 51.5955, "lon": 0.0234, "where": "High Road South Woodford, north of the A406", "visibility": "verify (as r1s1_shop03)", "building": "Mid-size store with car park", "colourFamily": "green and grey", "verified": false },
+        { "slotId": "r1s1_shop13", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "supermarket (large store with car park)", "lat": 51.6043, "lon": -0.0208, "where": "Walthamstow Avenue (the A406 itself), west of Crooked Billet", "visibility": "fronts the route", "building": "Large supermarket shed with surface car park beside the carriageway", "colourFamily": "orange", "verified": false },
+        { "slotId": "r1s1_shop14", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "petrol station (supermarket forecourt)", "lat": 51.6034, "lon": -0.0178, "where": "Walthamstow Avenue (the A406), beside r1s1_shop13", "visibility": "fronts the route", "building": "Canopy forecourt with kiosk", "colourFamily": "orange", "verified": false },
+        { "slotId": "r1s1_shop15", "spinOffId": "so_c15", "chainOrIndependent": "chain", "type": "supermarket (large store) and petrol station", "lat": 51.6075, "lon": -0.0210, "where": "Chingford Road area north of the A406", "visibility": "verify: about 350-400 m from the route; keep only if visible from the carriageway", "building": "Large supermarket shed with forecourt", "colourFamily": "yellow and green", "verified": false }
+      ],
+      "shopsNote": "No real shop names anywhere in this file (docs/SECURITY.md rules 10-11b). The real-name list is internal: docs/reports/T-007-game-designer.md. Same spinOffId = same spin-off on every route."
+    },
+    {
+      "id": "r1s2",
+      "name": "Crooked Billet to Great Cambridge Road",
+      "scope": "v1",
+      "start": { "description": "Joins r1s1 finish", "lat": 51.6060, "lon": -0.0270, "verified": false },
+      "finish": { "description": "A406 westbound at the Great Cambridge Road Roundabout (A10)", "lat": 51.6150, "lon": -0.0803, "verified": false },
+      "estimatedLengthMetres": 4000,
+      "estimatedLimitTimeSeconds": 225,
+      "trafficSeed": 1406002,
+      "boundsLatLon": { "south": 51.600, "west": -0.090, "north": 51.622, "east": -0.020 },
+      "cameras": [
+        { "id": "r1s2_rl1", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Westbound signal stop line at the Angel Road junction (A1055 Meridian Way)", "approxLat": 51.6131, "approxLon": -0.0489, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
+        { "id": "r1s2_bx1", "type": "boxJunction", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "yellowBox", "description": "Yellow box at the Angel Road junction, if present in the TfL yellow box layer or OSM", "approxLat": 51.6131, "approxLon": -0.0489, "anchorSources": ["tfl:yellowBoxes", "osm"] }, "verified": false },
+        { "id": "r1s2_rl2", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Westbound signal stop line at the Fore Street (A1010) crossing, Angel Edmonton", "approxLat": 51.6146, "approxLon": -0.0645, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
+        { "id": "r1s2_bx2", "type": "boxJunction", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "yellowBox", "description": "Yellow box at the Fore Street crossing, if present", "approxLat": 51.6146, "approxLon": -0.0645, "anchorSources": ["tfl:yellowBoxes", "osm"] }, "verified": false },
+        { "id": "r1s2_bl1", "type": "busLane", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "busLane", "description": "First bus lane on the westbound carriageway or the Sterling Way service road between Angel Road and the A10, if present in OSM or the TfL bus lane layer; otherwise this camera is dropped", "approxLat": 51.6145, "approxLon": -0.0700, "anchorSources": ["osm", "tfl:busLanes"] }, "verified": false },
+        { "id": "r1s2_rl3", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Westbound entry signals on the Great Cambridge Road Roundabout (A10), at the finish", "approxLat": 51.6150, "approxLon": -0.0803, "anchorSources": ["osm", "tfl:signals"] }, "verified": false }
+      ],
+      "camerasNote": "No highway=speed_camera node in OSM within 30 m of the A406 here. Node 2400790365 (51.6014562, -0.0496457) is nearby but not on the A406. To verify.",
+      "sideRoads": "Every slip and side road: drivable 200 m then blocked.",
+      "shops": [
+        { "slotId": "r1s2_shop01", "spinOffId": "so_c05", "chainOrIndependent": "chain", "type": "petrol station", "lat": 51.6078, "lon": -0.0302, "where": "Folly Lane junction, beside the A406", "visibility": "verify: side road within 200 m", "building": "Canopy forecourt with shop", "colourFamily": "green and yellow", "verified": false },
+        { "slotId": "r1s2_shop02", "spinOffId": "so_c08", "chainOrIndependent": "chain", "type": "sandwich counter inside the r1s2_shop01 forecourt shop", "lat": 51.6078, "lon": -0.0303, "where": "Inside the forecourt shop", "visibility": "window sign only", "building": "None of its own (window sign on the kiosk)", "colourFamily": "green and yellow", "verified": false },
+        { "slotId": "r1s2_shop03", "spinOffId": "so_c06", "chainOrIndependent": "chain", "type": "petrol station", "lat": 51.6106, "lon": -0.0302, "where": "Hall Lane near Cooks Ferry", "visibility": "verify: side road within 200 m", "building": "Canopy forecourt with kiosk", "colourFamily": "red, black and white", "verified": false },
+        { "slotId": "r1s2_shop04", "spinOffId": "so_i_r1_08", "chainOrIndependent": "independent", "type": "fried chicken takeaway", "lat": 51.6129, "lon": -0.0300, "where": "Hall Lane near Cooks Ferry", "visibility": "verify: side road within 200 m", "building": "Small parade unit", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s2_shop05", "spinOffId": "so_rp1", "chainOrIndependent": "retailPark", "type": "retail park sign and unit fronts", "lat": 51.6129, "lon": -0.0322, "where": "Retail park beside the Cooks Ferry roundabout", "visibility": "fronts the route", "building": "Row of big sheds with a car park; park totem sign. Unit list to be surveyed: each branded unit becomes its own slot", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s2_shop06", "spinOffId": "so_c10", "chainOrIndependent": "chain", "type": "discount supermarket", "lat": 51.6130, "lon": -0.0323, "where": "Unit in the Cooks Ferry retail park (r1s2_shop05)", "visibility": "fronts the route", "building": "Single-storey shed with glazed entrance", "colourFamily": "blue and orange", "verified": false },
+        { "slotId": "r1s2_shop07", "spinOffId": "so_rp2", "chainOrIndependent": "retailPark", "type": "retail park sign and unit fronts", "lat": 51.6114, "lon": -0.0423, "where": "Retail park beside the A406 between Cooks Ferry and Angel Road", "visibility": "fronts the route", "building": "Big sheds with car park; park totem sign. Unit list to be surveyed", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s2_shop08", "spinOffId": "so_bigbox_r1", "chainOrIndependent": "formerStore", "type": "very large former furniture store (big box)", "lat": 51.6105, "lon": -0.0500, "where": "South of Angel Road, Meridian Water", "visibility": "landmark-size building visible from the carriageway", "building": "Huge box building. The store closed in 2022; model the building as it stands now (vacant or new occupant). If a new occupant's branding is visible, it gets its own spin-off; never the former store's colours with any logo", "colourFamily": "neutral (current state)", "verified": false },
+        { "slotId": "r1s2_shop09", "spinOffId": "so_c02", "chainOrIndependent": "chain", "type": "hypermarket and petrol station", "lat": 51.6100, "lon": -0.0484, "where": "Meridian Water, south of Angel Road", "visibility": "verify: about 350 m away, set back across a car park", "building": "Very large supermarket shed, forecourt nearby", "colourFamily": "blue and red on white", "verified": false },
+        { "slotId": "r1s2_shop10", "spinOffId": "so_c07", "chainOrIndependent": "chain", "type": "fried chicken takeaway", "lat": 51.6132, "lon": -0.0645, "where": "Fore Street, just south of the A406 crossing", "visibility": "side road within 200 m", "building": "High street unit", "colourFamily": "red and white", "verified": false },
+        { "slotId": "r1s2_shop11", "spinOffId": "so_c17", "chainOrIndependent": "chain", "type": "furniture shop", "lat": 51.6127, "lon": -0.0651, "where": "Fore Street, south of the A406 crossing", "visibility": "verify: side road, about 200 m", "building": "High street unit with large display windows", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s2_shop12", "spinOffId": "so_c11", "chainOrIndependent": "chain", "type": "discount supermarket", "lat": 51.6142, "lon": -0.0652, "where": "Sterling Way (the A406) service road, west of Fore Street", "visibility": "fronts the route", "building": "Single-storey store with car park", "colourFamily": "blue, yellow and red", "verified": false },
+        { "slotId": "r1s2_shop13", "spinOffId": "so_i_r1_06", "chainOrIndependent": "independent", "type": "chicken takeaway", "lat": 51.6144, "lon": -0.0662, "where": "Sterling Way (the A406) service road", "visibility": "fronts the route", "building": "Small parade unit", "colourFamily": "fromReference", "verified": false },
+        { "slotId": "r1s2_shop14", "spinOffId": "so_i_r1_07", "chainOrIndependent": "independent", "type": "kebab takeaway", "lat": 51.6145, "lon": -0.0669, "where": "Sterling Way (the A406) service road", "visibility": "fronts the route", "building": "Small parade unit", "colourFamily": "fromReference", "verified": false }
+      ],
+      "shopsNote": "No real shop names anywhere in this file (docs/SECURITY.md rules 10-11b). The real-name list is internal: docs/reports/T-007-game-designer.md."
+    }
+  ]
+}

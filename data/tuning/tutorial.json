@@ -1,0 +1,22 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#3b-first-60-seconds",
+  "firstLaunchGoesStraightToRun": true,
+  "firstRun": { "section": "r1s1", "mode": "timeTrial", "car": "nippy", "ranked": false, "ticketsFineCoins": false, "trafficDensityFactor": 0.6 },
+  "skipButtonVisible": true,
+  "steps": [
+    { "id": "gas",       "trigger": "countdownEnds",                         "prompt": "Hold to drive",                    "highlight": "gasPedal",     "doneWhen": "speedAboveMps",          "doneValue": 10,  "timeoutSeconds": 0 },
+    { "id": "steer",     "trigger": "stepDone:gas + delaySeconds",           "triggerValue": 2, "prompt": "Drag to steer", "highlight": "steerZone",    "doneWhen": "steerInputAbsAboveForSeconds", "doneValue": 0.5, "doneValue2": 0.5, "timeoutSeconds": 15 },
+    { "id": "nearMiss",  "trigger": "trafficAheadWithinMetres",              "triggerValue": 60, "prompt": "Pass close for points", "highlight": "nearestTrafficCar", "doneWhen": "nearMissCount", "doneValue": 1, "timeoutSeconds": 20 },
+    { "id": "camera",    "trigger": "speedCameraAheadWithinMetres",          "triggerValue": 300, "prompt": "Speed camera! Slow down to the limit", "highlight": "speedLimitSign", "doneWhen": "passedCamera", "doneValue": 1, "timeoutSeconds": 0 },
+    { "id": "brake",     "trigger": "stepActive:camera and speedOverToleranceAtDistanceMetres", "triggerValue": 120, "prompt": "Tap to brake", "highlight": "brakePedal", "doneWhen": "brakePressed", "doneValue": 1, "timeoutSeconds": 0 }
+  ],
+  "promptMaxWords": 7,
+  "promptPosition": "upperCentre",
+  "anyStepAutoCompletesIfActionDoneBeforePrompt": true,
+  "laterTeaching": [
+    { "id": "policeIntro",      "trigger": "firstShakeTheTailRun",  "prompt": "Get out of sight to escape" },
+    { "id": "cleanLicenceIntro","trigger": "firstCleanLicenceRun",  "prompt": "One offence and it's over" },
+    { "id": "chainIntro",       "trigger": "firstChainOf2",         "prompt": "Keep it going! Chains multiply" }
+  ]
+}

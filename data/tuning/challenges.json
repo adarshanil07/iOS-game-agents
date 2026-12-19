@@ -1,0 +1,47 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#6-progression-and-levels (6.4 Goals and stats) and #5.1 (competitive switch)",
+  "_rule": "Each day 3 daily challenges are drawn without repeats from dailyPool using the dailyChallengePick seed (modes.json). Only challenges whose mode and section are unlocked for the player are eligible; if fewer than 3 are eligible, eligible ones fill first and the rest are drawn from those with route 'any'. One weekly challenge is drawn from weeklyPool the same way, unless events.json pins one for the current event. Progress counts in any run in the challenge's mode and route. The JSON keys keep the internal word 'challenge'; the player always sees these as Goals (displayLabels), in both builds.",
+  "competitiveSwitchRule": "Decision D-P03. Goals are on by default in both states of modes.json competitiveSwitch. They are single-player only: no ranking, no comparison with other players, no share button, no friend ghosts, no Game Center link. A goal is complete when the player's own progress reaches target; the reward (economy.json challenges.dailyCoins / weeklyCoins) is fixed, shown in advance and paid for the player's own result only, never for a position or rank. Goal text must never contain a word in modes.json competitiveSwitch.whenFalse.forbiddenPlayerFacingWords.",
+  "displayLabels": { "section": "Goals", "daily": "Daily Goals", "weekly": "Weekly Goal", "complete": "Goal complete" },
+  "stats": {
+    "_rule": "Lifetime counters kept in the save, never reset, never sent anywhere except Game Center achievement reporting. 'perMode' stats also keep a per-mode breakdown keyed by mode id (modes.json modeNames). Quit runs still count stats earned before quitting; nothing counts while paused or in the countdown.",
+    "nearMisses":              { "type": "count",   "perMode": true,  "rule": "+1 per near miss (GDD R-NM-1)" },
+    "bestChainMultiplier":     { "type": "max",     "perMode": false, "rule": "Highest chain multiplier reached in any run" },
+    "cleanStretches":          { "type": "count",   "perMode": true,  "rule": "+1 per clean stretch completed (GDD R-PTS-3)" },
+    "sectionsFinished":        { "type": "count",   "perMode": true,  "rule": "+1 each time the car crosses a section finish line in Time Trial or Clean Licence (completed, not out of time), or passes a section end during a Shake the Tail or full-route run" },
+    "finishesWithZeroTickets": { "type": "count",   "perMode": true,  "rule": "+1 per completed Time Trial with no ticket" },
+    "secondsAboveSpeedBonus":  { "type": "seconds", "perMode": false, "rule": "Seconds above scoring.json speedBonus.thresholdMps, any mode" },
+    "escapes":                 { "type": "count",   "perMode": false, "rule": "+1 per Escaped! in Shake the Tail (GDD R-POL-7)" },
+    "maxHeat":                 { "type": "max",     "perMode": false, "rule": "Highest heat reached in Shake the Tail" },
+    "camerasPassedLegally":    { "type": "count",   "perMode": true,  "rule": "+1 per camera passed with no offence in Clean Licence" },
+    "spots":                   { "type": "count",   "perMode": false, "rule": "+1 per mobile van or unmarked police car spotted in Clean Licence (scoring.json cleanLicence.spotRangeMetres)" },
+    "metresDriven":            { "type": "metres",  "perMode": true,  "rule": "Odometer: metres moved by the player car in any direction, any mode including Free Roam. Resets and teleports add nothing." },
+    "metresDrivenByCar":       { "type": "metres",  "perMode": false, "keyedBy": "carId (cars.json cars[].id)", "rule": "The same odometer as metresDriven, split by the car being driven. Sum over all cars = metresDriven." },
+    "routesFinished":          { "type": "count",   "perMode": false, "rule": "Number of distinct routes (data/levels/routes.json) with at least one entry in sectionsFinished, any mode. Range 0 to the number of routes (4 in v1)." },
+    "goldMedalsWon":           { "type": "count",   "perMode": true,  "rule": "+1 per first-time gold medal on a section/mode (re-winning the same gold does not count)" },
+    "medalsBySectionAndMode":  { "type": "record",  "perMode": true,  "rule": "Best medal held per section and mode (none, bronze, silver, gold)" },
+    "calendarDaysClaimed":     { "type": "count",   "perMode": false, "rule": "+1 per 7-day calendar day claimed (economy.json dailyCalendar); calendarDay7Claimed is true once day 7 has been claimed" }
+  },
+  "dailyPool": [
+    { "id": "d_nearmiss_10_r1",   "text": "Get 10 near misses on the A406",          "stat": "nearMisses",        "target": 10,   "mode": "any",          "route": "r1" },
+    { "id": "d_nearmiss_20_any",  "text": "Get 20 near misses",                        "stat": "nearMisses",        "target": 20,   "mode": "any",          "route": "any" },
+    { "id": "d_chain_x2",         "text": "Reach a x2 chain",                          "stat": "bestChainMultiplier","target": 2.0, "mode": "any",          "route": "any" },
+    { "id": "d_clean_stretch_8",  "text": "Drive 8 clean stretches",                   "stat": "cleanStretches",    "target": 8,    "mode": "any",          "route": "any" },
+    { "id": "d_tt_finish_3",      "text": "Finish 3 Time Trials",                      "stat": "sectionsFinished",  "target": 3,    "mode": "timeTrial",    "route": "any" },
+    { "id": "d_tt_noticket",      "text": "Finish a Time Trial with no tickets",       "stat": "finishesWithZeroTickets", "target": 1, "mode": "timeTrial", "route": "any" },
+    { "id": "d_speed_60s",        "text": "Spend 60 seconds above 70 mph",             "stat": "secondsAboveSpeedBonus", "target": 60, "mode": "any",     "route": "any" },
+    { "id": "d_escape_2",         "text": "Escape the police twice",                   "stat": "escapes",           "target": 2,    "mode": "shakeTheTail", "route": "any" },
+    { "id": "d_heat_3",           "text": "Reach heat 3",                              "stat": "maxHeat",           "target": 3,    "mode": "shakeTheTail", "route": "any" },
+    { "id": "d_cl_cameras_5",     "text": "Pass 5 cameras legally in Clean Licence",   "stat": "camerasPassedLegally", "target": 5, "mode": "cleanLicence", "route": "any" },
+    { "id": "d_cl_spot_2",        "text": "Spot 2 camera vans or unmarked cars",       "stat": "spots",             "target": 2,    "mode": "cleanLicence", "route": "any" },
+    { "id": "d_distance_10k",     "text": "Drive 10 km",                               "stat": "metresDriven",      "target": 10000,"mode": "any",          "route": "any" }
+  ],
+  "weeklyPool": [
+    { "id": "w_gold_any",         "text": "Win any gold medal",                        "stat": "goldMedalsWon",     "target": 1,    "mode": "any",          "route": "any" },
+    { "id": "w_nearmiss_150",     "text": "Get 150 near misses",                       "stat": "nearMisses",        "target": 150,  "mode": "any",          "route": "any" },
+    { "id": "w_heat_5",           "text": "Reach heat 5",                              "stat": "maxHeat",           "target": 5,    "mode": "shakeTheTail", "route": "any" },
+    { "id": "w_cl_finish_3",      "text": "Finish 3 Clean Licence runs",               "stat": "sectionsFinished",  "target": 3,    "mode": "cleanLicence", "route": "any" },
+    { "id": "w_distance_60k",     "text": "Drive 60 km",                               "stat": "metresDriven",      "target": 60000,"mode": "any",          "route": "any" }
+  ]
+}

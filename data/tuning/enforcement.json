@@ -1,0 +1,85 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#4-rules (Road cameras)",
+  "_note": "Real positions come from data/levels. This file holds behaviour only.",
+  "cameraSources": {
+    "fixedSpeed": "osm",
+    "averageSpeed": "osm",
+    "redLight": "design",
+    "busLane": "design",
+    "boxJunction": "design",
+    "mobileVan": "runSeed",
+    "_rule": "osm = highway=speed_camera nodes and enforcement relations from OpenStreetMap. design = placed by the designer at a real anchor feature (signal stop line, bus lane, yellow box) taken from OSM or an optional TfL open-data layer; a real anchor does not mean a real camera is there. Every camera record in data/levels has source osm or design; design cameras have illustrative true. If the map-data task cannot find a design camera's anchor feature, that camera is dropped, never moved somewhere invented.",
+    "aboutScreenNote": "Camera positions are illustrative and may not match real enforcement cameras."
+  },
+  "speedTolerance": {
+    "percentOfLimit": 10,
+    "plusMph": 2,
+    "_rule": "Speeding offence when speedMph > limitMph * (1 + percentOfLimit/100) + plusMph. Example: limit 50 -> offence above 57 mph."
+  },
+  "warning": {
+    "hudWarningDistanceMetres": 300,
+    "beepAtDistancesMetres": [300, 150]
+  },
+  "fixedSpeed": {
+    "flashSeconds": 0.15,
+    "measureAt": "triggerLine",
+    "coversAllLanesOfItsCarriageway": true,
+    "maxTicketsPerPass": 1
+  },
+  "averageSpeed": {
+    "measure": "routeDistanceBetweenGantries / timeBetweenGantries",
+    "ticketAt": "exitGantry",
+    "maxTicketsPerZone": 1,
+    "hudShowsRunningAverage": true
+  },
+  "redLight": {
+    "graceAfterRedSeconds": 0.5,
+    "measureAt": "stopLine",
+    "ignoreBelowSpeedMps": 0.5
+  },
+  "busLane": {
+    "minSecondsInLane": 2.0,
+    "minMetresInLane": 20,
+    "cameraCoverageMetres": 100,
+    "defaultOperatingHours": "Mo-Sa 07:00-19:00",
+    "_note": "Hours come from OSM bus:lanes:conditional where tagged; the fixed game clock (world.json) decides if the lane is active."
+  },
+  "boxJunction": {
+    "stoppedSpeedMps": 1.0,
+    "minStoppedSeconds": 2.0,
+    "measure": "car centre inside the yellow box polygon"
+  },
+  "mobileVan": {
+    "modes": ["cleanLicence"],
+    "vansPerSection": 2,
+    "detectionRangeMetres": 150,
+    "minSpacingMetres": 800,
+    "minDistanceFromStartMetres": 400,
+    "placement": ["layby", "verge", "sideRoadMouth"],
+    "requiresLineOfSight": true
+  },
+  "roadworks": {
+    "modes": ["cleanLicence"],
+    "chancePerSection": 0.5,
+    "zoneLengthMinMetres": 600,
+    "zoneLengthMaxMetres": 1200,
+    "limitReductionMph": 10,
+    "minimumLimitMph": 30,
+    "averageSpeedCamerasInZone": true,
+    "signsBeforeZoneMetres": [400, 200]
+  },
+  "signals": {
+    "greenSeconds": 20,
+    "amberSeconds": 3,
+    "redSeconds": 25,
+    "redAmberSeconds": 2,
+    "_note": "Default plan when the real plan is unknown (it always is). Cycle offset per junction comes from the run seed."
+  },
+  "ticketEffectByMode": {
+    "timeTrial":    { "timePenaltySeconds": 5.0, "coinFine": 100, "endsRun": false, "breaksChain": true },
+    "shakeTheTail": { "timePenaltySeconds": 0.0, "coinFine": 100, "endsRun": false, "breaksChain": true, "notoriety": 20 },
+    "cleanLicence": { "timePenaltySeconds": 0.0, "coinFine": 0,   "endsRun": true,  "breaksChain": true },
+    "freeRoam":     { "timePenaltySeconds": 0.0, "coinFine": 0,   "endsRun": false, "breaksChain": false }
+  }
+}

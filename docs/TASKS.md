@@ -2,29 +2,136 @@
 owner: producer. Format: see CLAUDE.md. Newest milestone at the top.
 
 ## Milestone 0 — Concept and foundation
+Input: docs/BRIEF.md. Concept checkpoint (user approves GDD, MONETIZATION, GROWTH, name) comes before T-003 starts.
 
 ## T-001 Game design document
-owner: game-designer · status: todo
-paths: docs/GDD.md, data/tuning/**, data/levels/**
-spec: the user's idea
+owner: game-designer · status: done
+paths: docs/GDD.md, data/tuning/**, data/levels/**, docs/reports/T-001-game-designer.md
+spec: docs/BRIEF.md (all sections)
 acceptance:
 - docs/GDD.md follows docs/templates/GDD.md and every rule is testable
+- Covers controls, all 5 modes (Drive Together as design-only), scoring, penalties, progression, cars list, police heat 1-5, camera types, side-road rule
+- States the section-vs-scale choice for routes 1 and 2 and the M11 J5 direction assumption (checked against OpenStreetMap junction layout)
+- Starting values for every number live in data/tuning/*.json, none in the GDD prose only
+- Defines the vertical slice scope exactly (BRIEF §13.5)
 - The user approves it
 
 ## T-002 Monetization plan
-owner: monetization-strategist · status: todo
+owner: monetization-strategist · status: done
 paths: docs/MONETIZATION.md, docs/reports/monetization-research.md
-depends: T-001 (draft)
+depends: T-001 (reconcile with draft before checkpoint)
+spec: docs/BRIEF.md#9-monetisation-monetization-strategist-researches-and-refines
 acceptance:
 - Research cites 5+ comparable games with sources
+- Store item list with prices, ad placements with frequency caps, analytics events
+- Works with a 9+ rating and the UK Children's Code: no personalised ads for under-18s, age approach stated, no loot boxes, no spend nudges
+- Names the ad network(s) recommended and why (third-party SDK: needs security-compliance sign-off)
 - The user approves it
+
+## T-004 Growth plan and name shortlist
+owner: growth-liveops · status: done
+paths: docs/GROWTH.md, docs/store/**, docs/reports/T-004-growth-liveops.md
+depends: T-001 (draft)
+spec: docs/BRIEF.md#10-multiplayer-later-plan-now, docs/BRIEF.md#11-name
+acceptance:
+- Game Center plan: leaderboards per route and mode, achievements, challenges, future multiplayer activities
+- 5 name proposals, each with App Store search check and trade mark check (UK IPO, EUIPO, USPTO), none close to "Lose Them"
+- The user approves the plan and picks a name
+
+## T-005 Early compliance review of the brief
+owner: security-compliance · status: done
+paths: docs/SECURITY.md, docs/reports/T-005-security-compliance.md
+spec: docs/BRIEF.md §3, §6, §7, §8, §9 (plus §4 for age rating)
+acceptance:
+- Verdict (ok / ok-with-conditions / block) for: OSM + OGL data use, camera data, fictional cars, fictional police force, real independent shop names, chain lookalikes, ads + children's privacy + ATT, 9+ rating with a police-evasion mode
+- Rules art-audio and game-designer must follow before any art is made
+- Open risks listed in docs/SECURITY.md
 
 ## T-003 Architecture, contracts and starter project
 owner: technical-architect · status: todo
-paths: docs/ARCHITECTURE.md, docs/DECISIONS.md, App/**, Packages/**, *.xcodeproj, *.xcworkspace, .gate-scheme
-depends: T-001
+paths: docs/ARCHITECTURE.md, docs/DECISIONS.md, App/**, Packages/**, Config/**, *.xcodeproj, *.xcworkspace, .gate-scheme
+depends: T-001, T-005, Concept checkpoint
+spec: docs/BRIEF.md#13-first-steps (step 4), docs/GDD.md
 acceptance:
+- Map pipeline (OpenStreetMap to RealityKit) is data-driven: a new road is data, not code
+- Traffic AI, police AI and camera/enforcement system are separate, testable modules
+- Deterministic physics/race state suitable for later Game Center multiplayer and ghosts
+- Plans Declared Age Range and PermissionKit (parental consent) support, and consent-revocation handling with no own server (docs/SECURITY.md R-05)
+- Leaderboards, challenges and races behind one feature switch so a 9+ build is possible later (BRIEF producer decisions)
+- Map import strips real shop and brand names (OSM name/brand/operator tags on shops and amenities) before data reaches the app (docs/SECURITY.md rules 10-11b)
+- Bundle ID, Game Center and product IDs are neutral and never contain the working title (e.g. com.adarshanil.londondrive); leaderboard IDs use lb.st.* for Shake the Tail
+- Ad SDK sits behind a GameServices protocol so it can be swapped or removed; security-compliance re-checks AdMob (R-01) at the pinned version
 - Starter app launches an empty RealityView scene on the simulator
 - scripts/gate.sh passes
 - security-compliance has reviewed the architecture
 - The user approves it
+
+## T-006 Compliance follow-up: shop spin-offs and camera data sources
+owner: security-compliance · status: done
+paths: docs/SECURITY.md, docs/reports/T-006-security-compliance.md
+depends: T-005
+spec: docs/BRIEF.md "Producer decisions" (shops, age rating, tracking), docs/GDD.md#11-open-questions-for-the-user (Q5)
+acceptance:
+- SECURITY.md art and content rules updated for the shop spin-off decision, 13+ rating and no-ATT decision
+- Verdict on using TfL (or other UK open data) red-light, bus-lane and box-junction camera locations: licence, attribution text
+- Verdict on the "Slip Away", "Shake the Tail" and "Out of Sight" mode names
+
+## T-007 GDD revision with the user's decisions
+owner: game-designer · status: done
+paths: docs/GDD.md, data/tuning/**, data/levels/**, docs/reports/T-007-game-designer.md
+depends: T-001, T-004, T-006
+spec: docs/BRIEF.md "Producer decisions", docs/SECURITY.md, docs/GROWTH.md
+acceptance:
+- Every BRIEF producer decision reflected; no remaining 9+, wheel, ATT or real-shop-name rules
+- Mode renamed to Shake the Tail; title Slip Away
+- Shop list per route as spin-off slots (type, position, building); real names only in docs/reports, never in data/
+- Camera plan: OSM speed cameras; other cameras illustrative; TfL layers as optional data source
+- Adds routesFinished and metresDrivenByCar stats and data/tuning/events.json per docs/GROWTH.md
+- GDD §11 open questions closed or updated; all JSON valid
+
+## T-008 Compliance answers for the growth plan
+owner: security-compliance · status: done
+paths: docs/SECURITY.md, docs/reports/T-008-security-compliance.md
+depends: T-004, T-006
+spec: docs/GROWTH.md §6
+acceptance:
+- Answers to the 5 questions in docs/GROWTH.md §6 (incl. whether daily/weekly goals count as contests for the age rating)
+- Notes on the "Slip Away" working title risk and what must happen before public use
+
+## T-009 Align growth plan with GDD and security answers
+owner: growth-liveops · status: done
+paths: docs/GROWTH.md, docs/store/**, docs/reports/T-009-growth-liveops.md
+depends: T-007, T-008
+spec: docs/DECISIONS.md D-P03, docs/GDD.md#11, docs/SECURITY.md (rules 20-25, §4a)
+acceptance:
+- GDD §11 items X-1 to X-8 and X-6 resolved per D-P03; no lb.sa ids, no "Slip Away" mode name, no Charlie Brown / Houdini titles
+- Achievement list matches data/tuning/achievements.json ids and triggers
+
+## T-010 Align monetization plan with user decisions
+owner: monetization-strategist · status: done
+paths: docs/MONETIZATION.md
+depends: T-007
+spec: docs/DECISIONS.md D-P03, docs/BRIEF.md producer decisions
+acceptance:
+- GDD §11 X-9 and X-10 resolved: 13+, no ATT, Shake the Tail, starter car The Zing, prices unchanged
+- Item and price list matches data/tuning/economy.json names
+
+## T-011 GDD: final competitive-switch rules
+owner: game-designer · status: done
+paths: docs/GDD.md, data/tuning/modes.json, data/tuning/challenges.json
+depends: T-007, T-008
+spec: docs/DECISIONS.md D-P03, docs/SECURITY.md §4a
+acceptance:
+- GDD 5.1 and JSON state 13+ and 9+ behaviour exactly as D-P03; X-8 closed
+- GDD §11 table marks each X item as resolved by D-P03
+
+## T-012 Mirror achievement renames and 9+ event fill
+owner: game-designer · status: todo
+paths: data/tuning/achievements.json, data/tuning/events.json, docs/reports/T-012-game-designer.md
+depends: T-009, T-011
+spec: docs/GROWTH.md (achievement table, live-ops calendar), docs/SECURITY.md rule 23-24, §4a
+acceptance:
+- ach.first_escape "Clean Getaway", ach.escapes_25 "Vanishing Act", ach.gold_all_r1 "North Circular Gold" (ids unchanged)
+- events.json defines what a 9+ build shows in the weeks of the competition events ev_launch and ev_a12_showdown
+- Non-compete events use a non-contest appStoreEventType so a 9+ submission is valid
+- security-compliance clears the three new names (light check)

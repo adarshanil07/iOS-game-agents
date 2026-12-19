@@ -1,0 +1,121 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#4-rules and #5-win-lose-scoring",
+  "modeNames": {
+    "timeTrial": "Time Trial",
+    "shakeTheTail": "Shake the Tail",
+    "cleanLicence": "Clean Licence",
+    "freeRoam": "Free Roam",
+    "driveTogether": "Drive Together"
+  },
+  "seeds": {
+    "timeTrial": "section.trafficSeed from data/levels (fixed per section, same for every player)",
+    "shakeTheTail": "runSeed: UInt64 from SystemRandomNumberGenerator at run start, stored with the run record",
+    "cleanLicence": "runSeed: UInt64 from SystemRandomNumberGenerator at run start, stored with the run record",
+    "freeRoam": "runSeed: UInt64 from SystemRandomNumberGenerator at session start",
+    "dailyChallengePick": "FNV-1a 64 of 'daily-' + UTC date yyyy-MM-dd",
+    "weeklyChallengePick": "FNV-1a 64 of 'weekly-' + ISO week yyyy-'W'ww (UTC)",
+    "driveTogether": "host's runSeed sent to every player at match start",
+    "_rule": "All random draws in a run come from one seeded generator created from the seed above. Same seed + same inputs = same run."
+  },
+  "competitiveSwitch": {
+    "flagName": "competitiveFeaturesEnabled",
+    "_rule": "Build-time constant read once at launch (no remote config, no server, no setting the player can change). The flag itself is defined by technical-architect; this block lists what each state does (decision D-P03, docs/SECURITY.md 4a). The 13+ build ships with true. A build with false is the 9+ build and needs the Contests answer re-done before submission.",
+    "whenTrue": {
+      "ageRating": "13+",
+      "rankedToggleShown": true,
+      "allRunsUnranked": false,
+      "gameCenterLeaderboards": true,
+      "leaderboardSubmit": true,
+      "leaderboardUI": true,
+      "weeklyFeaturedBoard": true,
+      "gameCenterChallenges": true,
+      "driveTogetherRace": true,
+      "driveTogetherCruise": true,
+      "competeEvents": "shown",
+      "goals": "on",
+      "goalsDefaultOn": true,
+      "goalsDisplayLabel": "Goals",
+      "goalsRanked": false,
+      "goalRewardsFrom": "ownResultOnly",
+      "shareButtons": true,
+      "friendGhosts": "later",
+      "friendTimesOnResults": true
+    },
+    "whenFalse": {
+      "ageRating": "9+",
+      "rankedToggleShown": false,
+      "allRunsUnranked": true,
+      "gameCenterLeaderboards": false,
+      "leaderboardSubmit": false,
+      "leaderboardUI": false,
+      "weeklyFeaturedBoard": false,
+      "gameCenterChallenges": false,
+      "driveTogetherRace": false,
+      "driveTogetherCruise": false,
+      "competeEvents": "hidden",
+      "goals": "on",
+      "goalsDefaultOn": true,
+      "goalsDisplayLabel": "Goals",
+      "goalsRanked": false,
+      "goalRewardsFrom": "ownResultOnly",
+      "shareButtons": false,
+      "friendGhosts": false,
+      "friendTimesOnResults": false,
+      "forbiddenPlayerFacingWords": ["Challenge", "Challenges", "Compete", "Competition", "Leaderboard", "Board", "Rank", "Ranked", "Race", "Races"],
+      "_note": "Stay on: own personal bests, own ghost (same section, own best run), medals, achievements (Game Center achievements are not contests), the 7-day calendar, events with competeEntry false, all modes except Drive Together. Events with competeEntry true are not shown at all (the week has no event card); their cosmetics are still sold for Coins afterwards (economy.json cosmetics.eventPaints). forbiddenPlayerFacingWords: QA searches every player-facing string in the 9+ build (UI, event cards, goal texts) and expects zero whole-word hits, case-insensitive."
+    }
+  },
+  "countdown": { "seconds": 3, "inputBlockedDuringCountdown": true },
+  "timeTrial": {
+    "ghost": { "enabledByDefault": true, "opacity": 0.4, "collides": false, "_scope": "v1" },
+    "rankedToggleDefaultOn": true,
+    "splitAtSectionCheckpoints": true,
+    "endsOn": ["finishLine", "timeCap", "playerQuits"]
+  },
+  "shakeTheTail": {
+    "displayName": "Shake the Tail",
+    "drivesFullRoute": true,
+    "endsOn": ["caught", "routeEnd", "playerQuits"],
+    "continueRun": true
+  },
+  "cleanLicence": {
+    "endsOn": ["offence", "finishLine", "playerQuits"],
+    "offences": ["speedingAtFixedCamera", "speedingAtMobileVan", "averageSpeedOver", "redLight", "busLane", "boxJunction", "seenSpeedingByPolice"],
+    "continueRun": true
+  },
+  "freeRoam": {
+    "timer": false,
+    "police": false,
+    "cameraFlashesShown": true,
+    "ticketsCountedOnly": true
+  },
+  "medals": {
+    "_note": "Provisional. Time Trial times are seconds; re-derive from verified section lengths with the formulas below, then balance in playtest. Clean Licence times are relative to limitTime = time to drive the section at exactly each speed limit.",
+    "timeTrialFormula": { "goldAvgSpeedMps": 34, "silverAvgSpeedMps": 29, "bronzeAvgSpeedMps": 24, "timeCapFactorOfBronze": 1.4, "motorwayGoldAvgSpeedMps": 40, "motorwaySilverAvgSpeedMps": 34, "motorwayBronzeAvgSpeedMps": 28 },
+    "timeTrial": {
+      "r1s1": { "gold": 130, "silver": 150, "bronze": 185, "timeCap": 260 },
+      "r1s2": { "gold": 120, "silver": 140, "bronze": 170, "timeCap": 240 },
+      "r2s1": { "gold": 70,  "silver": 80,  "bronze": 95,  "timeCap": 135 },
+      "r2s2": { "gold": 105, "silver": 125, "bronze": 150, "timeCap": 210 },
+      "r2s3": { "gold": 100, "silver": 115, "bronze": 140, "timeCap": 195 },
+      "r3s1": { "gold": 155, "silver": 185, "bronze": 220, "timeCap": 310 },
+      "r4s1": { "gold": 160, "silver": 185, "bronze": 225, "timeCap": 315 }
+    },
+    "shakeTheTailScore": { "bronze": 3000, "silver": 7000, "gold": 12000 },
+    "cleanLicence": { "bronze": "finish clean", "silverMaxTimeFactorOfLimitTime": 1.25, "goldMaxTimeFactorOfLimitTime": 1.10 }
+  },
+  "leaderboards": {
+    "_requires": "competitiveSwitch true",
+    "perSectionAndMode": true,
+    "fullRouteBoards": ["r1", "r2"],
+    "_fullRouteNote": "r3 and r4 have one section each, so their section board is the full-route board.",
+    "shakeTheTailBoards": "per route (the mode always drives a full route)",
+    "rankedUsesEqualTuning": true,
+    "timeTrialMetric": "finalTimeMilliseconds (lower is better)",
+    "shakeTheTailMetric": "points",
+    "cleanLicenceMetric": "points",
+    "freeRoam": false,
+    "weeklyFeatured": { "metric": "finalTimeMilliseconds (lower is better)", "periodStartsUtc": "launch day (events.json anchor, eventsAnchorDateUtc) 00:00, then every 7 days", "featuredSectionFrom": "events.json", "rewardsByRank": false, "_rewardRule": "No reward ever depends on rank or position. Any weekly reward is paid for the player's own result against a fixed threshold (events.json reward.condition)." }
+  }
+}

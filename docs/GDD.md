@@ -1,0 +1,507 @@
+# Slip Away (working title): Game Design Document
+owner: game-designer · status: draft v2.1 (T-007, T-011 competitive switch per D-P03, 2026-12-19, applies the user's decisions), waiting for the user's approval
+
+"Slip Away" is a working title only: not public, may change, and needs App Store and trade mark clearance before any public use (BRIEF Producer decisions). The police-escape mode is **Shake the Tail** (mode id `shakeTheTail`).
+
+Source: `docs/BRIEF.md` (v2 plus Producer decisions). Every number lives in `data/tuning/*.json`; this document names the key (`file.json: key.path`) and never holds a number that is not also in a JSON file. Content (routes, sections, cameras) lives in `data/levels/*.json`. Research notes: `docs/reports/T-001-game-designer.md`.
+
+---
+
+## 1. Pitch
+
+A friendly, non-violent arcade driving game on real London roads: weave through London traffic on the North Circular, A12, A13 and M11, score near misses and clean driving, slow down for real speed cameras, slip away from a cartoon police force and beat your friends' times.
+
+- **For:** players who like quick driving games (Traffic Racer, Roblox driving games) and Londoners who want to see their own roads. Age rating target **13+** (leaderboards and challenges count as frequent contests). Players may still be under 18, so the UK Children's Code applies in full: child ad treatment for everyone, no tracking, no random rewards, no spend nudges. A 9+ build stays possible through the competitive switch (section 5.1).
+- **Fun in the first 30 seconds:** the game opens straight onto the A406 at Charlie Brown's Roundabout, the player holds one pedal, drags a thumb, slides past a van for a "Near miss!" and sees the first speed camera warning, all within about 30 s. No menus first.
+- **What makes it ours:** real roads at true 1:1 scale, real camera positions that actually work, and a three-way tension in every run: go fast, go close, or stay legal.
+
+## 2. Core loop
+
+- **Every 10 seconds:** pick a gap in traffic, pass close (near miss, chain grows), watch the speed-limit sign and camera warning, brake or risk a ticket.
+- **Every minute:** clear a 500 m stretch without contact, pass a camera, reach a junction landmark. In Shake the Tail: break line of sight, feel the heat rise.
+- **Every run (about 2 to 3 minutes):** one route section. Finish (time, medal, points), get Coins and XP, see a ghost or a friend's time to beat (friends' times only in the 13+ build, 5.1).
+- **Every session (about 5 to 15 minutes):** 3 to 5 runs, progress on daily Goals, buy an upgrade or save for a car, unlock the next section or route.
+- **Long term:** XP levels unlock modes, sections, routes and cars; Coins buy cars, upgrades and cosmetics; medals and leaderboards give mastery goals.
+
+## 3. Controls, camera and scale
+
+### 3.1 Orientation and devices
+Landscape only (`controls.json: orientation`). Universal iPhone and iPad build; iPad shows the same game scaled (Producer decision). Left-hand traffic, right-hand-drive cars, mph everywhere, UK English.
+
+### 3.2 World scale
+- **1 unit = 1 metre. The map is 1:1 with the real road** (`world.json: mapScale`). No scaling (see Decision log D-02).
+- Player car sizes: `cars.json: cars[].lengthM/widthM/heightM` (starter Nippy is a small hatchback at true size). Cars are styled chunky inside their true bounding box.
+- Lane width comes from OSM where tagged, otherwise `world.json: defaultLaneWidthMetres` (slips `defaultSlipLaneWidthMetres`).
+- Speeds are simulated in m/s and shown in mph (`world.json: mphToMps`, `hud.json: units`).
+- Pavements are not drivable: an invisible barrier sits on the kerb line (`world.json: kerbs`). There are no pedestrians near the road in v1 (`world.json: pedestriansNearRoad`). Cars never flip (`cars.json: contact.carsAlwaysUpright`).
+
+### 3.3 Touch controls (default scheme: drag steer + pedals)
+| Input | Where | What it does |
+|---|---|---|
+| Drag horizontally | Anywhere on the left half of the screen | Steers. Steer amount = horizontal offset from where the finger touched down, full lock at `controls.json: dragSteer.fullLockDragPoints`, dead zone `deadZonePoints`. Release = wheel recentres over `returnToCentreSeconds`. |
+| Hold GAS pedal | Bottom-right, largest button (`pedals.gasDiameterPoints`) | Accelerates. |
+| Hold BRAKE pedal | Left of GAS (`pedals.brakeDiameterPoints`) | Brakes. Held while stopped for `reverse.holdBrakeWhenStoppedSeconds` = reverse up to `reverse.maxReverseSpeedMps`. |
+| Tap BOOST (v1) | Above GAS (`boostButton.diameterPoints`) | Fires boost when the meter is full (section 4.9). |
+| Tap pause | Top-left | Pause: resume, restart, reset car, settings, quit. |
+
+Other schemes, chosen in Settings (`controls.json: schemes`):
+- **Button steer:** left and right arrow buttons bottom-left; holding ramps to full lock over `buttonSteer.rampToFullLockSeconds`.
+- **Tilt (optional):** roll the device; full lock at `tilt.fullLockRollDegrees`, dead zone `tilt.deadZoneDegrees`, calibrated to the current angle at each run start.
+- **Auto-throttle** (accessibility, any scheme): the car accelerates by itself; brake still works (`autoThrottle.defaultOn` = off).
+- **Control size:** pedal scale options `pedals.sizeScaleOptions`; no hit target smaller than `pedals.minHitTargetPoints`.
+
+Steering is speed-sensitive: maximum wheel angle falls from `steering.maxSteerDegreesAtStandstill` at 0 m/s to `steering.maxSteerDegreesAtTopSpeed` at the car's top speed (linear). Testable: at half top speed the maximum angle is the midpoint.
+
+### 3.4 View camera (`view_camera.json`)
+- **Chase (default, slice):** `chase.distanceBehindMetres` behind and `chase.heightMetres` above the car, looking at a point `chase.lookAheadMetres` ahead at `chase.lookAtHeightMetres`. Vertical FOV widens from `verticalFovDegreesAtRest` to `verticalFovDegreesAtTopSpeed` with speed and pulls back by `pullBackAtTopSpeedMetres`. Position follows on a spring (`positionSpringSeconds`); yaw lags the car by `yawLagSeconds`, never more than `maxYawLagDegrees`. If a wall or flyover pillar is between camera and car, the camera moves in, never closer than `collisionPushInMinDistanceMetres`.
+- **Far chase (v1)** and **bumper (v1):** alternative views, cycled by tapping the camera icon in the pause menu (not during driving, to keep thumbs free).
+- **Look back (v1):** hold the rear-view button (top-right) to look behind (useful in Shake the Tail).
+- **Always on screen:** the player car, centred horizontally at `playerScreenPosition.verticalFractionFromTop` of the height, clear of both thumbs; police within `offscreenIndicators.policeIndicatorRangeMetres` but off screen show an edge arrow.
+
+### 3.5 HUD (`hud.json`)
+All HUD inside the safe area (notch and home indicator clear). Layout keys in `hud.json: layout`: timer top-centre, split vs best below it, camera warning and tutorial prompts upper-centre, points and chain top-right, heat and caught meter top-right (Shake the Tail), pause top-left, speedometer (mph, `speedReadoutPoints`) and the current UK speed-limit roundel bottom-centre between the thumbs, pedals bottom-right, steer zone left half. Minimum text size `minTextPoints`.
+- **Over-limit cue:** when speed is above the enforcement tolerance (section 4.6), the speed ring turns striped amber, a "!" triangle appears and the limit sign pulses. Never colour alone (`overLimitState.colourOnlyCue` = false).
+
+## 3b. First 60 seconds (`tutorial.json`)
+
+The first launch skips all menus and drops the player into a Time Trial of section r1s1 (Charlie Brown's to Crooked Billet) in the Nippy, unranked, with traffic at `firstRun.trafficDensityFactor` of normal and no Coin fines for tickets. A 3 s countdown runs over the Charlie Brown's flyovers.
+
+| Step | Trigger | Prompt (upper-centre, max `promptMaxWords` words) | Highlight | Done when | Timeout |
+|---|---|---|---|---|---|
+| 1 gas | Countdown ends | "Hold to drive" | GAS pedal pulses | Speed > `steps[gas].doneValue` m/s | none |
+| 2 steer | 2 s after step 1 done | "Drag to steer" | Left-half steer zone | Steer input above 0.5 for 0.5 s total | 15 s |
+| 3 near miss | A traffic car within 60 m ahead | "Pass close for points" | Ring on the nearest traffic car | First near miss | 20 s |
+| 4 camera | First speed camera within 300 m | "Speed camera! Slow down to the limit" | Speed-limit roundel | Car passes the camera | none |
+| 4b brake | Step 4 active and still over tolerance at 120 m from the camera | "Tap to brake" | BRAKE pedal | Brake pressed | none |
+
+Rules:
+- Any step whose action the player already did before its prompt completes silently (`anyStepAutoCompletesIfActionDoneBeforePrompt`).
+- A "Skip" button (top-left, beside pause) ends the tutorial at once; the run continues normally. Tutorial completion is saved; it never shows again unless replayed from Settings.
+- After the finish the results screen shows time, points, Coins and the medal, then a single "Next" button to the main menu. Steps 1 to 4 have all happened within roughly the first 35 s at normal driving speed (camera r1s1_cam1 is about 0.9 km from the start).
+- Later lessons fire once, at first use (`laterTeaching`): Shake the Tail, Clean Licence and the first x2 chain.
+
+## 4. Rules
+
+Format: **Given / When / Then.** Keys in brackets.
+
+### 4.1 Driving and contact
+- R-DRV-1. Given a car, when the player holds GAS from 0 m/s on flat road, then average acceleration to 27 m/s equals the car's `cars.json: accelMps2` (±5%) and speed never exceeds `topSpeedMps` (boost excepted).
+- R-DRV-2. Given contact between the player and anything, when the relative speed at impact is ≤ `cars.json: contact.scrapeMaxRelativeSpeedMps`, then it is a **scrape**: no time penalty, chain broken, clean stretch broken.
+- R-DRV-3. When relative speed is above the scrape limit and below `wreckMinRelativeSpeedMps`, then it is a **crash**: the car keeps `crashSpeedRetainedFraction` of its speed, spins for `crashSpinSeconds` (control returns after), Time Trial adds `scoring.json: penalties.crashTimePenaltySeconds`, chain and clean stretch broken.
+- R-DRV-4. When relative speed is ≥ `wreckMinRelativeSpeedMps`, then it is a **wreck**: cartoon bounce and spin, after `wreckRespawnDelaySeconds` the car is placed on the nearest lane centre of its carriageway facing route direction at `wreckRespawnSpeedFraction` of its pre-impact speed; Time Trial adds `penalties.wreckTimePenaltySeconds`.
+- R-DRV-5. Given the player's heading differs from the route direction by more than `world.json: wrongWay.headingErrorDegrees`, when that lasts `promptAfterSeconds`, then a "Wrong way" prompt shows; after `autoResetAfterSeconds` the car is reset (as R-DRV-4 placement, speed 0) and Time Trial adds `penalties.resetTimePenaltySeconds`.
+- R-DRV-6. Given the car is below `world.json: stuck.maxSpeedMps` for `stuck.secondsBeforeResetOffer`, then a "Reset" button appears upper-centre; tapping it resets as R-DRV-5.
+- R-DRV-7. Nobody is ever hurt: no injuries, no damage models on people, traffic drivers wave or honk (`traffic.json: reactions`).
+
+### 4.2 Side roads (the 200 m rule)
+- R-SIDE-1. Given any road or slip that leaves the route, when the player drives onto it, then it is drivable for `world.json: sideRoads.drivableLengthMetres` measured along its centreline from the route's edge line, then a solid natural block (one of `blockKinds`: roadworks, "Road closed" barrier, bollards) closes the full width.
+- R-SIDE-2. If another junction comes before that distance, the block sits before that junction but never closer than `minDrivableLengthMetres`.
+- R-SIDE-3. Scenery continues `sceneryBeyondBlockMetres` past the block; nothing beyond is drivable. No traffic is spawned on side roads (`trafficOnSideRoads` = false); parked cars may be (`traffic.json: parkedCarsOnSideRoads`).
+- R-SIDE-4. A side road counts as part of the run (timer keeps going); the player turns round and rejoins. Pass/fail test: drive straight into each side road of r1s1 and hit the block at 200 m ±5 m.
+
+### 4.3 Traffic (`traffic.json`)
+- R-TRF-1. Density per lane-km by road class (`densityVehiclesPerLaneKm`); never more than `maxActiveVehicles` active.
+- R-TRF-2. Vehicles spawn `spawnAheadMinMetres` to `spawnAheadMaxMetres` ahead (or `spawnBehindMetres` behind) and only where the player's view camera cannot see them; they despawn beyond `despawnBehindMetres` behind.
+- R-TRF-3. Vehicle type is drawn from `mix` (London mix: many hatchbacks, vans, cabs). Buses spawn only on roads tagged as bus routes.
+- R-TRF-4. Traffic drives at `laneSpeedFactorOfLimit[lane]` × the posted limit (lane 0 = left lane) ± `perVehicleSpeedJitterFraction`, keeps a `following.timeHeadwaySeconds` gap, obeys signals.
+- R-TRF-5. Lane changes: chance `laneChange.chancePer10Seconds`, indicator on for `indicatorBeforeSeconds` before moving, needs `minGapAheadMetres`/`minGapBehindMetres`, and never moves into the player when the player is within `neverIntoPlayerWithinMetres` alongside.
+- R-TRF-6. Traffic that is hit above `afterContact.trafficSpinsOnContactAboveMps` spins and recovers in `trafficRecoverSeconds`.
+- R-TRF-7. All traffic randomness comes from the run's seeded generator (section 4.11).
+
+### 4.4 Near misses and chains (`scoring.json`)
+- R-NM-1. A **near miss** is counted when the player passes a traffic or police vehicle (their longitudinal overlap ends) with the smallest gap between bounding boxes during the overlap ≤ `nearMiss.maxGapMetres`, no contact with that vehicle during the overlap, and player speed ≥ `nearMiss.minPlayerSpeedMps`. One near miss per vehicle per pass.
+- R-NM-2. Points = `basePoints` × closeness × speed × type, where closeness goes linearly from `closenessFactorAtMaxGap` at `maxGapMetres` to `closenessFactorAtMinGap` at `minGapMetres` (clamped), speed = player speed / `speedFactorReferenceMps` clamped to [1, `speedFactorMax`], type = `policeCarMultiplier` for police, `busOrLorryMultiplier` for buses and lorries, else 1. Then × the chain multiplier. Rounded down.
+- R-NM-3. **Chain:** each near miss within `chain.windowSeconds` of the previous one adds 1 to the chain. Multiplier = 1 + `multiplierStep` × (chain − 1), capped at `multiplierMax`. The chain breaks on any contact, a ticket, window expiry or a reset (`chain.breaksOn`).
+- Example test: chain of 5 → multiplier 2.0; near miss at 0.6 m gap, 33 m/s, hatchback → 50 × 1.5 × 1.5 × 1 × 2.0 = 225.
+
+### 4.5 Other points (`scoring.json`)
+- R-PTS-1. Distance: `distancePointsPerMetre` per metre driven along the route direction (reversing and side roads score nothing).
+- R-PTS-2. **Speed bonus** (Time Trial and Shake the Tail only, `speedBonus.modes`): `pointsPerSecond` for each second above `thresholdMps` (70 mph).
+- R-PTS-3. **Clean stretch:** every `cleanStretch.lengthMetres` driven along the route with no contact gives `cleanStretch.points`. Contact restarts the current stretch from 0.
+- R-PTS-4. Finishing a section gives `sectionFinishPoints`.
+- Mode-specific points: section 4.8.
+
+### 4.6 Road cameras and offences (`enforcement.json`, positions in `data/levels`)
+**Speeding tolerance (all speed checks):** an offence happens only when speed in mph > limit × (1 + `speedTolerance.percentOfLimit`/100) + `speedTolerance.plusMph`. Example: limit 50 → offence above 57 mph; 56.9 mph is legal.
+
+**Warning:** every camera on the player's carriageway shows a HUD warning icon with distance from `warning.hudWarningDistanceMetres` and beeps at `warning.beepAtDistancesMetres`. Real cameras in the UK are signed and yellow; ours are too.
+
+**Where cameras come from** (`enforcement.json: cameraSources`; every camera record in `data/levels` has `source` and `illustrative`):
+- **Fixed and average-speed cameras: `source: osm`.** Real positions from OpenStreetMap (`highway=speed_camera` nodes, `enforcement` relations), as in T-001.
+- **Red-light, bus-lane and box-junction cameras: `source: design`, `illustrative: true`.** There is no usable official camera-location dataset (docs/SECURITY.md verdict 11). The designer places each one at a **real anchor feature** on the route: a signal stop line, a bus lane or a yellow box. Anchors come from OSM or, optionally, from the TfL open-data layers (TfL Traffic Signals, TfL Bus Lanes, TfL Yellow Box Junctions). A real anchor does not mean a real camera is there. If the map-data task cannot find a camera's anchor in OSM or TfL data, the camera is **dropped**, never moved to an invented spot. Slots per section: `cameras[]` entries with `anchor` in the level files.
+- **TfL layers are optional.** If used: each layer stays in its own file, never merged into OSM features; credits on splash and in About exactly as docs/SECURITY.md rule 5 (`Powered by TfL Open Data` + OS/Geomni + OGL lines); source, layer URL and extract date in `docs/CREDITS.md`; the API key (if any) is never committed and agents never read it. If the TfL layers are not used, anchors come from OSM only.
+- **About screen** always shows `enforcement.json: cameraSources.aboutScreenNote` ("Camera positions are illustrative and may not match real enforcement cameras."). The game never uses device location and never presents itself as a real camera guide.
+- Mobile camera vans: placed from the run seed (Clean Licence only).
+
+| Camera type | Placement (data) | Detects | Offence rule (testable) | Scope |
+|---|---|---|---|---|
+| **Fixed speed** | `source: osm`. OSM `highway=speed_camera` node, trigger line across all lanes of the carriageway it faces | Player speed at the moment the car's front crosses the trigger line | Speed over tolerance at the line → flash (`fixedSpeed.flashSeconds`) + ticket. Max `maxTicketsPerPass` per pass. | **slice** |
+| **Average speed** | `source: osm`. Entry and exit gantries from OSM `type=enforcement, enforcement=average_speed` relations, plus roadworks zones | Route distance between gantry lines ÷ time between crossing them | Average over tolerance at the exit gantry → ticket (one per zone). HUD shows the running average inside the zone. | v1 |
+| **Red light** | `source: design`, illustrative. At a real signal stop line (OSM or TfL Traffic Signals) named in the slot's `anchor` | Signal state when the car's front crosses the stop line | Signal red for more than `redLight.graceAfterRedSeconds` and car speed > `ignoreBelowSpeedMps` → flash + ticket. Amber is never an offence. | v1 |
+| **Bus lane** | `source: design`, illustrative. On a real bus lane (OSM `lanes:bus`/`busway`, or TfL Bus Lanes) named in `anchor`; hours from OSM `bus:lanes:conditional` or the TfL layer, else `busLane.defaultOperatingHours` | Car centre inside an active bus lane within `cameraCoverageMetres` of the camera | In the lane for ≥ `minSecondsInLane` **and** ≥ `minMetresInLane` → ticket. Crossing the lane to turn is legal. The game clock (`world.json: gameClock`) decides if a lane is active. | v1 |
+| **Box junction** | `source: design`, illustrative. On a real yellow box (TfL Yellow Box Junctions or OSM) named in `anchor` | Car centre inside the box while speed < `boxJunction.stoppedSpeedMps` | Stopped inside for ≥ `minStoppedSeconds` → ticket. | v1 |
+| **Mobile camera van** | Clean Licence only: `mobileVan.vansPerSection` vans at seeded positions in laybys, verges or side-road mouths, ≥ `minSpacingMetres` apart, ≥ `minDistanceFromStartMetres` from the start | Player speed while within `detectionRangeMetres` ahead of the van with line of sight | Over tolerance in range → offence. | v1 |
+| **Temporary roadworks** | Clean Licence only: chance `roadworks.chancePerSection` per section; zone `zoneLengthMinMetres` to `zoneLengthMaxMetres`, limit reduced by `limitReductionMph` (not below `minimumLimitMph`), signs at `signsBeforeZoneMetres`, average-speed cameras across the zone | As average speed | As average speed, using the temporary limit. | v1 |
+| **Police sighting** | Marked and unmarked police cars in traffic (`police.json: cleanLicence`) | Player speed while within `sightingRangeMetres` of a police car with line of sight | Over tolerance → offence (Clean Licence only). | v1 |
+
+**What a ticket does** depends on the mode (`enforcement.json: ticketEffectByMode`):
+- Time Trial: + `timePenaltySeconds`, Coin fine `coinFine` from this run's payout (never below 0), chain broken.
+- Shake the Tail: Coin fine, chain broken, + notoriety (`police.json: notoriety.perTicket`).
+- Clean Licence: the run ends at once (offence screen names the offence and shows a replay of the moment).
+- Free Roam: flash only, counted on the pause screen; no fine.
+- No penalty ever removes an owned car or item (BRIEF §5).
+
+Camera direction: each camera enforces only the carriageway it faces. Where OSM has no direction (all r1s1 cameras today), the level file marks `facing: unknown` and the slice assumes it enforces the route direction until the map-data task verifies it.
+
+### 4.7 Police (`police.json`)
+Tone: chase, box in, roadblocks. No weapons, spikes, ramming, arrests or officers on foot. "Caught" is a cheerful end screen ("Pulled over! Good chase."). The force is fictional, inspired by London police (blue and yellow chequered look, light bars, sirens) with its own name, crest and livery; never the Metropolitan Police's name, crest, logo or exact livery. Working placeholder name: **Capital Patrol** (art-audio and security-compliance own the final name and design; the user approves it).
+
+- R-POL-1. **Pursuit start:** `pursuitStartDelaySeconds` after GO, the first marked car joins from `firstCarSpawnBehindMetres` behind. Police spawn only out of view and at least `spawnMinDistanceFromPlayerMetres` away.
+- R-POL-2. **Notoriety and heat:** notoriety rises by `notoriety.perSecondInPursuit` per second while a pursuit is active, plus `perTicket`, `perContactWithPolice`, `perNearMissOnPolice`, `perRedLightRun`. Heat = the highest level whose `heatThresholds` value notoriety has reached (index 0 = heat 1). Heat never goes down during a pursuit.
+- R-POL-3. **Heat levels** (`heatLevels[]`): number of marked and unmarked cars active, roadblocks and spacing, helicopter, line-of-sight range, escape cool-down and police top speed (× the player's current car top speed). Behaviour by heat:
+  | Heat | Cars | Tactics (`tactics`) | Extras |
+  |---|---|---|---|
+  | 1 | 1 marked | follow; pull alongside | Siren, lights |
+  | 2 | 2 marked | + box from the side | |
+  | 3 | 3 marked | + box from the front (gets ahead and brakes gently) | |
+  | 4 | 3 marked + 1 unmarked | + rolling block across lanes | Roadblocks every `roadblockSpacingMetres` |
+  | 5 | 4 marked + 1 unmarked | as heat 4 | Roadblocks closer; spotter helicopter (v1) |
+- R-POL-4. **Non-violent contact:** police steer to avoid touching the player above `contact.maxPoliceContactRelativeSpeedMps`; contact with a police car never spins the player (`policeContactNeverSpinsPlayer`).
+- R-POL-5. **Roadblocks:** placed across the carriageway `roadblock.warningDistanceMetres` after a warning icon, always with `gapCount` gap at least `minGapMetres` wide, never on slip roads. Hitting a roadblock is a normal crash.
+- R-POL-6. **Line of sight (LOS):** a police car sees the player if the distance is ≤ the heat's `lineOfSightRangeMetres` and a ray from the police car's roof to the player's roof hits no building, terrain, bridge deck or tunnel wall. The helicopter (heat 5) sees the player within `helicopter.lineOfSightRangeMetres` unless the player is under cover (`coverBreaksSight`: tunnel, underpass, under a flyover, under a bridge). London's flyovers become hiding spots.
+- R-POL-7. **Escape:** when no police unit has LOS, the cool-down meter fills; it empties instantly when any unit regains LOS. Full after the heat's `escapeCooldownSeconds` → **Escaped!**: all chasers drive off, escape bonus (section 4.8), then `afterEscape.calmSeconds` of calm, then a new pursuit starts at the escaped heat (`nextPursuitStartHeat`). So longer survival = higher heat and score.
+- R-POL-8. **Caught:** the caught meter fills while player speed < `caught.maxPlayerSpeedMps` and at least one police car is within `caught.policeRadiusMetres`; it drains over `meterDrainSecondsWhenFree` otherwise. Full after `secondsToCatch` (3 s, BRIEF §4) → caught, run ends.
+- R-POL-9. **Continue (rewarded ad hook):** once per run (`continueAfterCaught.maxPerRun`) the player may continue: heat drops by `heatDrop` (min `minHeat`), police respawn `respawnPoliceBehindMetres` behind.
+- R-POL-10. **Unmarked cars** look like ordinary traffic; within `unmarkedTell.revealDistanceMetres` they show tells (hidden grille lights blink, two occupants, roof aerial).
+
+### 4.8 Modes
+
+**Time Trial (slice)** (`modes.json: timeTrial`)
+- Start: `countdown.seconds` countdown, inputs ignored until GO. Timer starts at GO and stops when the car's front crosses the finish line.
+- Final time = driven time + all time penalties. Rank on final time.
+- Ends on: finish line (completed), time cap reached (`medals.timeTrial[section].timeCap`, result "Out of time", points and Coins still paid, no medal), or quit (nothing paid).
+- **Ranked toggle** (default on, `rankedToggleDefaultOn`): ranked runs use equal tuning (`cars.json: rankedTuning`) and post to Game Center; unranked runs use the car's own stats and upgrades and only update personal bests. Cars with `rankedAllowed` = false (cab, bus) cannot be ranked.
+- Traffic uses the section's fixed `trafficSeed`, so every player and every ghost faces the same traffic pattern.
+- Ghost (v1): best run of this section in the same ranked/unranked setting, `ghost.opacity`, no collision.
+- Splits at section checkpoints show + or − against the personal best (v1).
+
+**Shake the Tail (police escape, v1)** (`modes.json: shakeTheTail`, display name in `modes.json: modeNames.shakeTheTail`). The shipped game never uses "Lose Them" or its variants; "Out of Sight" is not used as a name (fine as gameplay text, e.g. "Get out of sight").
+- Drive a full route (sections join seamlessly). Police rules in 4.7.
+- Points: base points (4.4, 4.5) + `scoring.json: shakeTheTail.survivalPointsPerSecondPerHeat` × heat per second in pursuit + `lineOfSightBreakPoints` each time all units lose sight (at most every `lineOfSightBreakMinIntervalSeconds`) + `escapeBonusPerHeat` × heat on each escape.
+- Ends on: caught, reaching the route end ("Made it!": `routeCompleteBonus` + `routeCompleteBonusPerHeat` × heat), or quit.
+
+**Clean Licence (v1)** (`modes.json: cleanLicence`)
+- Drive one section obeying every rule. Any offence in `offences` ends the run instantly.
+- No speed bonus, no boost. Distance scores `cleanLicence.distancePointsPerMetre` instead of the normal rate.
+- Bonuses: `cameraPassedLegallyPoints` per camera passed legally, `redLightRespectedPoints` per red light stopped at, `boxJunctionClearPoints`, `busLaneAvoidedPoints` per active bus lane passed without entering, and **spotting**: passing within `spotRangeMetres` of a mobile van (`spottedVanPoints`) or an unmarked police car (`spottedUnmarkedPoints`) while legal.
+- Surprises from the run seed: mobile vans, unmarked cars, roadworks zones (4.6).
+- Medals: section 5.
+
+**Free Roam (v1)** (`modes.json: freeRoam`)
+- Pick any unlocked route; all its unlocked sections are joined. No timer, no police, no fines; camera flashes still happen and are counted. Near misses and distance still pay Coins and XP. Pause menu: teleport to any section start of the route.
+
+**Drive Together (later, design only)**
+- Game Center real-time match, 2 to 4 friends via invite (no own servers).
+- **Race:** same section, same host seed (`modes.json: seeds.driveTogether`), equal tuning, staggered grid on the section start; player-to-player contact is soft (push, never spin). Ghost-style fallback if a player lags.
+- **Cruise:** Free Roam together on one route; cameras flash for everyone; optional "convoy" points for driving within 30 m of each other (number to add to tuning when built).
+- Requires the deterministic simulation already in the plan (`world.json: simulation.fixedTickHz`, seeded generators). Unlock level in `progression.json: modeUnlocks.driveTogether`.
+
+### 4.9 Boost (v1) (`boost.json`)
+- Meter 0 to `meterMax`, starts at `meterStart`. Fills `fillPerNearMiss` per near miss, `fillPerSecondAboveSpeedBonus` per second above the speed-bonus threshold, `fillPerEscape` per escape.
+- Usable when the meter is ≥ `activationMinMeter`: for `durationSeconds`, top speed × `topSpeedMultiplier`, acceleration × `accelMultiplier`. Not in Clean Licence (`modes`).
+
+### 4.10 Unlocks (`progression.json`)
+- Modes unlock at XP levels (`modeUnlocks`). Sections unlock at a level and, where listed, after finishing the previous section in any mode (`sectionUnlocks`). A full-route run unlocks after every section of that route has been finished once (`fullRouteRun`).
+
+### 4.11 Randomness and seeds (`modes.json: seeds`)
+Every random draw in a run (traffic spawns and types, lane changes, signal offsets, police spawn choices, van and roadworks placement) comes from one seeded generator created at run start from:
+| What | Seed source |
+|---|---|
+| Time Trial | `trafficSeed` of the section in `data/levels` (fixed, same for everyone) |
+| Shake the Tail, Clean Licence, Free Roam | A `UInt64` from `SystemRandomNumberGenerator` at run start, stored with the run record |
+| Daily / weekly challenge pick | FNV-1a 64 of `daily-yyyy-MM-dd` / `weekly-yyyy-Www` (UTC) |
+| Drive Together | Host's run seed, sent to all players |
+Test: same seed + same recorded inputs at the fixed tick = identical final state.
+
+## 5. Win, lose, scoring
+
+| Mode | Win / complete | Lose / end | Result shown | Leaderboard metric |
+|---|---|---|---|---|
+| Time Trial | Cross the finish line | Time cap ("Out of time"), quit | Final time, penalties list, points, Coins, medal | Final time, ms, lower is better (ranked only) |
+| Shake the Tail | Reach route end | Caught, quit | Points, max heat, escapes, survival time | Points (ranked only), one board per route |
+| Clean Licence | Finish the section clean | Any offence, quit | Distance, time, points, offence replay | Points (ranked only) |
+| Free Roam | none | quit | Distance, near misses, flashes | none |
+
+**Medals** (bronze, silver, gold per section and mode; `modes.json: medals`):
+- Time Trial: final time ≤ `medals.timeTrial[section].gold/silver/bronze`. Values are provisional, derived from `timeTrialFormula` average speeds and the estimated section lengths; re-derive once lengths are verified.
+- Shake the Tail: points ≥ `medals.shakeTheTailScore.*`.
+- Clean Licence: bronze = finish clean; silver = clean and time ≤ `silverMaxTimeFactorOfLimitTime` × limitTime; gold = clean and time ≤ `goldMaxTimeFactorOfLimitTime` × limitTime, where limitTime = the time to drive the section at exactly each posted limit (computed from level data).
+- Getting a higher medal also awards the lower ones not yet held (`economy.json: medalRewardsAreCumulative`).
+
+**Coins and XP per run:** Coins = floor(points × `economy.json: runPayout.coinsPerPoint`) + `finishCoinBonus` (only if finished) − fines (never below 0). XP = floor(points × `progression.json: xp.xpPerPoint`) + `xpForFinishingSection` if finished. Quitting from the pause menu pays nothing. Target: a typical 2 to 3 minute run pays about `runPayout.targetCoinsPerTypicalRun` Coins (worked estimate in the report).
+
+**Leaderboards** (`modes.json: leaderboards`): Time Trial and Clean Licence one per section, plus full-route boards for r1 and r2 (r3 and r4 are single-section); Shake the Tail one per route (it always drives a full route); one weekly featured board (`events.json: weeklyFeaturedBoard`). Ranked runs only, all with equal tuning (`rankedUsesEqualTuning`), so Coins can never buy a leaderboard advantage. Board ids, challenge flags and Game Center set-up: `docs/GROWTH.md` 1.2.
+
+### 5.1 Competitive switch (13+ build and the route back to 9+)
+One build-time flag, `competitiveFeaturesEnabled` (no remote config, no server, no player setting; contract owned by technical-architect). Final rules: decision D-P03 and docs/SECURITY.md §4a. Behaviour per state is data in `modes.json: competitiveSwitch.whenTrue / whenFalse`.
+
+| Feature | On: 13+ build (ships first) | Off: 9+ build |
+|---|---|---|
+| Ranked toggle | Shown, default on (4.8) | Hidden; every run is unranked |
+| Game Center leaderboards (section, route, weekly featured) | On: ranked runs submit, boards viewable | Off: no submit, no board UI, no "board" copy |
+| Game Center challenges | On | Off |
+| Drive Together Race (later) | On | Off |
+| Drive Together Cruise (later) | On | Off (it is also a significant change, SECURITY §5 item 2) |
+| Events with `competeEntry: true` | Shown | Not shown at all: that week has no event card and no In-App Event |
+| Daily/weekly Goals (6.4) | On by default, called "Goals" | On by default, called "Goals" (same) |
+| Ranking, comparison or friend times on Goals, medals or bests | None on Goals; friends' times only on leaderboard screens and results | None anywhere |
+| Share buttons (results, medals, bests, Goals) | Allowed | None |
+| Ghosts | Own best run; friend ghosts are `later` | Own best run only, never a friend's |
+| Personal bests, own ghost, medals, achievements, 7-day calendar, events with `competeEntry: false`, all other modes | On | On |
+
+- **Goals, both builds:** the in-game daily and weekly items are always shown to the player as **Goals** ("Daily Goals", "Weekly Goal", "Goal complete"; `challenges.json: displayLabels`). Game Center's own "challenges" are a different, 13+-only feature, so one name avoids confusion and keeps the two builds identical here. Internal ids keep the word `challenge`.
+- **Rewards from own result only:** every Goal, weekly and event reward is a fixed amount shown in advance and paid when the player's own result reaches a fixed threshold (`economy.json: challenges`, `events.json: reward.condition`). No reward ever depends on rank, position or other players (`modes.json: leaderboards.weeklyFeatured.rewardsByRank: false`).
+- **Words:** the 9+ build shows no player-facing string containing a word from `whenFalse.forbiddenPlayerFacingWords` (Challenge, Compete, Competition, Leaderboard, Board, Rank, Ranked, Race and plurals). QA test: search every player-facing string in the 9+ build, case-insensitive, whole words, expect zero hits.
+- **Test:** QA runs the full smoke test in both states. 13+: ranked Time Trial finish submits one score to the section board. 9+: no Game Center leaderboard or challenge call is made in a full session (log check), the main menu, results and Goals screens show no ranked toggle, board, share or friend element, and the week-0 launch event card is absent.
+- Turning the switch off after launch is an age-rating change and a significant change (docs/SECURITY.md §5); the Contests questionnaire answer is redone ("None") before a 9+ submission.
+
+## 6. Progression and levels
+
+### 6.1 Routes and sections (`data/levels/routes.json`)
+All routes are 1:1 and split into **sections** of roughly 2 to 4 km that take about 2 to 3 minutes at game speed; sections chain seamlessly into a full-route run (D-02).
+
+| Route | Direction | Sections (id: name, est. length) | Unlock | Scope |
+|---|---|---|---|---|
+| r1 A406 North Circular | Westbound | r1s1: Charlie Brown's to Crooked Billet (≈4.4 km) · r1s2: Crooked Billet to Great Cambridge Road (A10) (≈4.0 km) | Start; r1s2 after finishing r1s1 | r1s1 **slice**, r1s2 v1 |
+| r4 M11 Loughton | Southbound | r4s1: J5 on-slip to J4 (≈6.3 km, 70 mph) | Level 4 | v1 |
+| r2 A12 | Westbound then southbound | r2s1: Redbridge to Green Man (≈2.3 km) · r2s2: Green Man to Hackney Wick, M11 Link Road (≈3.6 km) · r2s3: Hackney Wick to the Mile End exit at Bow (≈3.3 km) | Level 6, then in order | v1 |
+| r3 A13 | Eastbound | r3s1: Canning Town to the A406 at Beckton (≈5.3 km) | Level 9 | v1 |
+
+Notes:
+- "Enfield" in the brief: the A406 does not enter Enfield town; r1 ends at the Great Cambridge Road Roundabout (A10), inside the London Borough of Enfield.
+- **M11 J5 finding:** OSM shows J5 has south-facing slips only (northbound exit, southbound entrance). Southbound J5 to J4 is drivable, starting on the southbound on-slip from the A1168 Chigwell Lane roundabout; northbound from J5 is impossible as a start. r4 is therefore southbound and ends at J4, where r1 begins (evidence in `data/levels/r4_m11_southbound.json`).
+- Lengths, start/finish points, camera directions and limit change points are estimates until the map-data task checks them in OSM (`verified` fields).
+
+### 6.2 Difficulty curve targets
+| Content | Expected medal rate (players who finish) |
+|---|---|
+| r1s1 Time Trial, first try (tutorial) | 95% finish; 60% bronze or better |
+| Any Time Trial, 5th attempt | 70% silver or better, 15% gold |
+| Shake the Tail first run | Average survival 90 s; 50% reach heat 3 |
+| Clean Licence first run | 40% finish clean |
+The balancer checks these with playtest data and edits `modes.json: medals`.
+
+### 6.3 Cars (`cars.json`; all fictional, no real makes, models, badges or distinctive grilles)
+| Car | Class | Tier | Cost (Coins) | Level | Notes |
+|---|---|---|---|---|---|
+| Nippy | Small hatchback | starter | free | 1 | **Slice car** |
+| Saunter | Saloon | starter | free | 1 | |
+| Errand | Small van | starter | free | 1 | |
+| Longbox | Estate | 1 | `priceCoins` | 2 | First buy, about 30 min of play |
+| Bramble | Compact SUV | 1 | | 3 | |
+| Zing | Hot hatch | 1 | | 4 | |
+| Courier | Large van | 1 | | 4 | Slow, heavy, fun |
+| Hackney | London-style black cab (special) | special | | 5 | Tight turning circle; not ranked |
+| Regent | Sports saloon | 2 | | 6 | |
+| Trekker | Large SUV | 2 | | 7 | |
+| Decker | Double-decker bus (special) | special | | 8 | Very slow, huge; not ranked |
+| Fizz | Tuned hot hatch | 2 | | 9 | |
+| Hum | Electric hatch | 2 | | 10 | Fastest launch for its tier |
+| Arrowhead | Sports coupé | 3 | | 12 | |
+| Nightjar | Sports car | 3 | | 15 | Top speed car |
+Names are working names; security-compliance checks names and designs, the user approves designs. Car-purchase rule: the player needs both the level and the Coins.
+
+**Upgrades:** engine, handling, brakes, tyres, 5 levels each (`cars.json: upgrades`). Effects per level in `perLevelEffect`; cost of level n = `baseCostByLevel[n-1]` × `tierCostMultiplier[tier]`. Upgrades never apply in ranked runs.
+
+### 6.4 Goals (internal id: challenges) and stats (`challenges.json`)
+3 daily and 1 weekly, drawn by seed (4.11) from pools filtered to what the player has unlocked (rule in `_rule`). An active event may pin a challenge (`events.json: pinnedWeeklyChallenge`, `pinnedDailyChallenge`). Progress counts across runs; rewards in `economy.json: challenges` (fixed, for the player's own progress only). Example: "Get 10 near misses on the A406". The player sees them as **Goals** in both builds (`challenges.json: displayLabels`); they are on by default with the competitive switch on or off and never show a rank, comparison, share button or friend ghost (5.1, `challenges.json: competitiveSwitchRule`).
+
+**Stats** (`challenges.json: stats`): the lifetime counters every challenge and achievement reads. Each has a type and an exact counting rule there. Added in T-007 for docs/GROWTH.md:
+- `routesFinished`: number of distinct routes with at least one section finished in any mode (0 to 4 in v1).
+- `metresDrivenByCar[carId]`: the odometer (`metresDriven`) split by the car being driven; the sum over cars equals `metresDriven`.
+Also defined: `medalsBySectionAndMode`, `calendarDaysClaimed`. Test: drive 1,000 m in the Nippy then 500 m in the Errand → `metresDriven` = 1,500, `metresDrivenByCar[nippy]` = 1,000, `[errand]` = 500 (±1 m).
+
+### 6.5 Achievements (`achievements.json`)
+24 achievements, 680 points, matching docs/GROWTH.md 1.3 (names, descriptions and points owned by growth-liveops). Every trigger is a stat in `challenges.json: stats` with a `threshold`, or a medal/calendar condition, so QA can test each. They work signed out (stored locally, reported on sign-in) and stay on when the competitive switch is off. Name and id changes decided in D-P03 (section 11) reach `achievements.json` in a later pass.
+
+### 6.6 Shops along the routes (spin-offs) (`data/levels`)
+User decision: **every** shop on a route, chain or independent (including pubs, cafés, takeaways, petrol stations, car dealers and retail parks), is a **spin-off**: the real building, shopfront layout, shop type and colour family, so a local recognises the spot, with an **original name and logo** that are not confusingly similar to the real ones. No real shop name, logo, slogan or mascot appears anywhere in the app or in `data/` (docs/SECURITY.md rules 10, 11, 11a, 11b).
+- **Slots:** each section in the route files has `shops[]`: `slotId`, `spinOffId`, `chainOrIndependent`, `type`, position (`lat`/`lon`), `where`, `visibility`, `building` notes, `colourFamily` (a family, never the exact brand colour; `fromReference` = art-audio reads it from an open-licence reference) and `verified`.
+- **One chain = one spin-off** on every route: the catalogue is `routes.json: spinOffs.items` (`displayName` and `logoAsset` stay null until art-audio designs it, security-compliance passes it and the user approves the list). Until then the app shows a plain unbranded fascia.
+- **Which shops get a slot:** shops fronting the route, or within 200 m along a drivable side road (the 200 m rule, 4.2), or large enough to be seen from the carriageway. Slots marked `visibility: verify` are kept only if the map-data task confirms this.
+- **Counts (v1 draft):** r1s1 15, r1s2 14, r2 6 (most of the M11 Link Road is in a cutting), r3 7, r4 none (motorway). 30 spin-offs in total (16 chains, 5 retail-park signs, 1 former big-box store, 8 independents). Retail parks are one slot for the park sign; each branded unit inside becomes its own slot after the survey.
+- The real-name list is internal only: `docs/reports/T-007-game-designer.md`. The map pipeline strips `name`, `brand`, `operator` and similar tags from shop features (rule 11b); QA searches the built bundle for the internal list and expects zero hits.
+- **Takedown:** changing a spin-off is a data-only edit in `routes.json`.
+
+## 7. Economy and monetization hooks
+
+One soft currency, **Coins**, plus **XP** (not buyable). Real-money prices, ad formats and caps: `docs/MONETIZATION.md` (owner monetization-strategist). This section matches its assumptions (Coins, XP, payouts in every mode).
+
+- **Sources** (`economy.json`): run payouts (5), first-time medals (`medalFirstTimeCoins`), challenges (`challenges`), 7-day calendar (`dailyCalendar`, a missed day pauses, never resets), rewarded-ad hooks (`rewardedAdHooks`: double run payout, flat garage Coins, double calendar day, continue a run).
+- **Sinks:** cars (`cars.json: priceCoins`, 180,000 total), upgrades (about 122,000 total), cosmetics (`economy.json: cosmetics`: paints, car wheels (rims), stripes, plate frames, custom plates; about 48,000 total; cosmetics bought once work on every car). No repair costs, fuel or consumables.
+- **Custom number plates:** `customPlate` length and characters; a bad-word filter is required (list owned by security-compliance). Default plate = car name.
+- Any purchase over `confirmPurchaseAboveCoins` asks for confirmation; no item costs more than `maxItemPriceCoins`.
+- **Fun at zero spend:** everything is earnable with Coins and XP; ranked leaderboards use equal tuning; no energy, timers or paywalls on routes or modes. Ads never appear while driving, in the countdown, the tutorial, the first run, Free Roam or right after a purchase (`economy.json: adCaps.neverDuring`).
+- **Daily reward (user decision):** a fixed **7-day calendar** (`economy.json: dailyCalendar`), every day's reward shown in advance. One claim per UTC day; a missed day pauses it, never resets it; after day 7 it starts again at day 1. A rewarded ad may double that day's fixed reward, never randomise it. There is no reward wheel, spin, mystery box or random drop anywhere in the game (`randomRewards: false`; docs/SECURITY.md rule 18).
+- **Ads and caps:** formats, placements and caps are owned by docs/MONETIZATION.md; the numbers are mirrored in `economy.json: adCaps` so code and tests read one place. All ads are non-personalised with child treatment for every player.
+- **No tracking, no ATT prompt (user decision):** the app does not track in Apple's sense, uses no IDFA and shows no App Tracking Transparency prompt; there is no age gate. Any SDK that would need tracking cannot ship (docs/SECURITY.md R-01).
+- **Purchases** (`economy.json: iapGrants`, prices in docs/MONETIZATION.md): three Coin packs, Remove Ads, and a one-off starter pack (20,000 Coins + the Zing). The Zing can also be bought with Coins; the pack grants it regardless of level, which gives no leaderboard edge because ranked runs use equal tuning. The starter pack is never offered before the first finished run, never as a pop-up, never with a timer.
+
+### 7b. Live events (`events.json`)
+A bundled 13-week calendar (91 days) from docs/GROWTH.md 5, switched on by the device date, with **no real-world dates**: day 0 is the launch day from the build setting `eventsAnchorDateUtc`, set when the launch date is fixed. At most one event at a time. Each event has a card title and text, a deep link, optional `modifiers` (a multiplier on a named tuning value), optional pinned challenges and a fixed reward with its condition. Rules:
+- Rewards are free, fixed, shown on the card in advance and never random. Event paints and the plate frame go into the shop for Coins after the event (`economy.json: cosmetics.eventPaints`, `plateFrames`), so nothing is lost for good and there is no fear-of-missing-out pressure.
+- Modifiers never apply to ranked runs, so leaderboard times stay comparable across weeks.
+- Events never change unlocks; a locked player sees `lockedPlayerText`.
+- Events with `competeEntry: true` exist only with the competitive switch on; in the 9+ build they are not shown at all and that week has no event (5.1). Their cosmetics still reach the shop afterwards.
+- Every event reward is paid for the player's own result against the fixed condition, never for rank (5.1).
+- The weekly featured board's section per week is `weeklyFeaturedBoard.featuredSectionByWeek`; its Game Center period starts at day 0 00:00 UTC so each occurrence matches one event week.
+- Test: with the anchor set to D, a device date of D+14 shows `ev_clean_licence` and no other event; D+91 shows none.
+
+## 8. Feel
+
+Numbers per event in `feel.json: events` (haptic level, haptic seconds, shake metres and seconds, FOV kick degrees and seconds, popup seconds). Haptic levels light/medium/heavy are defined in `feel.json: haptics`. Speed effects: speed lines from `speedEffects.speedLinesFromMps`, motion blur from `motionBlurFromMps`.
+
+| Event | Animation | Particles | Sound | Haptic | Camera | Reduce Motion version |
+|---|---|---|---|---|---|---|
+| Countdown 3-2-1 | Big numbers pop centre | none | Beep per number | light | none | Numbers fade, no pop |
+| GO | "GO!" burst | Tyre smoke puff | Higher beep + engine rev | medium | FOV kick +4 for 0.4 s | No kick, no smoke |
+| Accelerating | Car squats slightly | Exhaust puffs | Engine pitch follows speed | none | FOV widens with speed | Fixed FOV |
+| High speed (≥70 mph) | Speed lines at screen edges | Wind streaks | Wind rush layer | none | Motion blur from `motionBlurFromMps` | No lines, no blur |
+| Near miss | "+225 Near miss!" popup near the passed car, 0.8 s | Short white air streak along the gap | Whoosh, pitch rises with closeness | light 0.04 s | FOV kick +2, 0.25 s | Popup fades only, no kick |
+| Chain up | Chain counter bumps and glows (x1.25, x1.5...) | Sparkle on counter | Rising chime per step | light | none | Counter changes, no bump |
+| Chain break | Counter shatters to "x1", 0.6 s | Counter pieces fall | Soft "dunk" | none | none | Counter greys out |
+| Scrape | Body wobble | Small sparks | Scrape | light 0.12 s | Shake 0.03 m, 0.15 s | No shake |
+| Crash | Cartoon spin, bounce, wobbly suspension | Stars and puff clouds (no debris, no glass) | Boing + bump | medium 0.2 s | Shake 0.12 m, 0.35 s; FOV −3 | No shake; camera holds heading while car spins |
+| Wreck | Big bounce, spin, car blinks on respawn | Big puff cloud | Comedy boing + horn honk | heavy 0.3 s | Shake 0.25 m, 0.5 s | No shake; fade to respawn |
+| Camera warning | Camera icon + distance counts down | none | Two soft beeps (300 m, 150 m) | none | none | Same |
+| Camera flash (ticket) | White screen flash 0.15 s, ticket card slides in "−5 s · −100 Coins" | Flash bloom at camera | Camera click + "ding" | medium 0.1 s | none | Flash alpha 0.25, card fades in |
+| Camera passed legally (Clean Licence) | "Clean! +150" | Green-blue tick sparkle | Happy chime | light | none | Popup fades |
+| Boost (v1) | Car glows, flame-free blue thrust | Blue streaks | Whoosh + engine roar | medium 0.15 s | FOV +8 for 3 s, shake 0.04 m | No FOV, no shake; boost bar shows |
+| Siren first heard | Police arrow appears at edge | Blue/red light glow on road | Two-tone siren fades in | light | none | Same; lights do not strobe (steady glow) |
+| Heat up | Heat stars fill, "Heat 3!" 1.2 s | none | Siren layer added | medium 0.1 s | none | No flashing |
+| Lost line of sight | Cool-down ring appears and fills | none | Siren muffles | light | none | Same |
+| Escaped | "Escaped! +1500" banner 1.5 s | Confetti burst | Fanfare | heavy 0.2 s | FOV +3, 0.6 s | Banner fades, no confetti, no FOV |
+| Caught meter filling | Meter fills, ticks each 0.5 s | none | Ticking | light per tick | none | Same |
+| Caught | Police cars park around, officer gives a thumbs-up through the window, "Pulled over! Good chase." | Light glow | Friendly jingle | medium 0.2 s | Slow-mo 0.8 s at 0.3× | No slow-mo; cut to screen |
+| Clean Licence offence | Freeze-frame with offence label ("Bus lane!") and replay | Flash | Whistle + jingle | medium 0.15 s | Slow-mo 0.8 s | No slow-mo; still image |
+| Finish | Chequered banner, time drops in | Confetti | Crowd cheer + horn | heavy 0.25 s | Slow-mo 1.0 s at 0.4× | No slow-mo |
+| Medal | Medal spins in | Shine | Medal clink (bronze/silver/gold pitch) | medium | none | Medal fades in |
+| New personal best | "New best!" stamp | Sparkle | Chime | medium | none | Fades |
+| UI tap | Button press scale 0.95 | none | Click | light 0.02 s | none | No scale |
+
+Reduce Motion (`feel.json: reduceMotion`): on when iOS Reduce Motion is on or the in-game toggle is on; turns off shake, FOV kicks and speed FOV widening, speed lines, motion blur, slow-mo, confetti; reduces screen-flash alpha.
+
+**Accessibility options (v1, slice items marked):** Reduce Motion (slice), haptics on/off (slice), colour-blind HUD modes `hud.json: colourBlindModes` with shapes on every colour cue (slice for the over-limit and camera warning cues), control size (`controls.json: pedals.sizeScaleOptions`) (v1), auto-throttle (v1), button steer (v1), subtitles for any voice line (v1), separate music/effects/siren volume (v1). Game auto-pauses when the app goes to the background (`hud.json: pauseAutoOnBackground`).
+
+## 9. Scope
+
+### 9.1 Vertical slice (exact)
+The slice is done when all of these work, and nothing else is required:
+1. **Map:** section r1s1 only: A406 westbound from Charlie Brown's Roundabout to the finish line past the second fixed camera west of Crooked Billet, at 1:1 from OSM, with correct lane count, junction shapes, markings, signs and limits; the eastbound carriageway present as scenery with traffic. Charlie Brown's Roundabout and the M11 link flyovers modelled for the approval screenshot (BRIEF §12). Every side road and slip in r1s1 follows the 200 m rule.
+2. **Car:** Nippy only, default paint; no garage.
+3. **Mode:** Time Trial: countdown, timer, finish line, time cap ("Out of time"), pause (resume, restart, quit), results screen (time, penalties, points, Coins earned, medal). Unranked only (no Game Center).
+4. **Traffic:** full traffic rules 4.3 on both carriageways, seeded by r1s1 `trafficSeed`.
+5. **Cameras:** the fixed speed cameras in r1s1 (`r1s1_cam1`, `r1s1_cam2`) with warning, flash, ticket (time penalty and Coin fine). No other camera types.
+6. **Scoring:** distance, near misses and chains, speed bonus, clean stretches, finish points; crashes, wrecks and penalties.
+7. **Controls:** drag steer + pedals only. Chase camera only.
+8. **First 60 seconds:** tutorial steps 1 to 4b.
+9. **Feel:** rows of section 8 for GO, accelerating, high speed, near miss, chain, scrape, crash, wreck, camera warning, camera flash, finish, medal; Reduce Motion versions of each.
+10. **Save:** Coins total and r1s1 best time saved locally (Codable or SwiftData per ARCHITECTURE).
+11. **Settings:** Reduce Motion, haptics on/off, colour-blind HUD mode.
+12. Works offline; no ads, no purchases, no analytics in the slice.
+
+### 9.2 Feature scope
+| Feature | slice | v1 | later |
+|---|---|---|---|
+| r1s1 A406 Charlie Brown's to Crooked Billet | ✓ | ✓ | |
+| r1s2, r2 (3 sections), r3, r4; full-route runs | | ✓ | |
+| More routes (data only) | | | ✓ |
+| Time Trial (unranked) | ✓ | ✓ | |
+| Ranked Time Trial + Game Center leaderboards | | ✓ | |
+| Ghost of best run, splits | | ✓ | |
+| Shake the Tail (police escape), heat 1-5, roadblocks | | ✓ | |
+| Spotter helicopter (heat 5) | | ✓ | |
+| Clean Licence incl. vans, unmarked cars, roadworks | | ✓ | |
+| Free Roam | | ✓ | |
+| Drive Together (Game Center races and cruise) | | | ✓ (designed here) |
+| Fixed speed cameras | ✓ | ✓ | |
+| Average-speed, red-light, bus-lane, box-junction cameras | | ✓ | |
+| Traffic AI | ✓ | ✓ | |
+| Near miss, chain, speed bonus, clean stretch | ✓ | ✓ | |
+| Boost | | ✓ | |
+| Drag steer + pedals; chase camera | ✓ | ✓ | |
+| Button steer, tilt, auto-throttle, far/bumper/look-back cameras | | ✓ | |
+| Tutorial steps 1-4b | ✓ | ✓ | |
+| Nippy | ✓ | ✓ | |
+| Other 14 cars, upgrades, cosmetics, plates | | ✓ | |
+| XP, levels, unlocks | | ✓ | |
+| Coins earned and saved | ✓ | ✓ | |
+| Daily/weekly challenges, 7-day calendar, medals with Coin rewards | | ✓ | |
+| Achievements (24, `achievements.json`) | | ✓ | |
+| Competitive switch, both states tested | | ✓ | |
+| Live events calendar (`events.json`), event cosmetics | | ✓ | |
+| Shop spin-offs (unbranded fascias until each is approved) | slice: r1s1 slots as unbranded fascias, approved spin-offs if ready | ✓ | |
+| Design cameras (red-light, bus-lane, box-junction) at verified anchors; optional TfL layers | | ✓ | |
+| Rewarded ads, interstitials, banners, IAP (per MONETIZATION) | | ✓ | |
+| Reduce Motion, haptics toggle, colour-blind HUD | ✓ | ✓ | |
+| Night, rain, weather | | | ✓ |
+| Pedestrians on pavements | | | ✓ (needs a safety design) |
+
+## 10. Decision log
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-19 | D-01 Landscape, universal iPhone + iPad (Producer decision) | Two-thumb driving needs width; iPad free by scaling |
+| 2026-12-19 | D-02 **Routes are 1:1 and split into sections; no map scaling.** r1 = 2 sections, r2 = 3 sections, r3 and r4 = 1 section each; sections join into full-route runs | The realism rule (lanes, junctions, markings, building positions) breaks if the map is scaled; real camera positions and limits only make sense at 1:1; OSM coordinates go straight into the pipeline. Sections hit the 2 to 3 minute target at game speeds, and full-route runs keep the long drive for those who want it |
+| 2026-12-19 | D-03 r1 ends at the Great Cambridge Road Roundabout (A10) | The A406 does not enter Enfield town; the A10 junction is the clearest landmark in the Borough of Enfield |
+| 2026-12-19 | D-04 r4 is M11 **southbound** from the J5 on-slip to J4 | OSM: J5 has south-facing slips only; northbound from J5 cannot start; r4 then ends where r1 starts |
+| 2026-12-19 | D-05 r3 = A13 eastbound Canning Town to the A406 at Beckton | Brief only says "around Beckton"; this is a clear 5 km stretch with cameras in OSM |
+| 2026-12-19 | D-06 Speeding tolerance = limit + 10% + 2 mph | Matches the widely used UK enforcement guideline; gives a fair, explainable rule |
+| 2026-12-19 | D-07 (revised T-007) Police-escape mode is **Shake the Tail**, id `shakeTheTail` everywhere | User decision: "Slip Away" became the game's working title; "Out of Sight" rejected (2025 game and trade mark filing); security-compliance found no clash for "Shake the Tail" |
+| 2026-12-19 | D-08 Ranked leaderboards use equal tuning; cab and bus are not ranked | Brief's tournament idea + monetization fairness rule: Coins never buy rank |
+| 2026-12-19 | D-09 Time Trial traffic uses a fixed seed per section | Same traffic for everyone makes times comparable and ghosts exact |
+| 2026-12-19 | D-10 Pavements not drivable, no pedestrians near roads in v1 | Keeps "nobody gets hurt" true without a pedestrian-safety system |
+| 2026-12-19 | D-11 Time Trial ends at a time cap (bronze × 1.4) | Gives Time Trial a clear "game over" state as the slice requires, without damage or lives |
+| 2026-12-19 | D-12 (confirmed) Fixed 7-day calendar; no reward wheel or random reward of any kind | User decision; Children's Code and docs/SECURITY.md rule 18 |
+| 2026-12-19 | D-13 Boost in v1, not slice | Slice proves driving, traffic and cameras; boost is polish on top |
+| 2026-12-19 | D-14 Mobile vans, roadworks and unmarked-car offences only in Clean Licence | The brief lists them as Clean Licence surprises; other modes stay readable |
+| 2026-12-19 | D-15 Cosmetics are bought once and used on any car | Simpler to understand for young players; fewer sinks that feel like nudges |
+| 2026-12-19 | D-16 Fixed game clock Tuesday 14:00 | Daytime only (Producer); decides bus-lane hours deterministically |
+| 2026-12-19 | D-17 Cameras with unknown direction enforce the route direction in the slice | OSM lacks direction tags on r1s1 cameras; verify before v1 |
+| 2026-12-19 | D-18 Working title **Slip Away** (user decision); not public, may change | Needs App Store and UK IPO / EUIPO / USPTO checks as an app name before any public use |
+| 2026-12-19 | D-19 Age rating target **13+** with one build-time competitive switch (5.1) | User decision: leaderboards and challenges are frequent contests (SECURITY R-02). The switch keeps a 9+ build possible; Children's Code rules stay for everyone |
+| 2026-12-19 | D-20 No tracking, no IDFA, no age gate, no ATT prompt | User decision; replaces the brief's "include ATT". Every player gets child ad treatment |
+| 2026-12-19 | D-21 Every shop is a spin-off; real names only in an internal report, never in `data/` | User decision (replaces the brief's independent-shop rule); no owner permission needed. Recognition from place, building and colour family |
+| 2026-12-19 | D-22 Red-light, bus-lane and box-junction cameras are placed by design at real anchors and flagged illustrative; dropped if the anchor is not found | No usable official camera dataset (SECURITY verdict 11); user decision on Q5 |
+| 2026-12-19 | D-23 TfL open-data layers (yellow boxes, bus lanes, signals) are an optional anchor source, separate files, TfL attribution | User has a free TfL open data account; OSM-only stays the fallback |
+| 2026-12-19 | D-24 Sections at 1:1, M11 J5 southbound start, r3 extent, no pedestrians: confirmed | User answers to T-001 Q1, Q2, Q6, Q7 |
+| 2026-12-19 | D-25 New stats `routesFinished` and `metresDrivenByCar`; achievements as data (`achievements.json`) | docs/GROWTH.md 1.3 needs them; one place for thresholds |
+| 2026-12-19 | D-26 Live events as bundled data relative to launch day (`events.json`); event modifiers never touch ranked runs; event cosmetics later buyable with Coins | GROWTH.md 5; keeps boards fair and avoids fear-of-missing-out pressure on young players |
+| 2026-12-19 | D-27 Starter-pack car is the Zing (tier 1 hot hatch, also 8,000 Coins); granted regardless of level | MONETIZATION asks for a mid-tier car also buyable with Coins; ranked equal tuning removes any rank advantage |
+| 2026-12-19 | D-28 Launch event card title "North Circular Challenge" instead of one using the roundabout's name | Store cards are marketing; the roundabout's name is also a famous cartoon character's. In-game road names unchanged |
+| 2026-12-19 | D-29 The former big-box furniture store at Meridian Water (closed 2022) is modelled as it stands now, with no former branding | It is no longer a shop; the building is still a landmark |
+| 2026-12-19 | D-30 Final competitive switch (5.1) applies producer decision D-P03 and SECURITY §4a | 9+ answers "Contests: None" only with no rank, share, friend ghost or competition copy |
+| 2026-12-19 | D-31 In-game daily/weekly items are called **Goals in both builds**, on by default | Avoids confusion with Game Center challenges in 13+; one UI string set; meets the 9+ wording rule |
+| 2026-12-19 | D-32 In 9+ the whole Drive Together mode (Race and Cruise) is off, and compete events are hidden rather than shown without their compete entry | Cruise is also a significant change (strangers/real-time); a compete event minus its board leaves an empty card with contest copy |
+
+## 11. Open questions and cross-document differences
+
+**Open questions for the user:** none. The user approves the shop spin-off list (names and logos) before it is built (BRIEF §12); that is a checkpoint, not an open question.
+
+**Differences with other plans.** All rows were decided by the producer in **D-P03** (docs/DECISIONS.md, 2026-12-19, delegated by the user, reopenable). "Status" says what is still to do; "Owner" is who applies it in their own files.
+| # | Doc | Their text | Resolution (D-P03) | Status | Owner to apply |
+|---|---|---|---|---|---|
+| X-1 | GROWTH 1.2, 1.3, 5.2 | Mode called "Slip Away"; board ids `lb.sa.*`; event "Slip Away Escape Week" | Mode is Shake the Tail; board ids `lb.st.*` (no id contains the working title); event card "Escape Week" | Resolved; GROWTH edit in progress | growth-liveops |
+| X-2 | GROWTH 1.3 #5 | Achievement "Slipped Away" | Renamed **"Clean Getaway"** | Resolved; `achievements.json` rename in a later pass | growth-liveops, game-designer |
+| X-3 | GROWTH 1.3 | "Hidden ones are the 3 marked H" | Hidden achievements are the **2** marked H (#23, #24) | Resolved; GROWTH text fix | growth-liveops |
+| X-4 | GROWTH 1.3 #23 | "Finish a Free Roam session of 5 km in the double-decker" | "Drive 5 km in the double-decker", any mode: lifetime `metresDrivenByCar[decker]` ≥ 5,000 | Resolved; `achievements.json` description in a later pass | growth-liveops, game-designer |
+| X-5 | GROWTH 1.3 #17 | id `ach.cl_zero_ticket` | Not named in D-P03; covered by its "tuning JSON is the source of truth" rule: id kept, it is a Time Trial achievement; optional rename before App Store Connect set-up | Resolved (no change); optional rename open, low priority | growth-liveops |
+| X-6 | GROWTH 1.3 #21, 5.2 | "Charlie's Champion", "Charlie Brown's Challenge" | Achievement renamed (also "Houdini on Wheels"); launch event is **"North Circular Challenge"** (D-28). "Charlie Brown's Roundabout" stays only as a place name | Resolved; new achievement names to be chosen by growth-liveops, then `achievements.json` in a later pass | growth-liveops, game-designer |
+| X-7 | GROWTH 1.2 | Weekly board "Resets Monday 00:00 UTC" | Period starts at launch day 00:00 UTC, every 7 days (7b; `modes.json: leaderboards.weeklyFeatured.periodStartsUtc`) | Resolved; GDD and `modes.json` done | growth-liveops |
+| X-8 | GROWTH 1.1 vs SECURITY §4a | GROWTH keeps in-game challenges on with the switch off; SECURITY says off or opt-in | 9+: leaderboards, Game Center challenges and races off; daily/weekly items are **Goals**, on by default, with no ranking, sharing or friend ghosts; no competition events; rewards from own result only (5.1) | **Closed** (T-011); GDD 5.1, `modes.json`, `challenges.json` done | none |
+| X-9 | MONETIZATION (whole doc) | Mode "Police Escape"; target 9+; ATT as an open user decision; Kids-category note assumes 9+ | MONETIZATION follows the user decisions: 13+, no ATT, Shake the Tail | Resolved; MONETIZATION edit | monetization-strategist |
+| X-10 | MONETIZATION Products | Starter pack car "Starter Plus" (placeholder) | The Zing (D-27) | Resolved; MONETIZATION edit | monetization-strategist |
+| X-11 | MONETIZATION Economy | Cosmetics budget 50,000; upgrades 120,000 | Accepted (under 5%); tuning JSON is the source of truth | Closed | none |
+| X-12 | SECURITY rule 11 example | Big-box furniture store on the A406 as the hardest case | That store closed in 2022 (D-29); no spin-off of its brand needed. Not named in D-P03; no conflict left | Closed (example text only) | security-compliance (optional wording) |
+| X-13 | SECURITY verdict 12, rule 20 | "Slip Away" only as a mode name, never the app name | Not a D-P03 item: SECURITY verdict 13 now treats "Slip Away" as **internal only** working title (R-16); clearance before any public use | Open for the user (name clearance, T-008 §B), not a GDD/SECURITY conflict | user, growth-liveops |
+
+**Still open after D-P03 (for growth-liveops, not GDD changes):** in a 9+ build, App Store In-App Events for non-compete events must not use the "Challenge" or "Competition" event type (`events.json: appStoreEventType` lists "challenge" for two of them); pick a non-contest type for the 9+ submission.

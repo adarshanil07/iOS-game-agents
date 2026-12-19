@@ -1,3 +1,9 @@
 # Lessons
 owner: producer. One line each: `- [role] lesson`. Grep for your role before starting a task. Keep under 60 lines.
 
+- [all] Budget is £0: only free-licence assets, free tools and free SDK tiers. Anything paid goes to the producer first.
+- [game-designer] No random rewards (no wheels, no mystery boxes): daily rewards are a fixed 7-day calendar.
+- [security-compliance] US age-assurance laws: Texas in force 2026-06-04; California and Alabama 2027-01-01; Utah (May 2027) and Louisiana (Jul 2027) delayed. Re-check dates before each release.
+- [art-audio] Shop spin-offs: copy the building, layout and colour feel, never the name or logo; no near-spellings or sound-alikes of the real name.
+- [technical-architect] OSM data carries real shop and brand names: the map import must strip them; QA greps the built app for them.
+- [growth-liveops] Avoid famous names in titles (e.g. Charlie Brown, Houdini) even when a real place shares it; App Store Connect IDs are permanent, so never put the working title or old mode names in them.

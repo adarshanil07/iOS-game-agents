@@ -1,0 +1,36 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#3-controls-camera-and-scale (HUD)",
+  "units": "mph",
+  "speedometerDecimals": 0,
+  "minTextPoints": 17,
+  "speedReadoutPoints": 44,
+  "layout": {
+    "timer": "topCentre",
+    "splitDelta": "topCentreBelowTimer",
+    "cameraWarning": "upperCentre",
+    "tutorialPrompt": "upperCentre",
+    "pointsAndChain": "topRight",
+    "heatAndCaughtMeter": "topRight",
+    "pauseButton": "topLeft",
+    "speedometerAndLimit": "bottomCentre",
+    "boostMeter": "bottomCentreAboveSpeed",
+    "pedals": "bottomRight",
+    "steerZone": "leftHalf",
+    "allInsideSafeArea": true
+  },
+  "overLimitState": {
+    "trigger": "speed over enforcement tolerance (enforcement.json speedTolerance)",
+    "cues": ["speedRingTurnsAmberStriped", "exclamationTriangleIcon", "limitSignPulses"],
+    "colourOnlyCue": false
+  },
+  "palette": {
+    "_note": "Colour-blind safe: blue/orange pairs; every colour cue also has a shape or icon.",
+    "good": "#2F7DE1",
+    "warning": "#F28C28",
+    "neutral": "#FFFFFF",
+    "outline": "#101418"
+  },
+  "colourBlindModes": ["off", "protanopia", "deuteranopia", "tritanopia"],
+  "pauseAutoOnBackground": true
+}

@@ -1,0 +1,50 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#8-feel",
+  "_note": "Durations in seconds; shake amplitude in metres of camera offset; FOV kicks in degrees. Haptic intensity is a Core Haptics intensity 0..1, sharpness 0..1. reduceMotion values replace the normal ones when Reduce Motion is on (iOS setting or in-game toggle).",
+  "haptics": {
+    "light":  { "intensity": 0.35, "sharpness": 0.5 },
+    "medium": { "intensity": 0.6,  "sharpness": 0.6 },
+    "heavy":  { "intensity": 1.0,  "sharpness": 0.8 }
+  },
+  "events": {
+    "countdownTick":   { "haptic": "light",  "hapticSeconds": 0.05, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "go":              { "haptic": "medium", "hapticSeconds": 0.08, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 4, "fovKickSeconds": 0.4 },
+    "nearMiss":        { "haptic": "light",  "hapticSeconds": 0.04, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 2, "fovKickSeconds": 0.25, "popupSeconds": 0.8 },
+    "chainUp":         { "haptic": "light",  "hapticSeconds": 0.04, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0, "popupSeconds": 0.6 },
+    "chainBreak":      { "haptic": "none",   "hapticSeconds": 0.0,  "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0, "popupSeconds": 0.6 },
+    "scrape":          { "haptic": "light",  "hapticSeconds": 0.12, "shake": 0.03, "shakeSeconds": 0.15, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "crash":           { "haptic": "medium", "hapticSeconds": 0.2,  "shake": 0.12, "shakeSeconds": 0.35, "fovKick": -3, "fovKickSeconds": 0.3 },
+    "wreck":           { "haptic": "heavy",  "hapticSeconds": 0.3,  "shake": 0.25, "shakeSeconds": 0.5, "fovKick": -5, "fovKickSeconds": 0.5 },
+    "cameraWarning":   { "haptic": "none",   "hapticSeconds": 0.0,  "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "cameraFlash":     { "haptic": "medium", "hapticSeconds": 0.1,  "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0, "screenFlashSeconds": 0.15, "screenFlashAlpha": 0.6 },
+    "cameraPassLegal": { "haptic": "light",  "hapticSeconds": 0.04, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0, "popupSeconds": 0.8 },
+    "boostStart":      { "haptic": "medium", "hapticSeconds": 0.15, "shake": 0.04, "shakeSeconds": 0.3, "fovKick": 8, "fovKickSeconds": 3.0 },
+    "sirenFirstHeard": { "haptic": "light",  "hapticSeconds": 0.06, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "heatUp":          { "haptic": "medium", "hapticSeconds": 0.1,  "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0, "popupSeconds": 1.2 },
+    "lineOfSightLost": { "haptic": "light",  "hapticSeconds": 0.05, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "escaped":         { "haptic": "heavy",  "hapticSeconds": 0.2,  "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 3, "fovKickSeconds": 0.6, "popupSeconds": 1.5 },
+    "caughtMeterTick": { "haptic": "light",  "hapticSeconds": 0.04, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "caught":          { "haptic": "medium", "hapticSeconds": 0.2,  "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0, "slowMoSeconds": 0.8, "slowMoTimeScale": 0.3 },
+    "offenceCleanLicence": { "haptic": "medium", "hapticSeconds": 0.15, "shake": 0.0, "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0, "slowMoSeconds": 0.8, "slowMoTimeScale": 0.3 },
+    "finish":          { "haptic": "heavy",  "hapticSeconds": 0.25, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0, "slowMoSeconds": 1.0, "slowMoTimeScale": 0.4 },
+    "medal":           { "haptic": "medium", "hapticSeconds": 0.12, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "uiTap":           { "haptic": "light",  "hapticSeconds": 0.02, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 }
+  },
+  "speedEffects": {
+    "speedLinesFromMps": 31.3,
+    "motionBlurFromMps": 36.0,
+    "maxMotionBlurAtMps": 60.0
+  },
+  "reduceMotion": {
+    "shakeMultiplier": 0.0,
+    "fovKickMultiplier": 0.0,
+    "speedFovWidening": false,
+    "speedLines": false,
+    "motionBlur": false,
+    "slowMo": false,
+    "screenFlashAlpha": 0.25,
+    "popupsAnimate": "fadeOnly",
+    "crashSpinCameraFollows": false
+  }
+}

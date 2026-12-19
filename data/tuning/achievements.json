@@ -1,0 +1,32 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#65-achievements; names, descriptions and points from docs/GROWTH.md 1.3 (owner growth-liveops)",
+  "_rule": "Each achievement unlocks when its stat (challenges.json stats) reaches threshold, or its medal/calendar condition is met. Progress is stored locally and reported to Game Center when signed in. Achievements are not contests and stay on when modes.json competitiveSwitch is false. Prefix ids with the bundle prefix chosen at T-003.",
+  "totalPointsCap": 1000,
+  "achievements": [
+    { "id": "ach.first_finish",    "name": "First Lap",           "points": 5,   "hidden": false, "stat": "sectionsFinished",       "threshold": 1 },
+    { "id": "ach.first_nearmiss",  "name": "Near Thing",          "points": 5,   "hidden": false, "stat": "nearMisses",             "threshold": 1 },
+    { "id": "ach.chain_x2",        "name": "In the Flow",         "points": 10,  "hidden": false, "stat": "bestChainMultiplier",    "threshold": 2.0 },
+    { "id": "ach.clean_stretch",   "name": "Tidy Driving",        "points": 10,  "hidden": false, "stat": "cleanStretches",         "threshold": 8 },
+    { "id": "ach.first_escape",    "name": "Slipped Away",        "points": 10,  "hidden": false, "stat": "escapes",                "threshold": 1 },
+    { "id": "ach.first_cl",        "name": "By the Book",         "points": 10,  "hidden": false, "stat": "sectionsFinished",       "statMode": "cleanLicence", "threshold": 1 },
+    { "id": "ach.first_medal",     "name": "On the Podium",       "points": 10,  "hidden": false, "condition": "any medal held in medalsBySectionAndMode" },
+    { "id": "ach.nearmiss_100",    "name": "Needle Threader",     "points": 20,  "hidden": false, "stat": "nearMisses",             "threshold": 100 },
+    { "id": "ach.nearmiss_1000",   "name": "Eye of the Needle",   "points": 40,  "hidden": false, "stat": "nearMisses",             "threshold": 1000 },
+    { "id": "ach.chain_x5",        "name": "Unbroken",            "points": 40,  "hidden": false, "stat": "bestChainMultiplier",    "threshold": 5.0 },
+    { "id": "ach.speed_300",       "name": "Fast Lane",           "points": 20,  "hidden": false, "stat": "secondsAboveSpeedBonus", "threshold": 300 },
+    { "id": "ach.heat_3",          "name": "Getting Warm",        "points": 15,  "hidden": false, "stat": "maxHeat",                "threshold": 3 },
+    { "id": "ach.heat_5",          "name": "Red Hot",             "points": 30,  "hidden": false, "stat": "maxHeat",                "threshold": 5 },
+    { "id": "ach.escapes_25",      "name": "Houdini on Wheels",   "points": 40,  "hidden": false, "stat": "escapes",                "threshold": 25 },
+    { "id": "ach.cl_cameras_50",   "name": "Camera Shy",          "points": 30,  "hidden": false, "stat": "camerasPassedLegally",   "threshold": 50 },
+    { "id": "ach.cl_spots_10",     "name": "Eagle Eyes",          "points": 30,  "hidden": false, "stat": "spots",                  "threshold": 10 },
+    { "id": "ach.cl_zero_ticket",  "name": "Spotless",            "points": 15,  "hidden": false, "stat": "finishesWithZeroTickets","threshold": 1 },
+    { "id": "ach.distance_100k",   "name": "Long Way Round",      "points": 30,  "hidden": false, "stat": "metresDriven",           "threshold": 100000 },
+    { "id": "ach.all_routes",      "name": "Know the Ring Road",  "points": 40,  "hidden": false, "stat": "routesFinished",         "threshold": 4 },
+    { "id": "ach.gold_any",        "name": "Gold Standard",       "points": 30,  "hidden": false, "stat": "goldMedalsWon",          "threshold": 1 },
+    { "id": "ach.gold_all_r1",     "name": "Charlie's Champion",  "points": 60,  "hidden": false, "condition": "gold held on r1s1 and r1s2 (any mode)" },
+    { "id": "ach.gold_10",         "name": "Gold Rush",           "points": 100, "hidden": false, "stat": "goldMedalsWon",          "threshold": 10 },
+    { "id": "ach.h_bus",           "name": "Top Deck",            "points": 30,  "hidden": true,  "stat": "metresDrivenByCar",      "statKey": "decker", "threshold": 5000 },
+    { "id": "ach.h_daily7",        "name": "Regular",             "points": 50,  "hidden": true,  "condition": "7-day calendar day 7 claimed (challenges.json stats calendarDaysClaimed)" }
+  ]
+}

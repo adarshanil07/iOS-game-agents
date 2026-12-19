@@ -1,0 +1,68 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#4-rules (Police)",
+  "_note": "Non-violent: no weapons, no spikes, no ramming, no arrests on screen. Force name and livery are fictional and owned by art-audio + security-compliance.",
+  "pursuitStartDelaySeconds": 5.0,
+  "firstCarSpawnBehindMetres": 150,
+  "spawnMinDistanceFromPlayerMetres": 120,
+  "spawnOutOfPlayerViewOnly": true,
+  "notoriety": {
+    "perSecondInPursuit": 1,
+    "perTicket": 20,
+    "perContactWithPolice": 30,
+    "perNearMissOnPolice": 10,
+    "perRedLightRun": 15,
+    "heatThresholds": [0, 60, 150, 270, 420]
+  },
+  "heatLevels": [
+    { "heat": 1, "markedCars": 1, "unmarkedCars": 0, "roadblocks": false, "roadblockSpacingMetres": 0,    "helicopter": false, "lineOfSightRangeMetres": 150, "escapeCooldownSeconds": 6,  "topSpeedFactor": 0.95, "tactics": ["follow", "pullAlongside"] },
+    { "heat": 2, "markedCars": 2, "unmarkedCars": 0, "roadblocks": false, "roadblockSpacingMetres": 0,    "helicopter": false, "lineOfSightRangeMetres": 170, "escapeCooldownSeconds": 8,  "topSpeedFactor": 0.98, "tactics": ["follow", "pullAlongside", "boxSide"] },
+    { "heat": 3, "markedCars": 3, "unmarkedCars": 0, "roadblocks": false, "roadblockSpacingMetres": 0,    "helicopter": false, "lineOfSightRangeMetres": 190, "escapeCooldownSeconds": 10, "topSpeedFactor": 1.01, "tactics": ["follow", "pullAlongside", "boxSide", "boxFront"] },
+    { "heat": 4, "markedCars": 3, "unmarkedCars": 1, "roadblocks": true,  "roadblockSpacingMetres": 1500, "helicopter": false, "lineOfSightRangeMetres": 210, "escapeCooldownSeconds": 12, "topSpeedFactor": 1.04, "tactics": ["follow", "pullAlongside", "boxSide", "boxFront", "rollingBlock"] },
+    { "heat": 5, "markedCars": 4, "unmarkedCars": 1, "roadblocks": true,  "roadblockSpacingMetres": 1000, "helicopter": true,  "lineOfSightRangeMetres": 230, "escapeCooldownSeconds": 15, "topSpeedFactor": 1.07, "tactics": ["follow", "pullAlongside", "boxSide", "boxFront", "rollingBlock"] }
+  ],
+  "helicopter": {
+    "lineOfSightRangeMetres": 400,
+    "coverBreaksSight": ["tunnel", "underpass", "underFlyover", "underBridge"],
+    "_scope": "v1"
+  },
+  "roadblock": {
+    "minGapMetres": 3.5,
+    "gapCount": 1,
+    "warningDistanceMetres": 250,
+    "propKinds": ["parkedPoliceCar", "cones", "barrier"],
+    "neverOnSlipRoads": true
+  },
+  "contact": {
+    "maxPoliceContactRelativeSpeedMps": 5.0,
+    "policeContactNeverSpinsPlayer": true,
+    "policeAvoidHigherSpeedContact": true
+  },
+  "caught": {
+    "maxPlayerSpeedMps": 3.0,
+    "policeRadiusMetres": 8.0,
+    "secondsToCatch": 3.0,
+    "meterDrainSecondsWhenFree": 1.5
+  },
+  "afterEscape": {
+    "calmSeconds": 12,
+    "nextPursuitStartHeat": "sameAsEscapedHeat",
+    "chasersDriveOff": true
+  },
+  "continueAfterCaught": {
+    "maxPerRun": 1,
+    "heatDrop": 2,
+    "minHeat": 1,
+    "respawnPoliceBehindMetres": 200
+  },
+  "cleanLicence": {
+    "unmarkedCarsPerSection": 2,
+    "markedPatrolsPerSection": 1,
+    "sightingRangeMetres": 60,
+    "requiresLineOfSight": true
+  },
+  "unmarkedTell": {
+    "revealDistanceMetres": 40,
+    "_note": "Within this distance an unmarked car shows its tells (hidden grille lights blink, two occupants, roof aerial). art-audio designs the tells."
+  }
+}

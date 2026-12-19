@@ -1,0 +1,48 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#3-controls-camera-and-scale",
+  "_note": "The player's view camera. Road enforcement cameras are in enforcement.json.",
+  "default": "chase",
+  "chase": {
+    "distanceBehindMetres": 6.5,
+    "heightMetres": 2.4,
+    "lookAheadMetres": 8.0,
+    "lookAtHeightMetres": 1.0,
+    "verticalFovDegreesAtRest": 50,
+    "verticalFovDegreesAtTopSpeed": 60,
+    "positionSpringSeconds": 0.18,
+    "yawLagSeconds": 0.15,
+    "maxYawLagDegrees": 12,
+    "pullBackAtTopSpeedMetres": 1.2,
+    "collisionPushInMinDistanceMetres": 3.0
+  },
+  "bumper": {
+    "_scope": "v1",
+    "forwardOffsetMetres": 0.3,
+    "heightMetres": 1.0,
+    "verticalFovDegrees": 58
+  },
+  "farChase": {
+    "_scope": "v1",
+    "distanceBehindMetres": 9.5,
+    "heightMetres": 3.6,
+    "lookAheadMetres": 12.0,
+    "verticalFovDegreesAtRest": 48,
+    "verticalFovDegreesAtTopSpeed": 56
+  },
+  "lookBack": {
+    "_scope": "v1",
+    "holdToActivate": true,
+    "distanceAheadMetres": 6.0,
+    "heightMetres": 2.2
+  },
+  "playerScreenPosition": {
+    "horizontalFraction": 0.5,
+    "verticalFractionFromTop": 0.62,
+    "_note": "Car stays centred horizontally, slightly below centre, clear of both thumbs."
+  },
+  "offscreenIndicators": {
+    "policeIndicatorRangeMetres": 200,
+    "ghostIndicator": false
+  }
+}

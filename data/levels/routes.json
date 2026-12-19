@@ -1,0 +1,48 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#6-progression-and-levels and #6.6-shops",
+  "_source": "OpenStreetMap contributors, ODbL (queried via Overpass and Nominatim 2026-12-19). Wikipedia junction tables for mileage cross-checks. No Google Maps or Street View used.",
+  "_verification": "Every field marked verified:false must be checked by the map-data task before art starts. Lengths are estimates from coordinates or Wikipedia mileages, not measured along the OSM centreline.",
+  "scale": 1.0,
+  "routes": [
+    { "id": "r1", "file": "r1_a406_westbound.json",  "name": "A406 North Circular", "sections": ["r1s1", "r1s2"],          "scope": "slice (r1s1), v1 (r1s2)" },
+    { "id": "r2", "file": "r2_a12_westbound.json",   "name": "A12 Eastern Avenue and M11 Link", "sections": ["r2s1", "r2s2", "r2s3"], "scope": "v1" },
+    { "id": "r3", "file": "r3_a13_eastbound.json",   "name": "A13 Newham Way",      "sections": ["r3s1"],                  "scope": "v1" },
+    { "id": "r4", "file": "r4_m11_southbound.json",  "name": "M11 Loughton",        "sections": ["r4s1"],                  "scope": "v1" }
+  ],
+  "spinOffs": {
+    "_rule": "Every shop on a route is a spin-off (user decision 2026-12-19; docs/SECURITY.md rules 10-11b): real building, shopfront layout, shop type and colour family; original name and logo. A route shop slot points at one spinOffId; one chain = one spinOffId on every route. displayName and logoAsset stay null until art-audio designs the spin-off, security-compliance records a pass, and the user approves the list (BRIEF 12). The app shows an unbranded generic fascia for any spin-off without an approved name. Changing a spin-off (takedown) is a data-only edit here.",
+    "items": [
+      { "spinOffId": "so_c01", "kind": "chain", "category": "supermarket (with forecourts)", "usedIn": ["r1s1_shop03", "r1s1_shop13", "r1s1_shop14", "r3s1_shop02", "r3s1_shop03"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c02", "kind": "chain", "category": "supermarket / hypermarket (with forecourt)", "usedIn": ["r1s1_shop01", "r1s2_shop09", "r2s2_shop01"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c03", "kind": "chain", "category": "food hall", "usedIn": ["r1s1_shop04"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c04", "kind": "chain", "category": "petrol station", "usedIn": ["r1s1_shop02", "r2s3_shop01"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c05", "kind": "chain", "category": "petrol station", "usedIn": ["r1s2_shop01", "r3s1_shop01"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c06", "kind": "chain", "category": "petrol station", "usedIn": ["r1s2_shop03"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c07", "kind": "chain", "category": "fried chicken takeaway", "usedIn": ["r1s1_shop08", "r1s2_shop10"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c08", "kind": "chain", "category": "sandwich counter", "usedIn": ["r1s2_shop02"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c09", "kind": "chain", "category": "bar and restaurant", "usedIn": ["r1s1_shop05"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c10", "kind": "chain", "category": "discount supermarket", "usedIn": ["r1s2_shop06", "r2s2_shop02", "r3s1_shop05"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c11", "kind": "chain", "category": "discount supermarket", "usedIn": ["r1s2_shop12", "r3s1_shop04"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c12", "kind": "chain", "category": "superstore (with forecourt)", "usedIn": ["r2s2_shop04"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c13", "kind": "chain", "category": "petrol station", "usedIn": ["r2s1_shop01"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c14", "kind": "chain", "category": "supermarket", "usedIn": ["r1s1_shop12"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c15", "kind": "chain", "category": "supermarket (with forecourt)", "usedIn": ["r1s1_shop15"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_c17", "kind": "chain", "category": "furniture shop", "usedIn": ["r1s2_shop11"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_rp1", "kind": "retailPark", "category": "retail park sign", "usedIn": ["r1s2_shop05"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_rp2", "kind": "retailPark", "category": "retail park sign", "usedIn": ["r1s2_shop07"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_rp3", "kind": "retailPark", "category": "retail park sign", "usedIn": ["r2s2_shop03"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_rp4", "kind": "retailPark", "category": "retail park sign", "usedIn": ["r3s1_shop06"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_rp5", "kind": "retailPark", "category": "retail park sign", "usedIn": ["r3s1_shop07"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_bigbox_r1", "kind": "formerStore", "category": "former big-box store (current state)", "usedIn": ["r1s2_shop08"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_01", "kind": "independent", "category": "international grocery", "usedIn": ["r1s1_shop07"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_02", "kind": "independent", "category": "pizza takeaway", "usedIn": ["r1s1_shop09"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_03", "kind": "independent", "category": "bar", "usedIn": ["r1s1_shop06"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_04", "kind": "independent", "category": "fish and chip shop", "usedIn": ["r1s1_shop11"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_05", "kind": "independent", "category": "pub", "usedIn": ["r1s1_shop10"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_06", "kind": "independent", "category": "chicken takeaway", "usedIn": ["r1s2_shop13"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_07", "kind": "independent", "category": "kebab takeaway", "usedIn": ["r1s2_shop14"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false },
+      { "spinOffId": "so_i_r1_08", "kind": "independent", "category": "fried chicken takeaway", "usedIn": ["r1s2_shop04"], "displayName": null, "logoAsset": null, "securityCheck": "pending", "userApproved": false }
+    ]
+  }
+}

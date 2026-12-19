@@ -1,0 +1,147 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#7b-live-events and docs/GROWTH.md section 5",
+  "_rule": "Bundled live-ops calendar. No real-world dates in this file. Day 0 is the launch day, read from the build setting eventsAnchorDateUtc (yyyy-MM-dd, set by the producer when the launch date is fixed; technical-architect defines where it lives). An event is active when anchor + startDay <= device date (UTC) < anchor + startDay + durationDays. Works offline. A wrong device clock only moves which event is shown; Game Center boards are unaffected. Every reward is fixed, free, shown on the event card in advance and never random. Event modifiers never apply to ranked runs, so leaderboard times stay comparable across weeks.",
+  "anchor": { "buildSetting": "eventsAnchorDateUtc", "launchWeekday": "Tuesday", "weekLengthDays": 7 },
+  "calendarLengthDays": 91,
+  "extendWithUpdateAroundDay": 45,
+  "maxEventsActiveAtOnce": 1,
+  "rewardEligibility": "Progress counts only in runs started while the event is active. Each reward can be earned once per player.",
+  "weeklyFeaturedBoard": {
+    "_requires": "modes.json competitiveSwitch true",
+    "leaderboard": "lb.weekly.featured",
+    "metric": "Time Trial final time, ms, ranked runs only",
+    "resetAlignedToEventWeeks": true,
+    "_note": "The recurring board's start and 7-day period are set in App Store Connect to begin at anchor 00:00 UTC (a Tuesday), so each occurrence matches one event week below.",
+    "featuredSectionByWeek": ["r1s1", "r1s1", "r1s2", "r1s2", "r4s1", "r1s1", "r1s2", "r2s1", "r2s3", "r4s1", "r1s2", "r2s2", "r1s1"]
+  },
+  "events": [
+    {
+      "id": "ev_launch",
+      "weeks": [1, 2],
+      "startDay": 0,
+      "durationDays": 14,
+      "appStoreEventType": "competition",
+      "cardTitle": "North Circular Challenge",
+      "_titleNote": "GROWTH.md proposed a title using the roundabout's name; changed because App Store cards are marketing and the name is also a famous cartoon character's. The in-game road name stays as it is.",
+      "cardText": "Beat the A406 time trial and climb the board.",
+      "deepLink": { "mode": "timeTrial", "section": "r1s1" },
+      "competeEntry": true,
+      "modifiers": [],
+      "reward": { "coins": 500, "cosmeticId": "paint_launch_blue", "condition": { "mode": "timeTrial", "section": "r1s1", "medalAtLeast": "bronze" } }
+    },
+    {
+      "id": "ev_clean_licence",
+      "weeks": [3, 4],
+      "startDay": 14,
+      "durationDays": 14,
+      "appStoreEventType": "challenge",
+      "cardTitle": "Clean Licence Fortnight",
+      "cardText": "Finish a section with no offences. Spot every van.",
+      "deepLink": { "mode": "cleanLicence", "section": "r1s1" },
+      "competeEntry": false,
+      "pinnedWeeklyChallenge": "w_cl_finish_3",
+      "modifiers": [
+        { "target": "scoring.json:cleanLicence.spottedVanPoints", "multiply": 2.0 },
+        { "target": "scoring.json:cleanLicence.spottedUnmarkedPoints", "multiply": 2.0 }
+      ],
+      "reward": { "coins": 0, "note": "The pinned weekly challenge pays its normal economy.json reward." }
+    },
+    {
+      "id": "ev_fresh_paint",
+      "weeks": [5],
+      "startDay": 28,
+      "durationDays": 7,
+      "appStoreEventType": "majorUpdate",
+      "cardTitle": "Fresh Paint",
+      "cardText": "Four new paint colours for every car.",
+      "deepLink": { "screen": "garagePaints" },
+      "competeEntry": false,
+      "modifiers": [],
+      "rewardSteps": [
+        { "sectionsFinishedDuringEvent": 1, "cosmeticId": "paint_tide_pool" },
+        { "sectionsFinishedDuringEvent": 3, "cosmeticId": "paint_hedgerow" },
+        { "sectionsFinishedDuringEvent": 5, "cosmeticId": "paint_brick_dust" },
+        { "sectionsFinishedDuringEvent": 8, "cosmeticId": "paint_fox_orange" }
+      ]
+    },
+    {
+      "id": "ev_heavy_traffic",
+      "weeks": [6, 7],
+      "startDay": 35,
+      "durationDays": 14,
+      "appStoreEventType": "specialEvent",
+      "cardTitle": "Heavy Traffic Week",
+      "cardText": "More cars, more near misses.",
+      "deepLink": { "mode": "freeRoam", "route": "r1" },
+      "competeEntry": false,
+      "modifiers": [
+        { "target": "traffic.json:densityVehiclesPerLaneKm (every road class)", "multiply": 1.2 },
+        { "target": "challenges.json:target of every challenge whose stat is nearMisses (rounded up)", "multiply": 1.5 }
+      ],
+      "_note": "Density applies to unranked Time Trial, Shake the Tail, Clean Licence and Free Roam; the seed pool is unchanged.",
+      "reward": { "coins": 0, "note": "More near misses means more run Coins; no extra item." }
+    },
+    {
+      "id": "ev_a12_showdown",
+      "weeks": [8, 9],
+      "startDay": 49,
+      "durationDays": 14,
+      "appStoreEventType": "competition",
+      "cardTitle": "A12 Showdown",
+      "cardText": "Race the A12 from Redbridge to Mile End.",
+      "deepLink": { "mode": "timeTrial", "section": "r2s1" },
+      "competeEntry": true,
+      "featuredBoards": ["lb.tt.r2.full"],
+      "modifiers": [],
+      "reward": { "coins": 750, "condition": { "mode": "timeTrial", "route": "r2", "finishAnySection": true } },
+      "lockedPlayerText": "The A12 unlocks at level 6.",
+      "_note": "Events never change unlocks (progression.json). Players below the unlock level see lockedPlayerText on the card."
+    },
+    {
+      "id": "ev_bank_holiday",
+      "weeks": [10],
+      "startDay": 63,
+      "durationDays": 7,
+      "appStoreEventType": "specialEvent",
+      "cardTitle": "Bank Holiday Drive",
+      "cardText": "Free Roam rewards: bonus distance Coins.",
+      "deepLink": { "mode": "freeRoam", "route": "r1" },
+      "competeEntry": false,
+      "modifiers": [
+        { "target": "economy.json:runPayout.coinsPerPoint (Free Roam only)", "multiply": 1.5 }
+      ],
+      "reward": { "coins": 0, "cosmeticId": "frame_day_out", "condition": { "mode": "freeRoam", "metresDrivenDuringEvent": 5000 } }
+    },
+    {
+      "id": "ev_escape_week",
+      "weeks": [11, 12],
+      "startDay": 70,
+      "durationDays": 14,
+      "appStoreEventType": "challenge",
+      "cardTitle": "Escape Week",
+      "cardText": "Shake the Tail: reach heat 5 and get away.",
+      "deepLink": { "mode": "shakeTheTail", "route": "r1" },
+      "competeEntry": false,
+      "pinnedWeeklyChallenge": "w_heat_5",
+      "pinnedDailyChallenge": "d_escape_2",
+      "modifiers": [
+        { "target": "scoring.json:shakeTheTail.escapeBonusPerHeat", "multiply": 1.5 }
+      ],
+      "reward": { "coins": 0, "note": "Pinned challenges pay their normal rewards." }
+    },
+    {
+      "id": "ev_three_months",
+      "weeks": [13],
+      "startDay": 84,
+      "durationDays": 7,
+      "appStoreEventType": "premiere",
+      "cardTitle": "Three Months on the Road",
+      "cardText": "Thanks for driving: free colour for everyone.",
+      "deepLink": { "screen": "garagePaints" },
+      "competeEntry": false,
+      "modifiers": [],
+      "reward": { "coins": 0, "cosmeticId": "paint_milestone", "condition": { "anyRunFinishedOrQuit": true } }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#6-progression-and-levels",
+  "_note": "All names are fictional working names; security-compliance checks every name and design (BRIEF 6). Speeds m/s, accel/brake m/s^2, grip in g. accelMps2 is the average from 0 to 27 m/s (60 mph).",
+  "cars": [
+    { "id": "nippy",     "name": "Nippy",     "class": "hatchback",   "tier": 0, "starter": true,  "priceCoins": 0,     "unlockLevel": 1,  "lengthM": 3.9,  "widthM": 1.75, "heightM": 1.5,  "massKg": 1050,  "topSpeedMps": 44, "accelMps2": 4.0, "brakeMps2": 9.0,  "gripG": 0.95, "steerMaxDegLow": 30, "rankedAllowed": true,  "sliceCar": true },
+    { "id": "saunter",   "name": "Saunter",   "class": "saloon",      "tier": 0, "starter": true,  "priceCoins": 0,     "unlockLevel": 1,  "lengthM": 4.7,  "widthM": 1.82, "heightM": 1.45, "massKg": 1450,  "topSpeedMps": 46, "accelMps2": 3.8, "brakeMps2": 9.0,  "gripG": 0.92, "steerMaxDegLow": 28, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "errand",    "name": "Errand",    "class": "van",         "tier": 0, "starter": true,  "priceCoins": 0,     "unlockLevel": 1,  "lengthM": 4.4,  "widthM": 1.8,  "heightM": 1.85, "massKg": 1400,  "topSpeedMps": 41, "accelMps2": 3.4, "brakeMps2": 8.0,  "gripG": 0.85, "steerMaxDegLow": 30, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "longbox",   "name": "Longbox",   "class": "estate",      "tier": 1, "starter": false, "priceCoins": 5000,  "unlockLevel": 2,  "lengthM": 4.8,  "widthM": 1.83, "heightM": 1.5,  "massKg": 1550,  "topSpeedMps": 48, "accelMps2": 4.1, "brakeMps2": 9.2,  "gripG": 0.93, "steerMaxDegLow": 28, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "bramble",   "name": "Bramble",   "class": "suv",         "tier": 1, "starter": false, "priceCoins": 6000,  "unlockLevel": 3,  "lengthM": 4.4,  "widthM": 1.82, "heightM": 1.65, "massKg": 1500,  "topSpeedMps": 47, "accelMps2": 4.3, "brakeMps2": 9.0,  "gripG": 0.90, "steerMaxDegLow": 29, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "zing",      "name": "Zing",      "class": "hotHatch",    "tier": 1, "starter": false, "priceCoins": 8000,  "unlockLevel": 4,  "lengthM": 4.1,  "widthM": 1.8,  "heightM": 1.45, "massKg": 1250,  "topSpeedMps": 52, "accelMps2": 5.2, "brakeMps2": 9.8,  "gripG": 1.00, "steerMaxDegLow": 30, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "courier",   "name": "Courier",   "class": "van",         "tier": 1, "starter": false, "priceCoins": 10000, "unlockLevel": 4,  "lengthM": 5.9,  "widthM": 2.05, "heightM": 2.5,  "massKg": 2200,  "topSpeedMps": 40, "accelMps2": 3.0, "brakeMps2": 7.5,  "gripG": 0.80, "steerMaxDegLow": 27, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "hackney",   "name": "Hackney",   "class": "cabSpecial",  "tier": 9, "starter": false, "priceCoins": 12000, "unlockLevel": 5,  "lengthM": 4.6,  "widthM": 1.95, "heightM": 1.85, "massKg": 1900,  "topSpeedMps": 47, "accelMps2": 4.2, "brakeMps2": 9.0,  "gripG": 0.95, "steerMaxDegLow": 40, "rankedAllowed": false, "sliceCar": false },
+    { "id": "regent",    "name": "Regent",    "class": "saloon",      "tier": 2, "starter": false, "priceCoins": 13000, "unlockLevel": 6,  "lengthM": 4.8,  "widthM": 1.85, "heightM": 1.42, "massKg": 1600,  "topSpeedMps": 56, "accelMps2": 5.5, "brakeMps2": 10.0, "gripG": 1.02, "steerMaxDegLow": 28, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "trekker",   "name": "Trekker",   "class": "suv",         "tier": 2, "starter": false, "priceCoins": 15000, "unlockLevel": 7,  "lengthM": 4.9,  "widthM": 1.98, "heightM": 1.75, "massKg": 2100,  "topSpeedMps": 53, "accelMps2": 5.0, "brakeMps2": 9.5,  "gripG": 0.95, "steerMaxDegLow": 28, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "decker",    "name": "Decker",    "class": "busSpecial",  "tier": 9, "starter": false, "priceCoins": 15000, "unlockLevel": 8,  "lengthM": 11.2, "widthM": 2.55, "heightM": 4.4,  "massKg": 12500, "topSpeedMps": 36, "accelMps2": 2.2, "brakeMps2": 6.5,  "gripG": 0.70, "steerMaxDegLow": 38, "rankedAllowed": false, "sliceCar": false },
+    { "id": "fizz",      "name": "Fizz",      "class": "hotHatch",    "tier": 2, "starter": false, "priceCoins": 17000, "unlockLevel": 9,  "lengthM": 4.2,  "widthM": 1.82, "heightM": 1.42, "massKg": 1300,  "topSpeedMps": 57, "accelMps2": 6.0, "brakeMps2": 10.2, "gripG": 1.05, "steerMaxDegLow": 30, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "hum",       "name": "Hum",       "class": "hatchback",   "tier": 2, "starter": false, "priceCoins": 19000, "unlockLevel": 10, "lengthM": 4.3,  "widthM": 1.8,  "heightM": 1.55, "massKg": 1700,  "topSpeedMps": 52, "accelMps2": 6.8, "brakeMps2": 9.8,  "gripG": 1.00, "steerMaxDegLow": 30, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "arrowhead", "name": "Arrowhead", "class": "sportsCar",   "tier": 3, "starter": false, "priceCoins": 28000, "unlockLevel": 12, "lengthM": 4.5,  "widthM": 1.9,  "heightM": 1.3,  "massKg": 1450,  "topSpeedMps": 64, "accelMps2": 7.0, "brakeMps2": 11.0, "gripG": 1.12, "steerMaxDegLow": 29, "rankedAllowed": true,  "sliceCar": false },
+    { "id": "nightjar",  "name": "Nightjar",  "class": "sportsCar",   "tier": 3, "starter": false, "priceCoins": 32000, "unlockLevel": 15, "lengthM": 4.4,  "widthM": 1.95, "heightM": 1.22, "massKg": 1400,  "topSpeedMps": 70, "accelMps2": 7.8, "brakeMps2": 11.5, "gripG": 1.18, "steerMaxDegLow": 29, "rankedAllowed": true,  "sliceCar": false }
+  ],
+  "upgrades": {
+    "stats": ["engine", "handling", "brakes", "tyres"],
+    "maxLevel": 5,
+    "perLevelEffect": {
+      "engine":   { "topSpeedPercent": 3, "accelPercent": 5 },
+      "handling": { "gripPercent": 3, "steerRatePercent": 4 },
+      "brakes":   { "brakePercent": 5 },
+      "tyres":    { "gripPercent": 2, "crashSpeedRetainedPercent": 5 }
+    },
+    "baseCostByLevel": [150, 250, 400, 600, 900],
+    "tierCostMultiplier": { "0": 0.5, "1": 0.8, "2": 1.0, "3": 1.3, "9": 1.0 },
+    "_note": "Cost of level n of one stat = round(baseCostByLevel[n-1] * tierCostMultiplier[tier]). Total for all 15 cars is about 122,000 Coins (MONETIZATION budget 120,000)."
+  },
+  "rankedTuning": {
+    "_note": "Equal tuning for every Game Center leaderboard run (BRIEF 10, MONETIZATION fairness rule). Car size and looks stay the car's own; these stats replace its stats and upgrades. Cars with rankedAllowed=false cannot enter ranked runs.",
+    "topSpeedMps": 52,
+    "accelMps2": 5.0,
+    "brakeMps2": 9.8,
+    "gripG": 1.0,
+    "steerMaxDegLow": 30
+  },
+  "contact": {
+    "scrapeMaxRelativeSpeedMps": 8.0,
+    "wreckMinRelativeSpeedMps": 20.0,
+    "crashSpeedRetainedFraction": 0.6,
+    "crashSpinSeconds": 1.2,
+    "wreckRespawnDelaySeconds": 2.0,
+    "wreckRespawnSpeedFraction": 0.5,
+    "carsAlwaysUpright": true
+  }
+}

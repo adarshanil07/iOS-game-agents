@@ -1,0 +1,49 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#3-controls-camera-and-scale",
+  "orientation": "landscape",
+  "defaultScheme": "dragSteer",
+  "schemes": ["dragSteer", "buttonSteer", "tilt"],
+  "dragSteer": {
+    "zone": "leftHalfOfScreen",
+    "fullLockDragPoints": 64,
+    "deadZonePoints": 4,
+    "recentreOnRelease": true,
+    "returnToCentreSeconds": 0.12
+  },
+  "buttonSteer": {
+    "rampToFullLockSeconds": 0.25,
+    "releaseToCentreSeconds": 0.12
+  },
+  "tilt": {
+    "fullLockRollDegrees": 25,
+    "deadZoneDegrees": 3,
+    "smoothingSeconds": 0.08,
+    "calibrateOnRunStart": true
+  },
+  "pedals": {
+    "gasDiameterPoints": 96,
+    "brakeDiameterPoints": 80,
+    "minHitTargetPoints": 44,
+    "sizeScaleOptions": [0.85, 1.0, 1.2, 1.4],
+    "defaultSizeScale": 1.0,
+    "safeAreaInsetPoints": 24
+  },
+  "autoThrottle": {
+    "defaultOn": false,
+    "_note": "Accessibility option: car accelerates by itself, brake pedal still works."
+  },
+  "reverse": {
+    "holdBrakeWhenStoppedSeconds": 0.4,
+    "maxReverseSpeedMps": 6.0
+  },
+  "steering": {
+    "maxSteerDegreesAtStandstill": 30,
+    "maxSteerDegreesAtTopSpeed": 6,
+    "steerRateDegreesPerSecond": 180
+  },
+  "boostButton": {
+    "diameterPoints": 64,
+    "_scope": "v1"
+  }
+}

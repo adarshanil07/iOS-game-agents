@@ -1,0 +1,16 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#4-rules (Boost)",
+  "_scope": "v1",
+  "meterMax": 100,
+  "meterStart": 0,
+  "fillPerNearMiss": 15,
+  "fillPerSecondAboveSpeedBonus": 2,
+  "fillPerEscape": 50,
+  "activationMinMeter": 100,
+  "durationSeconds": 3.0,
+  "topSpeedMultiplier": 1.25,
+  "accelMultiplier": 1.5,
+  "modes": ["timeTrial", "shakeTheTail", "freeRoam"],
+  "_note": "No boost in Clean Licence (it is about driving legally). Ranked runs have boost too, same values for everyone."
+}

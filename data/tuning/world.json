@@ -1,0 +1,39 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#3-controls-camera-and-scale",
+  "_units": "metres, seconds, metres per second unless the key says otherwise",
+  "mapScale": 1.0,
+  "mphToMps": 0.44704,
+  "defaultLaneWidthMetres": 3.65,
+  "defaultSlipLaneWidthMetres": 3.5,
+  "sideRoads": {
+    "drivableLengthMetres": 200,
+    "minDrivableLengthMetres": 30,
+    "blockKinds": ["roadworks", "roadClosedBarrier", "bollards"],
+    "sceneryBeyondBlockMetres": 60,
+    "trafficOnSideRoads": false
+  },
+  "kerbs": {
+    "pavementDrivable": false,
+    "kerbBarrierHeightMetres": 0.5
+  },
+  "pedestriansNearRoad": false,
+  "gameClock": {
+    "weekday": "Tuesday",
+    "time": "14:00",
+    "_note": "Fixed daytime, dry weather (producer decision). Used for bus-lane operating hours and signal plans."
+  },
+  "simulation": {
+    "fixedTickHz": 60,
+    "_note": "Proposed fixed simulation tick for determinism, ghosts and later multiplayer. technical-architect confirms in docs/ARCHITECTURE.md."
+  },
+  "wrongWay": {
+    "headingErrorDegrees": 120,
+    "promptAfterSeconds": 3.0,
+    "autoResetAfterSeconds": 6.0
+  },
+  "stuck": {
+    "maxSpeedMps": 1.0,
+    "secondsBeforeResetOffer": 3.0
+  }
+}

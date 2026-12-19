@@ -1,0 +1,54 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/GDD.md#4-rules (Traffic)",
+  "densityVehiclesPerLaneKm": {
+    "motorway": 10,
+    "trunk": 14,
+    "primary": 12,
+    "slip": 4
+  },
+  "maxActiveVehicles": 40,
+  "spawnAheadMinMetres": 250,
+  "spawnAheadMaxMetres": 400,
+  "spawnBehindMetres": 120,
+  "despawnBehindMetres": 150,
+  "spawnOutOfPlayerViewOnly": true,
+  "mix": {
+    "hatchback": 0.30,
+    "saloon": 0.15,
+    "estate": 0.08,
+    "suv": 0.12,
+    "smallVan": 0.12,
+    "deliveryVan": 0.08,
+    "blackCab": 0.07,
+    "bus": 0.04,
+    "lorry": 0.04
+  },
+  "busOnlyOnBusRoutes": true,
+  "laneSpeedFactorOfLimit": [0.85, 0.95, 1.0, 1.02],
+  "perVehicleSpeedJitterFraction": 0.08,
+  "laneChange": {
+    "chancePer10Seconds": 0.15,
+    "indicatorBeforeSeconds": 1.5,
+    "durationSeconds": 2.0,
+    "minGapAheadMetres": 15,
+    "minGapBehindMetres": 12,
+    "neverIntoPlayerWithinMetres": 10
+  },
+  "following": {
+    "timeHeadwaySeconds": 1.6,
+    "minGapMetres": 3.0,
+    "comfortableBrakeMps2": 3.0,
+    "maxBrakeMps2": 7.0
+  },
+  "reactions": {
+    "hornWhenCutUpWithinMetres": 6,
+    "pullOverForSirenChance": 0.5,
+    "pullOverForSirenRangeMetres": 80
+  },
+  "afterContact": {
+    "trafficSpinsOnContactAboveMps": 8.0,
+    "trafficRecoverSeconds": 3.0
+  },
+  "parkedCarsOnSideRoads": true
+}

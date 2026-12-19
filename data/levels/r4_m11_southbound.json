@@ -1,0 +1,36 @@
+{
+  "_owner": "game-designer",
+  "_source": "OpenStreetMap contributors, ODbL. Overpass query of motorway and motorway_link ways within 1.2 km of the J5 node, 2026-12-19. Mileages from Wikipedia 'M11 motorway' junction table.",
+  "id": "r4",
+  "name": "M11: Loughton (J5) to J4",
+  "direction": "southbound",
+  "osmRef": "M11",
+  "roadClass": "motorway, 3 lanes per direction (OSM lanes=3 near J5)",
+  "junctionFinding": {
+    "summary": "J5 is a restricted junction with south-facing slips only: a northbound exit and a southbound entrance. No northbound entrance and no southbound exit exist. So southbound from J5 is drivable (start on the southbound on-slip from the A1168 Chigwell Lane roundabout); northbound from J5 is not possible as a start.",
+    "evidence": [
+      "node 134116 highway=motorway_junction ref=5 (51.6378348, 0.0799188) is the diverge where northbound way 129127529 splits into the exit link way 4276417 (destination Loughton, A1168) and the main carriageway way 683102260 (destination Cambridge;Stansted).",
+      "links 4276421 / 4276422 -> 23678968 -> 129635683 -> 23678983 carry destination=London, ref M11, and end on the southbound carriageway (way 2968752 runs from 51.6402 to 51.6146, southward): this is the southbound on-slip.",
+      "no motorway_link with destination Cambridge/Stansted leaves the A1168, and none leaves the southbound carriageway towards Loughton.",
+      "Wikipedia M11 junction table: J5 southbound 'No access'; an official plan for north-facing slips at J5 was abandoned in 1998."
+    ],
+    "verified": true
+  },
+  "sections": [
+    {
+      "id": "r4s1", "name": "Loughton to the North Circular", "scope": "v1",
+      "start": { "description": "Southbound on-slip from the A1168 Chigwell Lane roundabout at J5", "osmWays": [4276421, 4276422, 23678968, 129635683, 23678983], "lat": 51.6405, "lon": 0.0844, "verified": true },
+      "finish": { "description": "J4: the southbound diverge for the A406 westbound (towards Charlie Brown's, where route r1 starts) and the continuation to Redbridge", "osm": "node 328430 'Charlie Brown's' is the motorway_junction nearest J4", "lat": 51.5969619, "lon": 0.0438496, "verified": false },
+      "estimatedLengthMetres": 6300,
+      "lengthSource": "Wikipedia mileages J5 11.4 mi, J4 7.5 mi",
+      "speedLimitsMph": { "observed": [70, 50], "note": "70 mph on all ways near J5. Camera node 12985690792 carries maxspeed=50 mph, which suggests a 50 mph stretch towards J4. To verify.", "verified": false },
+      "trafficSeed": 1111001,
+      "cameras": [
+        { "id": "r4s1_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "v1", "osmNode": 12985690792, "lat": 51.612096, "lon": 0.0523106, "limitMph": 50, "facing": "forward (relative to the OSM way it sits on)", "carriageway": "unknown", "verified": false }
+      ],
+      "designCamerasNote": "Motorway: no signals, bus lanes or yellow boxes, so no red-light, bus-lane or box-junction cameras.",
+      "shops": [],
+      "shopsNote": "Motorway section: no shops (user decision 2026-12-19). The J4 end at Charlie Brown's shares r1s1's shop slots."
+    }
+  ]
+}
