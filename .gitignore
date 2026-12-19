@@ -1,4 +1,4 @@
-build/
+/build/
 DerivedData/
 .DS_Store
 *.xcuserstate
@@ -11,3 +11,4 @@ xcuserdata/
 .claude/settings.local.json
 secrets/
 *.local.xcconfig
+.claude/worktrees/

@@ -1,5 +1,5 @@
 # Slip Away (working title): Game Design Document
-owner: game-designer · status: draft v2.1 (T-007, T-011 competitive switch per D-P03, 2026-12-19, applies the user's decisions), waiting for the user's approval
+owner: game-designer · status: draft v2.2 (T-007, T-011 competitive switch per D-P03, T-033 camera van per D-P08, 2026-12-19, applies the user's decisions), waiting for the user's approval
 
 "Slip Away" is a working title only: not public, may change, and needs App Store and trade mark clearance before any public use (BRIEF Producer decisions). The police-escape mode is **Shake the Tail** (mode id `shakeTheTail`).
 
@@ -64,20 +64,20 @@ All HUD inside the safe area (notch and home indicator clear). Layout keys in `h
 
 ## 3b. First 60 seconds (`tutorial.json`)
 
-The first launch skips all menus and drops the player into a Time Trial of section r1s1 (Charlie Brown's to Crooked Billet) in the Nippy, unranked, with traffic at `firstRun.trafficDensityFactor` of normal and no Coin fines for tickets. A 3 s countdown runs over the Charlie Brown's flyovers.
+The first launch skips all menus and drops the player into a Time Trial of section r1s1 (Charlie Brown's Roundabout to Crooked Billet) in the Nippy, unranked, with traffic at `firstRun.trafficDensityFactor` of normal and no Coin fines for tickets. A 3 s countdown runs with the Charlie Brown's Roundabout flyovers ahead. The first run always uses camera-van spot `r1s1_van1` (930 m, `mobileVanRules.firstRunCandidateId`) so step 4 comes early.
 
 | Step | Trigger | Prompt (upper-centre, max `promptMaxWords` words) | Highlight | Done when | Timeout |
 |---|---|---|---|---|---|
 | 1 gas | Countdown ends | "Hold to drive" | GAS pedal pulses | Speed > `steps[gas].doneValue` m/s | none |
 | 2 steer | 2 s after step 1 done | "Drag to steer" | Left-half steer zone | Steer input above 0.5 for 0.5 s total | 15 s |
 | 3 near miss | A traffic car within 60 m ahead | "Pass close for points" | Ring on the nearest traffic car | First near miss | 20 s |
-| 4 camera | First speed camera within 300 m | "Speed camera! Slow down to the limit" | Speed-limit roundel | Car passes the camera | none |
+| 4 camera | First speed camera on the player's carriageway within 300 m (on r1s1: the camera van) | "Speed camera! Slow down to the limit" | Speed-limit roundel | Car passes the camera | none |
 | 4b brake | Step 4 active and still over tolerance at 120 m from the camera | "Tap to brake" | BRAKE pedal | Brake pressed | none |
 
 Rules:
 - Any step whose action the player already did before its prompt completes silently (`anyStepAutoCompletesIfActionDoneBeforePrompt`).
 - A "Skip" button (top-left, beside pause) ends the tutorial at once; the run continues normally. Tutorial completion is saved; it never shows again unless replayed from Settings.
-- After the finish the results screen shows time, points, Coins and the medal, then a single "Next" button to the main menu. Steps 1 to 4 have all happened within roughly the first 35 s at normal driving speed (camera r1s1_cam1 is about 0.9 km from the start).
+- After the finish the results screen shows time, points, Coins and the medal, then a single "Next" button to the main menu. Steps 1 to 4 have all happened within roughly the first 45 s at normal driving speed (the first-run van `r1s1_van1` is 930 m from the start; its warning starts at 630 m, about 30 s in).
 - Later lessons fire once, at first use (`laterTeaching`): Shake the Tail, Clean Licence and the first x2 chain.
 
 ## 4. Rules
@@ -107,6 +107,9 @@ Format: **Given / When / Then.** Keys in brackets.
 - R-TRF-5. Lane changes: chance `laneChange.chancePer10Seconds`, indicator on for `indicatorBeforeSeconds` before moving, needs `minGapAheadMetres`/`minGapBehindMetres`, and never moves into the player when the player is within `neverIntoPlayerWithinMetres` alongside.
 - R-TRF-6. Traffic that is hit above `afterContact.trafficSpinsOnContactAboveMps` spins and recovers in `trafficRecoverSeconds`.
 - R-TRF-7. All traffic randomness comes from the run's seeded generator (section 4.11).
+- R-TRF-8. Each vehicle type's bounding box is `sizesMetres[type]` = [length, width, height] m (every `mix` type has one; e.g. hatchback 4.05 × 1.78 × 1.48, bus 10.9 × 2.55 × 4.4). Near misses, contact and following gaps use this box.
+- R-TRF-9. Traffic speeds up towards its desired speed at most `following.accelMps2` (2.0 m/s², 0 to 50 mph in about 11 s) and slows at most `maxBrakeMps2`. Test: a car at 0 m/s with no leader on a 50 mph lane has speed 10.0 m/s ± (accelMps2 × one tick) after 5.0 s.
+- R-TRF-10. During a lane change, the car's reported lane switches to the target lane when progress reaches `laneChange.laneOwnershipThreshold` (0.5 = halfway through `durationSeconds`).
 
 ### 4.4 Near misses and chains (`scoring.json`)
 - R-NM-1. A **near miss** is counted when the player passes a traffic or police vehicle (their longitudinal overlap ends) with the smallest gap between bounding boxes during the overlap ≤ `nearMiss.maxGapMetres`, no contact with that vehicle during the overlap, and player speed ≥ `nearMiss.minPlayerSpeedMps`. One near miss per vehicle per pass.
@@ -131,7 +134,7 @@ Format: **Given / When / Then.** Keys in brackets.
 - **Red-light, bus-lane and box-junction cameras: `source: design`, `illustrative: true`.** There is no usable official camera-location dataset (docs/SECURITY.md verdict 11). The designer places each one at a **real anchor feature** on the route: a signal stop line, a bus lane or a yellow box. Anchors come from OSM or, optionally, from the TfL open-data layers (TfL Traffic Signals, TfL Bus Lanes, TfL Yellow Box Junctions). A real anchor does not mean a real camera is there. If the map-data task cannot find a camera's anchor in OSM or TfL data, the camera is **dropped**, never moved to an invented spot. Slots per section: `cameras[]` entries with `anchor` in the level files.
 - **TfL layers are optional.** If used: each layer stays in its own file, never merged into OSM features; credits on splash and in About exactly as docs/SECURITY.md rule 5 (`Powered by TfL Open Data` + OS/Geomni + OGL lines); source, layer URL and extract date in `docs/CREDITS.md`; the API key (if any) is never committed and agents never read it. If the TfL layers are not used, anchors come from OSM only.
 - **About screen** always shows `enforcement.json: cameraSources.aboutScreenNote` ("Camera positions are illustrative and may not match real enforcement cameras."). The game never uses device location and never presents itself as a real camera guide.
-- Mobile camera vans: placed from the run seed (Clean Licence only).
+- **Mobile camera vans: `source: design`, `illustrative: true`, level `type: mobileSpeed`.** Placed from the van seed (`mobileVan.vanSeedSource`, 4.11) among design candidate spots (`mobileVanCandidates` in the level section) chosen from road geometry only. Clean Licence on every section; Time Trial only on the sections in `enforcement.json: mobileVan.timeTrialSections` (r1s1, D-P08). Details in 4.6.1.
 
 | Camera type | Placement (data) | Detects | Offence rule (testable) | Scope |
 |---|---|---|---|---|
@@ -140,7 +143,7 @@ Format: **Given / When / Then.** Keys in brackets.
 | **Red light** | `source: design`, illustrative. At a real signal stop line (OSM or TfL Traffic Signals) named in the slot's `anchor` | Signal state when the car's front crosses the stop line | Signal red for more than `redLight.graceAfterRedSeconds` and car speed > `ignoreBelowSpeedMps` → flash + ticket. Amber is never an offence. | v1 |
 | **Bus lane** | `source: design`, illustrative. On a real bus lane (OSM `lanes:bus`/`busway`, or TfL Bus Lanes) named in `anchor`; hours from OSM `bus:lanes:conditional` or the TfL layer, else `busLane.defaultOperatingHours` | Car centre inside an active bus lane within `cameraCoverageMetres` of the camera | In the lane for ≥ `minSecondsInLane` **and** ≥ `minMetresInLane` → ticket. Crossing the lane to turn is legal. The game clock (`world.json: gameClock`) decides if a lane is active. | v1 |
 | **Box junction** | `source: design`, illustrative. On a real yellow box (TfL Yellow Box Junctions or OSM) named in `anchor` | Car centre inside the box while speed < `boxJunction.stoppedSpeedMps` | Stopped inside for ≥ `minStoppedSeconds` → ticket. | v1 |
-| **Mobile camera van** | Clean Licence only: `mobileVan.vansPerSection` vans at seeded positions in laybys, verges or side-road mouths, ≥ `minSpacingMetres` apart, ≥ `minDistanceFromStartMetres` from the start | Player speed while within `detectionRangeMetres` ahead of the van with line of sight | Over tolerance in range → offence. | v1 |
+| **Mobile camera van** | `source: design`, illustrative. Clean Licence: `mobileVan.vansPerSection` vans; Time Trial on `timeTrialSections`: `timeTrialVansPerSection` van. Drawn from the section's `mobileVanCandidates` (laybys, verges, side-road mouths), ≥ `minSpacingMetres` apart, ≥ `minDistanceFromStartMetres` from the start (4.6.1) | Player speed while the player's route distance is within `detectionRangeMetres` before the van, on the van's carriageway, with line of sight | Over tolerance in range → offence (one per pass). | **slice** (r1s1 Time Trial, one van); v1 (Clean Licence) |
 | **Temporary roadworks** | Clean Licence only: chance `roadworks.chancePerSection` per section; zone `zoneLengthMinMetres` to `zoneLengthMaxMetres`, limit reduced by `limitReductionMph` (not below `minimumLimitMph`), signs at `signsBeforeZoneMetres`, average-speed cameras across the zone | As average speed | As average speed, using the temporary limit. | v1 |
 | **Police sighting** | Marked and unmarked police cars in traffic (`police.json: cleanLicence`) | Player speed while within `sightingRangeMetres` of a police car with line of sight | Over tolerance → offence (Clean Licence only). | v1 |
 
@@ -151,7 +154,18 @@ Format: **Given / When / Then.** Keys in brackets.
 - Free Roam: flash only, counted on the pause screen; no fine.
 - No penalty ever removes an owned car or item (BRIEF §5).
 
-Camera direction: each camera enforces only the carriageway it faces. Where OSM has no direction (all r1s1 cameras today), the level file marks `facing: unknown` and the slice assumes it enforces the route direction until the map-data task verifies it.
+Camera direction: each camera enforces only the carriageway it faces. Where OSM has no direction, the level file marks `facing: unknown` and the camera is assumed to enforce the route direction until the map-data task verifies it. A camera with `enforcesPlayerRoute: false` sits on the opposite carriageway, flashes AI traffic only, never warns, flashes or tickets the player, and is not a tutorial step 4 camera. On r1s1 both real fixed cameras (`r1s1_cam1`, `r1s1_cam2`) are of this kind: T-021 verified they stand on the eastbound carriageway (D-P08).
+
+#### 4.6.1 Mobile camera van (`enforcement.json: mobileVan`, spots in `data/levels` `mobileVanCandidates`)
+- **What it looks like:** a parked, clearly marked mobile speed-camera van: our `deliveryVan` body (`traffic.json: sizesMetres.deliveryVan`), high roof, in the fictional police force's livery (Capital Patrol placeholder, 4.7) or a generic livery with the words "SPEED CHECK" on the sides and rear and our own camera icon (the HUD camera icon, not a road-sign pictogram). Camera housing in the rear window, a small roof mast. No real partnership, council, Met or TfL name, logo or mark, and no copy of a real enforcement van's layout (SECURITY rules 7, 15). Art: art-audio; security-compliance checks the livery.
+- **Where:** parked on the left verge (van centre `verge.lateralOffsetOutsideEdgeLineMetres` outside the left edge line), facing the direction of travel, rear camera looking back at approaching traffic; or in a side-road mouth. Never on a pole, gantry or fixed-camera housing, never in a lane. It is solid: hitting it is normal contact (4.1).
+- **Which spot:** the section's `mobileVanCandidates` are fixed design spots chosen from road geometry only (method recorded in the level file `mobileVanRules.method`; never from police, TfL, council or safety-camera-partnership lists, FOI files or commercial camera databases). At run start a separate generator seeded with the van seed XOR `placementSeedSalt` picks the spot(s) (`mobileVanRules.pickRule`). In Time Trial the van has its own per-run seed (`vanSeedSource`), so the spot changes each run while traffic, seeded by `trafficSeed`, stays the same; in Clean Licence it comes from the run seed. The seed is saved with the run result and ghost. The first-launch tutorial run always uses `firstRunCandidateId` (`r1s1_van1`).
+- **r1s1 candidates:** `r1s1_van1` 930 m (verge), `r1s1_van2` 2250 m (verge), `r1s1_van3` 3450 m (verge), `r1s1_van4` 4962 m (service-road mouth); all westbound, left side, 50 mph.
+- **How it warns:** exactly like a fixed camera (`warnsLikeFixedCamera`): HUD camera icon with distance from `warning.hudWarningDistanceMetres` (300 m) and beeps at `beepAtDistancesMetres` (300 m, 150 m). Tutorial step 4 fires on it.
+- **Limit and tolerance:** the van's `limitMph` is the posted OSM limit at its spot (50 mph for every r1s1 candidate). Offence when speed > limit × 1.10 + 2 mph (`speedTolerance`): above 57 mph at 50; 56.9 mph is legal.
+- **Detection (testable):** each tick, if the player's route distance d satisfies `atM − detectionRangeMetres ≤ d ≤ atM` (zone `detectionZoneFromM`..`detectionZoneToM` in the data), the player is on the van's carriageway, and a ray from `lineOfSightFromHeightMetres` above the van's rear to `lineOfSightToHeightMetres` above the player's car centre hits no building, terrain, deck or vehicle taller than `lineOfSightBlockedByVehiclesTallerThanMetres` (2.0 m: buses, lorries, delivery vans block it), then speed over tolerance → offence. At most `maxTicketsPerPass` (1) per van per pass. Tests: 58 mph at d = atM − 100 with clear sight → 1 ticket; 56 mph through the whole zone → 0; 58 mph at d = atM − 151 only → 0; a bus between van and player for the whole zone → 0.
+- **What the offence does:** `ticketEffectByMode` like any camera (Time Trial: +5 s, 100 Coin fine except on the first run; Clean Licence: run ends). Feel: the "Camera flash (ticket)" row in section 8, with the flash bloom at the van's rear window.
+- **Copy:** no text says or suggests a real camera or a real enforcement site is at that place; the About note (`aboutScreenNote`) covers vans; no store or marketing claim about A406 camera positions.
 
 ### 4.7 Police (`police.json`)
 Tone: chase, box in, roadblocks. No weapons, spikes, ramming, arrests or officers on foot. "Caught" is a cheerful end screen ("Pulled over! Good chase."). The force is fictional, inspired by London police (blue and yellow chequered look, light bars, sirens) with its own name, crest and livery; never the Metropolitan Police's name, crest, logo or exact livery. Working placeholder name: **Capital Patrol** (art-audio and security-compliance own the final name and design; the user approves it).
@@ -214,7 +228,7 @@ Tone: chase, box in, roadblocks. No weapons, spikes, ramming, arrests or officer
 - Modes unlock at XP levels (`modeUnlocks`). Sections unlock at a level and, where listed, after finishing the previous section in any mode (`sectionUnlocks`). A full-route run unlocks after every section of that route has been finished once (`fullRouteRun`).
 
 ### 4.11 Randomness and seeds (`modes.json: seeds`)
-Every random draw in a run (traffic spawns and types, lane changes, signal offsets, police spawn choices, van and roadworks placement) comes from one seeded generator created at run start from:
+Every random draw in a run (traffic spawns and types, lane changes, signal offsets, police spawn choices, roadworks placement) comes from one seeded generator created at run start from the source below. Van placement uses its own generator seeded with the van seed (`enforcement.json: mobileVan.vanSeedSource`; in Time Trial a per-run seed, never `trafficSeed`) XOR `enforcement.json: mobileVan.placementSeedSalt` (4.6.1), so adding or removing vans never changes traffic. Run seed source:
 | What | Seed source |
 |---|---|
 | Time Trial | `trafficSeed` of the section in `data/levels` (fixed, same for everyone) |
@@ -272,7 +286,7 @@ All routes are 1:1 and split into **sections** of roughly 2 to 4 km that take ab
 
 | Route | Direction | Sections (id: name, est. length) | Unlock | Scope |
 |---|---|---|---|---|
-| r1 A406 North Circular | Westbound | r1s1: Charlie Brown's to Crooked Billet (≈4.4 km) · r1s2: Crooked Billet to Great Cambridge Road (A10) (≈4.0 km) | Start; r1s2 after finishing r1s1 | r1s1 **slice**, r1s2 v1 |
+| r1 A406 North Circular | Westbound | r1s1: Charlie Brown's Roundabout to Crooked Billet (≈5.3 km; 5273 m verified in T-021) · r1s2: Crooked Billet to Great Cambridge Road (A10) (≈4.0 km) | Start; r1s2 after finishing r1s1 | r1s1 **slice**, r1s2 v1 |
 | r4 M11 Loughton | Southbound | r4s1: J5 on-slip to J4 (≈6.3 km, 70 mph) | Level 4 | v1 |
 | r2 A12 | Westbound then southbound | r2s1: Redbridge to Green Man (≈2.3 km) · r2s2: Green Man to Hackney Wick, M11 Link Road (≈3.6 km) · r2s3: Hackney Wick to the Mile End exit at Bow (≈3.3 km) | Level 6, then in order | v1 |
 | r3 A13 | Eastbound | r3s1: Canning Town to the A406 at Beckton (≈5.3 km) | Level 9 | v1 |
@@ -397,11 +411,11 @@ Reduce Motion (`feel.json: reduceMotion`): on when iOS Reduce Motion is on or th
 
 ### 9.1 Vertical slice (exact)
 The slice is done when all of these work, and nothing else is required:
-1. **Map:** section r1s1 only: A406 westbound from Charlie Brown's Roundabout to the finish line past the second fixed camera west of Crooked Billet, at 1:1 from OSM, with correct lane count, junction shapes, markings, signs and limits; the eastbound carriageway present as scenery with traffic. Charlie Brown's Roundabout and the M11 link flyovers modelled for the approval screenshot (BRIEF §12). Every side road and slip in r1s1 follows the 200 m rule.
+1. **Map:** section r1s1 only: A406 westbound from Charlie Brown's Roundabout to the finish line 200 m past the point abeam the second fixed camera (on the eastbound carriageway) west of Crooked Billet, 5273 m, at 1:1 from OSM, with correct lane count, junction shapes, markings, signs and limits; the eastbound carriageway present as scenery with traffic. Charlie Brown's Roundabout and the M11 link flyovers modelled for the approval screenshot (BRIEF §12). Every side road and slip in r1s1 follows the 200 m rule.
 2. **Car:** Nippy only, default paint; no garage.
 3. **Mode:** Time Trial: countdown, timer, finish line, time cap ("Out of time"), pause (resume, restart, quit), results screen (time, penalties, points, Coins earned, medal). Unranked only (no Game Center).
 4. **Traffic:** full traffic rules 4.3 on both carriageways, seeded by r1s1 `trafficSeed`.
-5. **Cameras:** the fixed speed cameras in r1s1 (`r1s1_cam1`, `r1s1_cam2`) with warning, flash, ticket (time penalty and Coin fine). No other camera types.
+5. **Cameras (D-P08):** one mobile camera van on the r1s1 westbound carriageway, its spot drawn from a fresh per-run van seed (never `trafficSeed`) out of `r1s1_van1`..`r1s1_van4` (first run: `r1s1_van1`), with warning, detection, ticket (time penalty and Coin fine) as in 4.6.1. The two real fixed cameras (`r1s1_cam1`, `r1s1_cam2`) stand on the eastbound carriageway, flash eastbound AI traffic only and never warn, flash or ticket the player. No other camera types.
 6. **Scoring:** distance, near misses and chains, speed bonus, clean stretches, finish points; crashes, wrecks and penalties.
 7. **Controls:** drag steer + pedals only. Chase camera only.
 8. **First 60 seconds:** tutorial steps 1 to 4b.
@@ -413,7 +427,7 @@ The slice is done when all of these work, and nothing else is required:
 ### 9.2 Feature scope
 | Feature | slice | v1 | later |
 |---|---|---|---|
-| r1s1 A406 Charlie Brown's to Crooked Billet | ✓ | ✓ | |
+| r1s1 A406 Charlie Brown's Roundabout to Crooked Billet | ✓ | ✓ | |
 | r1s2, r2 (3 sections), r3, r4; full-route runs | | ✓ | |
 | More routes (data only) | | | ✓ |
 | Time Trial (unranked) | ✓ | ✓ | |
@@ -424,7 +438,8 @@ The slice is done when all of these work, and nothing else is required:
 | Clean Licence incl. vans, unmarked cars, roadworks | | ✓ | |
 | Free Roam | | ✓ | |
 | Drive Together (Game Center races and cruise) | | | ✓ (designed here) |
-| Fixed speed cameras | ✓ | ✓ | |
+| Fixed speed cameras | ✓ (r1s1: AI-only, eastbound) | ✓ | |
+| Mobile camera van | ✓ (r1s1 Time Trial, one seeded van) | ✓ (Clean Licence, all sections) | |
 | Average-speed, red-light, bus-lane, box-junction cameras | | ✓ | |
 | Traffic AI | ✓ | ✓ | |
 | Near miss, chain, speed bonus, clean stretch | ✓ | ✓ | |
@@ -463,10 +478,10 @@ The slice is done when all of these work, and nothing else is required:
 | 2026-12-19 | D-11 Time Trial ends at a time cap (bronze × 1.4) | Gives Time Trial a clear "game over" state as the slice requires, without damage or lives |
 | 2026-12-19 | D-12 (confirmed) Fixed 7-day calendar; no reward wheel or random reward of any kind | User decision; Children's Code and docs/SECURITY.md rule 18 |
 | 2026-12-19 | D-13 Boost in v1, not slice | Slice proves driving, traffic and cameras; boost is polish on top |
-| 2026-12-19 | D-14 Mobile vans, roadworks and unmarked-car offences only in Clean Licence | The brief lists them as Clean Licence surprises; other modes stay readable |
+| 2026-12-19 | D-14 Mobile vans, roadworks and unmarked-car offences only in Clean Licence (amended by D-33: one van in r1s1 Time Trial) | The brief lists them as Clean Licence surprises; other modes stay readable |
 | 2026-12-19 | D-15 Cosmetics are bought once and used on any car | Simpler to understand for young players; fewer sinks that feel like nudges |
 | 2026-12-19 | D-16 Fixed game clock Tuesday 14:00 | Daytime only (Producer); decides bus-lane hours deterministically |
-| 2026-12-19 | D-17 Cameras with unknown direction enforce the route direction in the slice | OSM lacks direction tags on r1s1 cameras; verify before v1 |
+| 2026-12-19 | D-17 Cameras with unknown direction enforce the route direction (superseded for r1s1 by D-33: T-021 proved both r1s1 cameras are eastbound) | OSM lacks direction tags on r1s1 cameras; verify before v1 |
 | 2026-12-19 | D-18 Working title **Slip Away** (user decision); not public, may change | Needs App Store and UK IPO / EUIPO / USPTO checks as an app name before any public use |
 | 2026-12-19 | D-19 Age rating target **13+** with one build-time competitive switch (5.1) | User decision: leaderboards and challenges are frequent contests (SECURITY R-02). The switch keeps a 9+ build possible; Children's Code rules stay for everyone |
 | 2026-12-19 | D-20 No tracking, no IDFA, no age gate, no ATT prompt | User decision; replaces the brief's "include ATT". Every player gets child ad treatment |
@@ -482,6 +497,10 @@ The slice is done when all of these work, and nothing else is required:
 | 2026-12-19 | D-30 Final competitive switch (5.1) applies producer decision D-P03 and SECURITY §4a | 9+ answers "Contests: None" only with no rank, share, friend ghost or competition copy |
 | 2026-12-19 | D-31 In-game daily/weekly items are called **Goals in both builds**, on by default | Avoids confusion with Game Center challenges in 13+; one UI string set; meets the 9+ wording rule |
 | 2026-12-19 | D-32 In 9+ the whole Drive Together mode (Race and Cruise) is off, and compete events are hidden rather than shown without their compete entry | Cruise is also a significant change (strangers/real-time); a compete event minus its board leaves an empty card with contest copy |
+| 2026-12-19 | D-33 (applies D-P08) r1s1 stays westbound; its player-facing enforcement is one mobile camera van (4.6.1) drawn from the van seed (per run) among 4 geometry-only design spots; the two real OSM cameras stay eastbound and flash AI only. The van warns like a fixed camera and enforces the posted limit | User chose option A in D-P08; security option 1 (seeded among ≥ 3 spots, no rule change). the spot changes each run; traffic stays identical because vans use their own generator (D-34); the first run uses the 930 m spot so tutorial step 4 still comes in the first minute |
+| 2026-12-19 | D-34 Van placement uses its own generator (van seed XOR `placementSeedSalt`; van seed per `mobileVan.vanSeedSource`: fresh per run in Time Trial, run seed in Clean Licence) | Placing or removing vans must never shift traffic draws, so ghosts and ranked traffic stay identical |
+| 2026-12-19 | D-35 Traffic sizes, acceleration (2.0 m/s²) and lane-ownership threshold (0.5) move into `traffic.json` | No magic numbers in TrafficAI (T-024 used placeholders and the braking value as acceleration) |
+| 2026-12-19 | D-36 "Charlie Brown's Roundabout" is never shortened in any name or GDD text; r1s1 is "Charlie Brown's Roundabout to Crooked Billet" | docs/SECURITY.md rule 23 |
 
 ## 11. Open questions and cross-document differences
 

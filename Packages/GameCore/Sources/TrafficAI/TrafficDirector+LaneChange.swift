@@ -1,0 +1,73 @@
+// Owner: gameplay-engineer. Lane changes (R-TRF-5) and publishing poses.
+import CoreContracts
+
+extension TrafficDirector {
+    /// Gap rules for moving `car` into `lane`: room ahead and behind, and never alongside the player.
+    func laneIsClear(for car: TrafficCar, lane: Int, config: Config) -> Bool {
+        let lc = config.tuning.laneChange
+        func clear(distance: Double, length: Double) -> Bool {
+            if distance >= car.distance {
+                return (distance - length / 2) - (car.distance + car.length / 2) >= lc.minGapAheadMetres
+            }
+            return (car.distance - car.length / 2) - (distance + length / 2) >= lc.minGapBehindMetres
+        }
+        for other in cars where other.road == car.road && other.state.id != car.state.id && other.occupies(lane) {
+            if !clear(distance: other.distance, length: other.length) { return false }
+        }
+        for o in obstacles where o.road == car.road && o.occupies(lane) {
+            if !clear(distance: o.distance, length: o.length) { return false }
+            if o.isPlayer, closestApproach(of: o, to: car, within: lc.durationSeconds) < lc.neverIntoPlayerWithinMetres { return false }
+        }
+        return true
+    }
+
+    /// Smallest centre-to-centre distance along the road between `car` and `o` during the next `seconds`, if both keep
+    /// their speed. The player must never be alongside while the car is crossing into the player's lane.
+    private func closestApproach(of o: TrafficObstacle, to car: TrafficCar, within seconds: Double) -> Double {
+        let start = o.distance - car.distance
+        let end = start + (o.speed - car.state.speedMps) * seconds
+        return start * end <= 0 ? 0 : min(abs(start), abs(end))
+    }
+
+    /// Each idle car draws one chance per tick; a hit draws a direction and starts indicating if the gap is clear.
+    mutating func decideLaneChanges(_ world: WorldTick, config: Config, dt: Double, rng: inout SeededGenerator) {
+        let lc = config.tuning.laneChange
+        let chance = min(1, max(0, lc.chancePer10Seconds * dt / 10))
+        for i in cars.indices {
+            guard case .idle = cars[i].phase, !cars[i].isSpinning else { continue }
+            guard rng.nextUnitDouble() < chance else { continue }
+            let leftFirst = rng.next() & 1 == 0
+            let lane = cars[i].lane
+            let lanes = world.road.lanes(of: cars[i].road)
+            for target in leftFirst ? [lane - 1, lane + 1] : [lane + 1, lane - 1] {
+                guard lanes.indices.contains(target), lanes[target].kind == .general,
+                      laneIsClear(for: cars[i], lane: target, config: config) else { continue }
+                cars[i].phase = .indicating(target: target, secondsLeft: lc.indicatorBeforeSeconds)
+                cars[i].state.indicator = target < lane ? .left : .right
+                break
+            }
+        }
+    }
+
+    /// Writes poses and the public `vehicles` list (sorted by id: spawn order never reorders).
+    mutating func publish(_ world: WorldTick, config: Config) {
+        vehicles.removeAll(keepingCapacity: true)
+        for i in cars.indices {
+            let car = cars[i]
+            let here = LaneRef(road: car.road, lane: car.lane)
+            var pose = world.road.pose(on: here, atDistance: car.distance) ?? car.state.pose
+            var laneRef = here
+            if case .changing(let target, let progress) = car.phase {
+                let there = LaneRef(road: car.road, lane: target)
+                if let b = world.road.pose(on: there, atDistance: car.distance) {
+                    let s = progress * progress * (3 - 2 * progress)
+                    pose.position += (b.position - pose.position) * s
+                }
+                if progress >= 0.5 { laneRef = there }
+            }
+            cars[i].state.pose = pose
+            cars[i].state.lane = laneRef
+            vehicles.append(cars[i].state)
+        }
+    }
+}

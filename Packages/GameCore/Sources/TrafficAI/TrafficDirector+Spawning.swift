@@ -1,0 +1,132 @@
+// Owner: gameplay-engineer. Spawn and despawn rules (R-TRF-1...3).
+import Foundation
+import CoreContracts
+
+extension TrafficDirector {
+    /// True if any of the vehicle's centre, nose or tail lies inside the player's view cone (R-TRF-2).
+    func isVisible(position: Vec3, yaw: Double, length: Double, in cone: ViewCone) -> Bool {
+        let forward = Vec2(-sin(yaw), -cos(yaw))
+        let half = length / 2
+        for offset in [-half, 0, half] {
+            let p = Vec2(position.x + forward.x * offset, position.z + forward.y * offset)
+            let d = p - Plan.xz(cone.apex)
+            let dist = (d.x * d.x + d.y * d.y).squareRoot()
+            if dist > cone.rangeMetres { continue }
+            if dist == 0 { return true }
+            let axis = Vec2(-sin(cone.yaw), -cos(cone.yaw))
+            if (d.x * axis.x + d.y * axis.y) >= cos(cone.halfAngleRadians) * dist { return true }
+        }
+        return false
+    }
+
+    /// Removes cars that left the road, fell too far behind, or ran ahead out of sight; hops to a successor road.
+    mutating func despawn(_ world: WorldTick, config: Config, player: TrafficObstacle?, events: inout [GameEvent]) {
+        let t = config.tuning
+        var keep = 0
+        for i in cars.indices {
+            var car = cars[i]
+            var remove = false
+            let roadLength = world.road.length(of: car.road)
+            if car.distance > roadLength {
+                if let next = world.road.successors(of: LaneRef(road: car.road, lane: car.lane)).first {
+                    car.distance -= roadLength
+                    car.road = next.road
+                    car.roadSlot = slotOf(next.road)
+                    car.lane = next.lane
+                    car.phase = .idle
+                } else {
+                    remove = true
+                }
+            }
+            if !remove, let player, player.road == car.road {
+                let relative = car.distance - player.distance
+                if relative < -t.despawnBehindMetres {
+                    remove = true
+                } else if relative > t.spawnAheadMaxMetres {
+                    remove = !isVisible(position: car.state.pose.position, yaw: car.state.pose.yaw,
+                                        length: car.length, in: world.view)
+                }
+            }
+            if remove {
+                events.append(.vehicleDespawned(car.state.id))
+            } else {
+                cars[keep] = car
+                keep += 1
+            }
+        }
+        cars.removeLast(cars.count - keep)
+    }
+
+    /// One spawn attempt per tick while below the density target and `maxActiveVehicles`.
+    mutating func spawn(_ world: WorldTick, config: Config, player: TrafficObstacle, ids: inout VehicleIDAllocator,
+                        rng: inout SeededGenerator, events: inout [GameEvent]) {
+        let t = config.tuning
+        guard cars.count < t.maxActiveVehicles else { return }
+        if world.road.routePosition(of: world.player.pose.position)?.onSideRoad == true { return }
+        let road = player.road
+        let general = world.road.lanes(of: road).indices.filter { world.road.lanes(of: road)[$0].kind == .general }
+        let roadLength = world.road.length(of: road)
+        guard !general.isEmpty, roadLength > 0 else { return }
+
+        // Density target for the stretch around the player (R-TRF-1).
+        let lo = max(0, player.distance - t.spawnBehindMetres)
+        let hi = min(roadLength, player.distance + t.spawnAheadMaxMetres)
+        let density = t.densityVehiclesPerLaneKm[config.tags.roadClass(road).rawValue] ?? 0
+        let target = Int(density * Double(general.count) * max(0, hi - lo) / 1000)
+        let present = cars.reduce(0) { $0 + ($1.road == road && $1.distance >= lo && $1.distance <= hi ? 1 : 0) }
+        guard present < target else { return }
+
+        // All draws up front in a fixed order, so a rejected attempt costs the same as an accepted one.
+        let uSide = rng.nextUnitDouble(), uPos = rng.nextUnitDouble(), uLane = rng.next()
+        let uType = rng.nextUnitDouble(), uJitter = rng.nextUnitDouble()
+
+        let aheadSpan = t.spawnAheadMaxMetres - t.spawnAheadMinMetres
+        let total = aheadSpan + t.spawnBehindMetres
+        guard total > 0 else { return }
+        let distance = uSide * total < aheadSpan
+            ? player.distance + t.spawnAheadMinMetres + uPos * aheadSpan
+            : player.distance - t.spawnBehindMetres
+        guard distance >= 0, distance <= roadLength else { return }
+        let lane = general[Int(uLane % UInt64(general.count))]
+
+        let isBusRoute = config.tags.busRoutes.contains(road)
+        let allowed = config.mix.filter { !($0.type == "bus" && t.busOnlyOnBusRoutes && !isBusRoute) }
+        let weightSum = allowed.reduce(0) { $0 + $1.weight }
+        guard weightSum > 0 else { return }
+        var pick = uType * weightSum
+        var type = allowed[allowed.count - 1].type
+        for entry in allowed {
+            if pick < entry.weight { type = entry.type; break }
+            pick -= entry.weight
+        }
+        guard let size = config.sizes[type],
+              let pose = world.road.pose(on: LaneRef(road: road, lane: lane), atDistance: distance) else { return }
+        if t.spawnOutOfPlayerViewOnly,
+           isVisible(position: pose.position, yaw: pose.yaw, length: size.x, in: world.view) { return }
+
+        var car = TrafficCar(
+            state: VehicleState(id: .player, kind: .traffic(type: type), pose: pose, speedMps: 0, steerAngle: 0,
+                                lane: LaneRef(road: road, lane: lane), indicator: .none, lights: [], spinning: false, size: size),
+            road: road, roadSlot: slotOf(road), lane: lane, distance: distance, jitter: (uJitter * 2 - 1) * t.perVehicleSpeedJitterFraction)
+        let speed = desiredSpeed(of: car, world, config: config)
+        guard hasRoom(at: car, speed: speed, config: config) else { return }
+        car.state.speedMps = speed
+        car.state.id = ids.allocate()
+        cars.append(car)
+        events.append(.vehicleSpawned(car.state.id))
+    }
+
+    /// Time-headway room around a new car, so it never appears inside or right behind another vehicle.
+    private func hasRoom(at car: TrafficCar, speed: Double, config: Config) -> Bool {
+        let f = config.tuning.following
+        for other in cars where other.road == car.road && other.occupies(car.lane) {
+            let gap = abs(other.distance - car.distance) - (other.length + car.length) / 2
+            if gap < f.minGapMetres + f.timeHeadwaySeconds * max(speed, other.state.speedMps) { return false }
+        }
+        for o in obstacles where o.road == car.road && o.occupies(car.lane) {
+            let gap = abs(o.distance - car.distance) - (o.length + car.length) / 2
+            if gap < f.minGapMetres + f.timeHeadwaySeconds * max(speed, o.speed) { return false }
+        }
+        return true
+    }
+}
