@@ -147,11 +147,18 @@ public struct CoreTuning: Sendable {
     public var enforcement: EnforcementTuning
     public var tutorial: TutorialTuning
     public var view: ViewTuning
+    /// T-026: full scoring, medal and payout rules (same files as `scoring` and `modes`, more keys).
+    public var scoringRules: ScoringRules
+    public var modeRules: ModeRules
+    public var economy: EconomyTuning
+    public var progression: ProgressionTuning
 
     public init(world: WorldTuning, modes: ModesTuning, cars: CarsTuning, controls: ControlsTuning, scoring: ScoringTuning,
-                traffic: TrafficTuning, enforcement: EnforcementTuning, tutorial: TutorialTuning, view: ViewTuning) {
+                traffic: TrafficTuning, enforcement: EnforcementTuning, tutorial: TutorialTuning, view: ViewTuning,
+                scoringRules: ScoringRules, modeRules: ModeRules, economy: EconomyTuning, progression: ProgressionTuning) {
         self.world = world; self.modes = modes; self.cars = cars; self.controls = controls; self.scoring = scoring
         self.traffic = traffic; self.enforcement = enforcement; self.tutorial = tutorial; self.view = view
+        self.scoringRules = scoringRules; self.modeRules = modeRules; self.economy = economy; self.progression = progression
     }
 
     public static func load(_ loader: TuningLoader) throws -> CoreTuning {
@@ -159,7 +166,9 @@ public struct CoreTuning: Sendable {
                    cars: try loader.load(CarsTuning.self), controls: try loader.load(ControlsTuning.self),
                    scoring: try loader.load(ScoringTuning.self), traffic: try loader.load(TrafficTuning.self),
                    enforcement: try loader.load(EnforcementTuning.self), tutorial: try loader.load(TutorialTuning.self),
-                   view: try loader.load(ViewTuning.self))
+                   view: try loader.load(ViewTuning.self),
+                   scoringRules: try loader.load(ScoringRules.self), modeRules: try loader.load(ModeRules.self),
+                   economy: try loader.load(EconomyTuning.self), progression: try loader.load(ProgressionTuning.self))
     }
 
     public var tickRate: TickRate { TickRate(hz: world.simulation.fixedTickHz) }

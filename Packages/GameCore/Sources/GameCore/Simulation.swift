@@ -27,6 +27,11 @@ public struct Simulation: GameSimulation {
     var policeRNG: SeededGenerator
     var enforcementRNG: SeededGenerator
     var stats = RunStats()
+    var scorer = ScoreKeeper()
+    /// Time Trial gold, silver, bronze and cap summed over the run's sections; nil if a section has no entry.
+    let medalThresholds: ModeRules.TimeTrialMedals?
+    /// Unrounded time to drive the section at exactly each posted limit (Clean Licence medals); nil if unknown.
+    let limitTimeSeconds: Double?
 
     /// Throws `DataError.invalid` if `setup.car` is not in `cars.json`, the countdown is negative or not finite,
     /// or the tuning or route data cannot support traffic and cameras.
@@ -44,6 +49,10 @@ public struct Simulation: GameSimulation {
         trafficRNG = .stream(.traffic, seed: setup.seed)
         policeRNG = .stream(.police, seed: setup.seed)
         enforcementRNG = .stream(.enforcement, seed: setup.seed)
+        medalThresholds = Self.timeTrialThresholds(for: setup.sections, rules: tuning.modeRules)
+        limitTimeSeconds = (road as? RoadGraph).flatMap {
+            RouteLimitTime.seconds(roads: $0.sections.flatMap(\.roads), mphToMps: tuning.world.mphToMps)
+        }
         let car = try tuning.cars.car(setup.car)
         driver = PlayerDriver(car: car, setup: setup, tuning: tuning)
 
@@ -69,6 +78,8 @@ public struct Simulation: GameSimulation {
                                  onSideRoad: false, wrongWay: false, nextCamera: nil),
             score: .zero, penalties: [], signals: [], pursuit: nil, prompts: .none)
         state.route = routeProgress(player: player, position: road.routePosition(of: player.pose.position), nextCamera: nil)
+        scorer.rebase(to: state.route.distanceAlongMetres)
+        scorer.furthestMetres = state.route.distanceAlongMetres
         if countdownTicks == 0 { state.phase = .running }
     }
 
@@ -93,7 +104,9 @@ public struct Simulation: GameSimulation {
             }
         case .running:
             state.drivenSeconds = Double(state.tick - countdownTicks) * dt
-            events += stepRunning(input: input)
+            let tickEvents = stepRunning(input: input)
+            events += tickEvents
+            events += stepScoring(events: tickEvents)
         case .ended:
             break
         }
@@ -103,7 +116,7 @@ public struct Simulation: GameSimulation {
     public mutating func quit() -> [GameEvent] {
         guard case .ended = state.phase else {
             state.phase = .ended(.quit)
-            return [.ended(makeResult(.quit, coins: 0))]
+            return [.ended(makeResult(.quit))]
         }
         return []
     }
