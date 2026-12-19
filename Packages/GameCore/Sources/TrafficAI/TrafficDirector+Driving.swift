@@ -56,6 +56,31 @@ extension TrafficDirector {
         return limit * factor * (1 + car.jitter)
     }
 
+    /// Looks up the signal at the end of the car's lane (cached on the car; the lane's signal never changes).
+    func refreshStop(_ car: inout TrafficCar, _ world: WorldTick) {
+        if let stop = world.road.signal(controlling: LaneRef(road: car.road, lane: car.lane)) {
+            car.stopSignal = stop.id; car.stopLineDistance = stop.stopLineDistance
+        } else {
+            car.stopSignal = nil
+        }
+    }
+
+    /// Bumper-to-line gap when the car has to stop for its signal, else nil. Red and red-amber stop; amber stops only
+    /// if the car can do it at the comfortable brake rate; a car that cannot stop even at the hard brake rate goes on.
+    func gapToRedSignal(of car: TrafficCar, _ world: WorldTick, config: Config) -> Double? {
+        guard let id = car.stopSignal else { return nil }
+        let gap = car.stopLineDistance - (car.distance + car.length / 2)
+        guard gap > 0 else { return nil }
+        var aspect = SignalState.Aspect.green
+        for s in world.signals where s.id == id { aspect = s.aspect; break }
+        let v = car.state.speedMps
+        switch aspect {
+        case .green: return nil
+        case .amber: return gap >= v * v / (2 * config.tuning.following.comfortableBrakeMps2) ? gap : nil
+        case .red, .redAmber: return gap >= v * v / (2 * config.tuning.following.maxBrakeMps2) ? gap : nil
+        }
+    }
+
     /// Decides each car's new speed from the tick-start snapshot, then applies all at once.
     mutating func updateSpeeds(_ world: WorldTick, config: Config, dt: Double) {
         let f = config.tuning.following
@@ -72,9 +97,14 @@ extension TrafficDirector {
                     let wanted = f.minGapMetres + car.state.speedMps * f.timeHeadwaySeconds
                     target = min(target, max(0, lead.speed + (lead.gap - wanted) / f.timeHeadwaySeconds))
                 }
+                if let gap = gapToRedSignal(of: car, world, config: config) {
+                    // A stop line is a parked leader: hold `minGap + v * headway` short of it.
+                    let wanted = f.minGapMetres + car.state.speedMps * f.timeHeadwaySeconds
+                    target = min(target, max(0, (gap - wanted) / f.timeHeadwaySeconds))
+                }
             }
             let v = car.state.speedMps
-            let dv = min(max(target - v, -f.maxBrakeMps2 * dt), f.comfortableBrakeMps2 * dt)
+            let dv = min(max(target - v, -f.maxBrakeMps2 * dt), f.accelMps2 * dt)
             newSpeeds.append(max(0, v + dv))
         }
     }
@@ -111,6 +141,7 @@ extension TrafficDirector {
                 let next = progress + dt / lc.durationSeconds
                 if next >= 1 {
                     cars[i].lane = target
+                    refreshStop(&cars[i], world)
                     cars[i].phase = .idle
                     cars[i].state.indicator = .none
                 } else {

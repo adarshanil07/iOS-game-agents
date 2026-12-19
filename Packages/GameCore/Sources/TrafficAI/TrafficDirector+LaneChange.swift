@@ -51,6 +51,7 @@ extension TrafficDirector {
 
     /// Writes poses and the public `vehicles` list (sorted by id: spawn order never reorders).
     mutating func publish(_ world: WorldTick, config: Config) {
+        let lc = config.tuning.laneChange
         vehicles.removeAll(keepingCapacity: true)
         for i in cars.indices {
             let car = cars[i]
@@ -63,7 +64,7 @@ extension TrafficDirector {
                     let s = progress * progress * (3 - 2 * progress)
                     pose.position += (b.position - pose.position) * s
                 }
-                if progress >= 0.5 { laneRef = there }
+                if progress >= lc.laneOwnershipThreshold { laneRef = there }
             }
             cars[i].state.pose = pose
             cars[i].state.lane = laneRef

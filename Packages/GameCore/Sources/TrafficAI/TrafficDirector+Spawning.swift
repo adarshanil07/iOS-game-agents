@@ -20,8 +20,9 @@ extension TrafficDirector {
     }
 
     /// Removes cars that left the road, fell too far behind, or ran ahead out of sight; hops to a successor road.
-    mutating func despawn(_ world: WorldTick, config: Config, player: TrafficObstacle?, events: inout [GameEvent]) {
+    mutating func despawn(_ world: WorldTick, config: Config, events: inout [GameEvent]) {
         let t = config.tuning
+        let playerXZ = world.player.pose.position
         var keep = 0
         for i in cars.indices {
             var car = cars[i]
@@ -34,17 +35,29 @@ extension TrafficDirector {
                     car.roadSlot = slotOf(next.road)
                     car.lane = next.lane
                     car.phase = .idle
+                    refreshStop(&car, world)
                 } else {
                     remove = true
                 }
             }
-            if !remove, let player, player.road == car.road {
-                let relative = car.distance - player.distance
-                if relative < -t.despawnBehindMetres {
-                    remove = true
-                } else if relative > t.spawnAheadMaxMetres {
-                    remove = !isVisible(position: car.state.pose.position, yaw: car.state.pose.yaw,
-                                        length: car.length, in: world.view)
+            if !remove {
+                if let frame = frame(forSlot: car.roadSlot) {
+                    // Positive = ahead of the player, whichever way the road runs.
+                    let relative = frame.direction * (car.distance - frame.anchor)
+                    if relative < -t.despawnBehindMetres {
+                        remove = true
+                    } else if relative > t.spawnAheadMaxMetres {
+                        remove = !isVisible(position: car.state.pose.position, yaw: car.state.pose.yaw,
+                                            length: car.length, in: world.view)
+                    }
+                } else if !frames.isEmpty {
+                    // On a road the player has left behind: go once far away and out of sight.
+                    let dx = car.state.pose.position.x - playerXZ.x, dz = car.state.pose.position.z - playerXZ.z
+                    let far = t.spawnAheadMaxMetres + t.despawnBehindMetres
+                    if dx * dx + dz * dz > far * far {
+                        remove = !isVisible(position: car.state.pose.position, yaw: car.state.pose.yaw,
+                                            length: car.length, in: world.view)
+                    }
                 }
             }
             if remove {
@@ -58,19 +71,21 @@ extension TrafficDirector {
     }
 
     /// One spawn attempt per tick while below the density target and `maxActiveVehicles`.
-    mutating func spawn(_ world: WorldTick, config: Config, player: TrafficObstacle, ids: inout VehicleIDAllocator,
+    mutating func spawn(_ world: WorldTick, config: Config, frame: SpawnFrame, ids: inout VehicleIDAllocator,
                         rng: inout SeededGenerator, events: inout [GameEvent]) {
         let t = config.tuning
         guard cars.count < t.maxActiveVehicles else { return }
         if world.road.routePosition(of: world.player.pose.position)?.onSideRoad == true { return }
-        let road = player.road
+        let road = frame.road
+        let dir = frame.direction
         let general = world.road.lanes(of: road).indices.filter { world.road.lanes(of: road)[$0].kind == .general }
         let roadLength = world.road.length(of: road)
         guard !general.isEmpty, roadLength > 0 else { return }
 
         // Density target for the stretch around the player (R-TRF-1).
-        let lo = max(0, player.distance - t.spawnBehindMetres)
-        let hi = min(roadLength, player.distance + t.spawnAheadMaxMetres)
+        let edgeAhead = frame.anchor + dir * t.spawnAheadMaxMetres, edgeBehind = frame.anchor - dir * t.spawnBehindMetres
+        let lo = max(0, min(edgeAhead, edgeBehind))
+        let hi = min(roadLength, max(edgeAhead, edgeBehind))
         let density = t.densityVehiclesPerLaneKm[config.tags.roadClass(road).rawValue] ?? 0
         let target = Int(density * Double(general.count) * max(0, hi - lo) / 1000)
         let present = cars.reduce(0) { $0 + ($1.road == road && $1.distance >= lo && $1.distance <= hi ? 1 : 0) }
@@ -84,8 +99,8 @@ extension TrafficDirector {
         let total = aheadSpan + t.spawnBehindMetres
         guard total > 0 else { return }
         let distance = uSide * total < aheadSpan
-            ? player.distance + t.spawnAheadMinMetres + uPos * aheadSpan
-            : player.distance - t.spawnBehindMetres
+            ? frame.anchor + dir * (t.spawnAheadMinMetres + uPos * aheadSpan)
+            : frame.anchor - dir * t.spawnBehindMetres
         guard distance >= 0, distance <= roadLength else { return }
         let lane = general[Int(uLane % UInt64(general.count))]
 
@@ -111,6 +126,7 @@ extension TrafficDirector {
         let speed = desiredSpeed(of: car, world, config: config)
         guard hasRoom(at: car, speed: speed, config: config) else { return }
         car.state.speedMps = speed
+        refreshStop(&car, world)
         car.state.id = ids.allocate()
         cars.append(car)
         events.append(.vehicleSpawned(car.state.id))
