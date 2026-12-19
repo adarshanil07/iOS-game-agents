@@ -48,3 +48,23 @@ Change (gameplay-engineer):
 
 ## Risks for the user
 No new legal, privacy or licensing issue: this change adds no assets, SDKs, networking or data collection.
+
+# Round 2 (security-compliance, reviewed at 3e7b7ce)
+
+SECURITY T-026: **approve**. M1 is closed. Reviewed by reading only; I ran no build or tests, so the gate result is the producer's to confirm.
+
+| Reward path | Result | Test (EconomyTests.swift) |
+|---|---|---|
+| `Economy.apply`, one section | Rejected before any change; save returned unchanged (line 51) | `a_finished_run_below_the_physical_minimum_leaves_the_save_unchanged` |
+| `Economy.apply`, several sections | Same guard, summed minimum | `a_two_section_finish_below_the_summed_minimum_leaves_the_save_unchanged` (also proves exactly the minimum still pays) |
+| `makeResult`: medal, Coins, XP | All cleared; it is the only place in the app code that builds a run's result | `a_simulated_finish_below_the_minimum_has_no_medal_coins_or_xp` (would earn gold without the fix) |
+| Short honest `.offence` run | Still paid | `a_short_offence_run_still_gets_its_payout` |
+
+- **Fails closed: pass.** A missing section, an empty section list, a zero or non-finite minimum, a non-finite or zero driven time, and a final time below driven time all fail `passes`, so a claimed finish is rejected. A time-trial section with no minimum now fails the tuning load (S1). All seven shipped sections have one.
+- **Nothing new opened: pass.** The change only removes rewards. Negative penalties are ignored in `makeResult`, so an honest final time is never below driven time. The two edited tests in ScoringPointsTests only give the fake section a minimum; their assertions are unchanged.
+- S1, S3 and S7 are done.
+
+## Still open (not blocking)
+- S2, S4, S5 and S6 stand as written above. S4 belongs in the T-031 acceptance list.
+- **S8** No test covers a rejected `.madeIt` finish. The code handles it in the same condition as `.finished`; add a one-line test when Shake the Tail is built.
+- **S9** A rejected result keeps its `points`, and a short `.caught` or `.outOfTime` Shake the Tail result can still carry a medal that `apply` does not store. Any leaderboard or achievement code must call `RunPlausibility.passes` itself, not trust `medal` or `points`.
