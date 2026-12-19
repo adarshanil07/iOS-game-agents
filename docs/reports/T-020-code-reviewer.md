@@ -22,3 +22,9 @@ Verified OK: own-way camera matching (cam1 op1532189723, cam2 op130751868, both 
 4. [should] HardeningTests ~1870/1873 assert the specific error message; throw on unknown van `side`.
 5. [should] Commands.swift ~179-189: write to temp, audit, then move into place (don't overwrite the committed file before audit).
 Follow-ups: finishSnapMetres reports projection distance; check the ≈16 m level-data inconsistency (way start ≈4750 vs section 4734); van placement field in contract (architect, T-020b).
+
+## Verify fix round 2 (saved by producer) · approve, 0 must, 2 should
+Musts 1-2 and shoulds 3-5 resolved; +16.8 m is level haversine vs WGS84 (+0.31-0.35% east-west), not a pipeline bug.
+1. [should] RoutePlanner.swift:66 costs the last edge at full length; a finish <1/3 into a segment picks the previous edge and the build throws "ends N m short" (loud, not silent). Cost by projected partial length; fixture at ≈1820 m.
+2. [should] RouteBuilder.swift:86 throws for a finish <1 m into the last road; drop that road instead.
+Follow-ups: lateral limit (≈20 m) on finish projection; r1s1 length test headroom (compare to 5273×1.0035); tests for finish on a node / on the first road / start and finish on the same road.

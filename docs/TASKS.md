@@ -312,6 +312,14 @@ depends: T-030
 acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
 
+## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
+owner: gameplay-engineer · status: todo
+paths: tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Tests/MapPipelineCoreTests/**
+depends: T-020
+spec: docs/reports/T-020-code-reviewer.md "Verify fix round 2"
+acceptance:
+- Shoulds 1-2 and the follow-ups fixed, each with a test; r1s1 output unchanged (byte-identical)
+
 ## T-037 r1s1 level metres match the route file (WGS84)
 owner: game-designer · status: todo
 paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, docs/GDD.md, docs/reports/T-037-game-designer.md
