@@ -60,8 +60,11 @@ acceptance:
 
 ## T-020b Bundle route files; ARCHITECTURE "M&S" example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
 owner: technical-architect · status: todo
-paths: LondonDrive.xcodeproj, docs/ARCHITECTURE.md
+paths: LondonDrive.xcodeproj, docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**
 depends: T-020
+acceptance:
+- Route files bundled; HUDSnapshot nearest traffic ahead (m)
+- Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
 
 ## T-022 Road network
 owner: gameplay-engineer · status: todo
