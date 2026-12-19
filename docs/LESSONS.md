@@ -11,3 +11,4 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [all] Checks must fail closed: a missing input file or failed encode is an error, never an empty list or a 0 digest.
 - [all] Every test needs at least one #expect on real behaviour; a test that only runs code proves nothing.
 - [platform-ui-engineer] Gestures need accessibility actions (VoiceOver, Switch Control); HUD must never cover the player car; HUD sizes use @ScaledMetric.
+- [all] Parallel gates on one Mac load the CPU: timing tests and UI smoke tests can fail spuriously. Re-run once before debugging; never loosen a timing bound to pass.
