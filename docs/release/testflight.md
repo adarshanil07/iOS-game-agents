@@ -30,7 +30,7 @@ Secrets stay in the main folder's git-ignored `secrets/` (`asc-api.txt`, `AuthKe
 ```
 First playable slice of Slip Away (working title). Please try:
 - Start a drive from the menu and finish the route.
-- Steer, brake and use the horn. Does it feel easy to control?
+- Steer and brake. Does it feel easy to control?
 - Watch the speed limit and the traffic cameras. Does the warning make sense?
 - Open Settings and Credits.
 Tell us if anything crashes, stutters, is hard to read, or confuses you.
@@ -46,4 +46,4 @@ Tell us if anything crashes, stutters, is hard to read, or confuses you.
 
 ## Known audit note
 
-The name audit on the `.app` hits entries 10 and 11 of the banned list in the main executable and compressed image data (an ordinary-word entry matching a Swift type name, and a two-letter entry matching binary bytes). `scripts/testflight.sh` accepts only those entry numbers in those files; any other hit fails the archive. security-compliance should confirm this, or the app's `Shell` type is renamed.
+The name audit on the `.app` hits entries 10 and 11 of the banned list in the main executable and compressed image data (an ordinary-word entry matching a Swift type name, and a two-letter entry matching binary bytes). `scripts/testflight.sh` accepts only those entry numbers in those files; any other hit fails the archive. security-compliance should confirm this, or the app type behind entry 10 is renamed.
