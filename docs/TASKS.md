@@ -422,6 +422,22 @@ acceptance:
 - With the DEBUG autopilot a full r1s1 run through RunSession ends .finished within the time cap; a headless test proves it
 - It stays on the route (no closed slip roads) and yields to traffic and red lights; nothing of it is in a Release build
 
+## T-055 Security audit before internal TestFlight
+owner: security-compliance · status: doing
+paths: docs/reports/T-055-security-compliance.md
+depends: T-031 (final delta check after it merges)
+acceptance:
+- Full audit of the code, data, assets and privacy manifest for an internal TestFlight build; musts block the upload (D-P16)
+- Final pass on the exact commit and the built .app, including the name audit
+
+## T-056 Internal TestFlight build and upload
+owner: release-manager · status: doing
+paths: scripts/testflight.sh, docs/release/**, docs/reports/T-056-release-manager.md
+depends: T-031, T-032, T-043, T-052, T-055
+acceptance:
+- One script archives Release, signs with the API key in secrets/, checks the archive and only uploads when told to explicitly
+- Upload happens only after the producer confirms the gate, QA and the security audit passed on that commit (D-P16); internal testers only
+
 ## T-049 Vehicle lamps sit proud of the body (flicker)
 owner: art-audio · status: done
 paths: Assets/Source/gen_assets.py, Packages/WorldAssets/Sources/**/*.usdz, docs/reports/T-049-art-audio.md
