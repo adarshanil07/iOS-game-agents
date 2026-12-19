@@ -1,10 +1,12 @@
 # T-021 Map-data verification for r1s1 (game-designer)
 
-Owner: game-designer · Date: 2026-12-19 · Status: needs-review (one producer/user decision, D1 below)
+Owner: game-designer · Date: 2026-12-19 · Status: done (D1 decided in D-P08 on 2026-12-19; follow-ups applied in T-033, see docs/reports/T-033-game-designer.md)
 
 Sources: OpenStreetMap contributors (ODbL). Overpass through the maps.mail.ru mirror (overpass-api.de returned 502, overpass.kumi.systems had no database). Node lists for ways 130751518, 130751868 and 206978823 came from the OSM API 0.6. No real shop names appear in this report or in the data files. Shops are named by slot id and OSM id only.
 
-## D1 (blocking, needs a producer/user decision): neither OSM fixed camera enforces the westbound route
+## D1 (decided, D-P08): neither OSM fixed camera enforces the westbound route
+
+**Decision (D-P08, user, option A of the producer's framing):** r1 stays westbound. cam1 and cam2 stay on the eastbound carriageway as AI-only flash cameras; player enforcement on r1s1 comes from a mobile camera van at a seeded design spot (T-033, `mobileVanCandidates`). The options below are kept as the record of what was considered.
 
 Both slice cameras sit on the **eastbound** carriageway:
 
@@ -23,7 +25,7 @@ GDD §9.1 item 5 (cameras r1s1_cam1/cam2 in the slice) cannot be met as written,
 - **B: keep westbound.** Model cam1 and cam2 on the opposite carriageway, flashing eastbound AI traffic only. The slice then has no camera the player can trigger, so GDD §9.1 item 5 has to drop or wait for v1 design cameras (red-light and box cameras at the Crooked Billet off-slip signals, nodes 11917110901 and 11917110902).
 - **C: keep westbound and add a local OSM patch file** (SECURITY rule 4) for a real westbound camera, but only if one is proven with allowed evidence (Mapillary reference only). security-compliance must approve. Editing OSM upstream needs the user's go-ahead.
 
-In the data, cam1 and cam2 are now `verified: true`, `carriageway: "eastbound"` and `enforcesPlayerRoute: false`, pending D1.
+In the data, cam1 and cam2 are now `verified: true`, `carriageway: "eastbound"` and `enforcesPlayerRoute: false`; after D-P08 their notes say "AI-only flash camera".
 
 ## Verified fields (r1s1)
 
@@ -83,8 +85,8 @@ Candidates near the route that have no slot: convenience node 1091540389 (about 
 
 ## Follow-ups for others (outside my paths)
 
-- **producer/user:** decide D1.
-- **game-designer (next task):** update GDD §6.1 (r1s1 is about 5.3 km, not about 4.4 km) and §9.1 item 5 once D1 is decided. Section names: SECURITY rule 23 says "Charlie Brown's Roundabout" is never shortened, but the section name `Charlie Brown's to Crooked Billet` shortens it. If section names are shown in the app, they should read "Charlie Brown's Roundabout to Crooked Billet".
-- **game-designer:** fix the so_i_r1_02 category in the T-007 catalogue.
+- **producer/user:** decide D1. Done: D-P08.
+- **game-designer (next task):** update GDD §6.1 (r1s1 is about 5.3 km, not about 4.4 km) and §9.1 item 5; fix the shortened "Charlie Brown's Roundabout" in the route name, r1s1 section name and keyPoints[1] (SECURITY rule 23). Done in T-033.
+- **game-designer:** fix the so_i_r1_02 category in `data/levels/routes.json` (done in T-033) and in the T-007 catalogue (outside T-033's paths; reported to the producer).
 - **gameplay-engineer / T-020:** read `routeWays`, `lanesByStretch`, `exits` and `merges`. Anything keyed to r1s1 distance (tutorial triggers, camera warning distances) must use 5273 m and the new camera positions (abeam at 1113 m and 5073 m).
 - **platform-ui-engineer:** replace the hard-coded teal and vermilion with `hud.json: statusColoursByColourBlindMode`.

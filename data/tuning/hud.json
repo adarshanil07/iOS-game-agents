@@ -25,7 +25,7 @@
     "colourOnlyCue": false
   },
   "palette": {
-    "_note": "Colour-blind safe: blue/orange pairs; every colour cue also has a shape or icon.",
+    "_note": "Colour-blind safe: blue/orange pairs; every colour cue also has a shape or icon. Canonical status colours are statusColoursByColourBlindMode (below). palette.good and palette.warning are legacy copies of statusColoursByColourBlindMode.off and must stay equal to it; they are removed once GameUI reads statusColoursByColourBlindMode everywhere (T-031). neutral and outline are canonical here.",
     "good": "#2F7DE1",
     "warning": "#F28C28",
     "neutral": "#FFFFFF",
