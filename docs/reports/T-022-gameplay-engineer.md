@@ -19,3 +19,12 @@ owner: gameplay-engineer
 
 ## Timing (debug build, Mac): `locate` 2.8 us average; line of sight + routePosition 52 us together. Test bounds are 200 us and 400 us.
 ## Contract changes needed: none. Possible later: a placement field on camera data (T-020c note), and a distance parameter on `signal(controlling:)`.
+
+## Fix round 1: Enforcement failures after merging main
+
+Root cause: not StraightRoad. `VanPlacement.count` (T-025) returned `vansPerSection` whenever the mode was in
+`mobileVan.modes`. Main's `data/tuning/enforcement.json` (T-035) now lists `timeTrial` in `modes` and limits Time Trial
+vans to `timeTrialSections` (`r1s1`), so every Time Trial run on another section (the tests use `t1s1`) expected vans
+and threw "no van candidates". The T-025 gate passed only because the tuning predated T-035. Fix in
+`Sources/Enforcement/VanPlacement.swift`: vans need the mode in `modes`, and Time Trial also needs a listed section,
+as the `_modesNote` in the tuning says. StraightRoad's start pose/line change is unrelated; no tests were changed.
