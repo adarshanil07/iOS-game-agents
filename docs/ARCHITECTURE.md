@@ -70,7 +70,7 @@ Contracts are public, documented, `Sendable` value types and protocols. Engineer
 | Input.swift | `PlayerInput` | Quantised steer/throttle/brake + edge buttons (bit-exact replays) |
 | RunSetup.swift | `GameMode`, `RunSetup`, `GameClock` | What defines a run (mode, sections, car, ranked, seed, vanSeed, in-game clock). `vanSeed` is separate from the traffic seed (section 5.1); `RunResult.vanSeed` and `GhostTrack.vanSeed` read it from their `setup` |
 | RunState.swift | `RunState`, `RunPhase`, `RunOutcome`, `VehicleState`, `VehicleKind`, `RouteProgress`, `CameraWarning`, `ScoreState`, `Penalty`, `Offence`, `SignalState`, `PursuitState`, `Prompts` | Observable state after each tick |
-| Events.swift | `GameEvent`, `RunResult`, `Medal`, `RunStats` | What happened this tick; final result with Coins/XP computed by GameCore |
+| Events.swift | `GameEvent`, `RunResult`, `Medal`, `RunStats` | What happened this tick; final result with Coins/XP computed by GameCore. `cameraPassed` = went past a camera or van whatever the outcome, no reward (D-A17) |
 | Simulation.swift | `GameSimulation` | `step(input:dt:)`, `quit()`, `state`; the determinism contract |
 | Subsystems.swift | `RoadQuerying`, `RoadLocation`, `LaneInfo`, `RoutePosition`, `ViewCone`, `WorldTick`, `TrafficModel`, `PoliceModel`, `EnforcementModel`, `VehicleIDAllocator` | Seams between the orchestrator and the separately tested AI modules |
 | RouteData.swift | `RouteSectionData` and parts (`RoadData`, `LaneData`, `LimitSpan`, `JunctionData`, `LaneLink`, `RoutePathData`, `SignalData`, `CameraData`, `SignData`, `MarkingData`, `BuildingData`, `ShopSlotData`, `CoverZoneData`, `PropData`, `AreaData`, `Provenance`, `SourceRef`, `TflLayerData`) | Built route file schema (section 7) |
@@ -80,9 +80,9 @@ Contracts are public, documented, `Sendable` value types and protocols. Engineer
 | Replay.swift | `InputLog`, `GhostTrack`, `Digest` | Replays, ghosts, deterministic state fingerprints |
 | HUD.swift | `HUDSnapshot` | Small Equatable HUD view of `RunState`, including `nearestTrafficAheadMetres` / `nearestTrafficAhead` (tutorial step 3) |
 
-**`Packages/GameWorld/Sources/GameWorld/Contracts/`**: `RunSessionDriving` (the live run as GameUI sees it), `GameEventObserver`, `RenderSpace` (the only Double→Float / yaw→quaternion conversion).
+**`Packages/GameWorld/Sources/GameWorld/Contracts/`**: `RunSessionDriving` (the live run as GameUI sees it, including `restartError`), `GameEventObserver`, `RenderSpace` (the only Double→Float / yaw→quaternion conversion).
 
-**`Packages/GameServices/Sources/GameServices/Contracts/`**: `SaveStore` + `SaveLoadResult`, `AdProvider` + `AdPlacement` + `AdOutcome`, `LeaderboardService`, `PurchaseService` + `StoreProduct` + `PurchaseOutcome` + `Grant`, `AgeAssuranceService` + `AgeSignals` + `AgeBand` + `ConsentOutcome`, `FeelPlaying` (`react`, `setHapticsEnabled`, `setReduceMotion`, `setEffectsVolume`), `WallClock`.
+**`Packages/GameServices/Sources/GameServices/Contracts/`**: `SaveStore` + `SaveLoadResult`, `AdProvider` + `AdPlacement` + `AdOutcome`, `LeaderboardService`, `PurchaseService` + `StoreProduct` + `PurchaseOutcome` + `Grant`, `AgeAssuranceService` + `AgeSignals` + `AgeBand` + `ConsentOutcome`, `FeelPlaying` (`react`, `setHapticsEnabled`, `setReduceMotion`, `setEffectsVolume`, `warmUp`, `stopAll`), `WallClock`.
 
 **Map pipeline sanitiser** (`tools/MapPipeline/Sources/MapPipelineCore/TagFilter.swift`, `Secrets.swift`, `Audit.swift`, `Projection.swift`): contract with docs/SECURITY.md rules 10-11b and R-13.
 
@@ -103,7 +103,7 @@ touch (GameUI controls) ──► PlayerInput (quantised) ──► RunSession.i
 RealityKit SceneEvents.Update (per rendered frame, main actor):
   ticks = accumulator.advance(frameSeconds)          // 0...n, frame time clamped to 0.25 s
   repeat ticks: events += simulation.step(input, dt = 1/60); inputLog.append(input)
-  observers.handle(events, hud)                      // feel (haptics/audio), tutorial, effects
+  if events not empty: observers.handle(events, hud) // feel (haptics/audio), tutorial, effects
   sync entities: interpolate(previousState, state, accumulator.alpha) → transforms
   hud = HUDSnapshot(state)                           // SwiftUI redraws only when it changes
 end of run: RunResult → Economy (GameCore) → SaveGame → SaveStore.save (async)
