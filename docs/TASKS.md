@@ -37,8 +37,8 @@ acceptance:
 - As in the architect report T-021
 - hud.json gains the tritanopia warning/ok colour pair (from T-028 review) so GameUI reads it from data
 
-## T-030 Slice art (fix round 1: docs/reports/T-030-security-compliance.md)
-owner: art-audio · status: doing
+## T-030 Slice art
+owner: art-audio · status: done
 paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
 depends: T-003
 acceptance:
@@ -81,7 +81,7 @@ acceptance:
 - RoadGraph conforms to RoadQuerying with non-optional startPose (construction throws on an empty route); StraightRoad start pose matches its start line
 
 ## T-025 Speed cameras: fixed (AI traffic) and mobile van (player)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/EnforcementTests/**
 depends: T-003, T-033
 spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
