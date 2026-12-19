@@ -4,10 +4,15 @@ import SwiftUI
 
 public struct RunWorldView: View {
     private let session: RunSession
+    private let reduceMotionOverride: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var updateSub: EventSubscription?
 
-    public init(session: RunSession) { self.session = session }
+    /// `reduceMotion` forces reduced motion on; the effective value is this OR the system setting.
+    public init(session: RunSession, reduceMotion: Bool = false) {
+        self.session = session
+        self.reduceMotionOverride = reduceMotion
+    }
 
     public var body: some View {
         RealityView { content in
@@ -19,7 +24,7 @@ public struct RunWorldView: View {
             }
         }
         .ignoresSafeArea()
-        .onChange(of: reduceMotion, initial: true) { _, value in session.reduceMotion = value }
+        .onChange(of: reduceMotion, initial: true) { _, value in session.reduceMotion = value || reduceMotionOverride }
         .accessibilityIdentifier("gameWorld")
     }
 }
