@@ -7,20 +7,25 @@ public struct RootView: View {
     private let services: AppServices
     @State private var shell: Shell?
     @State private var loadError: String?
+    @State private var credits = CreditsModel()
+    @State private var splashDone = false
 
     public init(services: AppServices) { self.services = services }
 
     public var body: some View {
         Group {
-            if let shell {
+            if !splashDone {
+                CreditsSplash(model: credits) { splashDone = true }.task { await credits.load() }
+            } else if let shell {
                 ShellView(shell: shell, services: services)
             } else if let loadError {
                 Text("Could not load game data.\n\(loadError)").multilineTextAlignment(.center).padding()
                     .accessibilityIdentifier("loadError")
             } else {
-                ProgressView().task { await load() }
+                ProgressView()
             }
         }
+        .task { await load() }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .preferredColorScheme(.dark)
