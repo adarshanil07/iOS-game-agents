@@ -406,6 +406,14 @@ acceptance:
 - Linked road ends on every carriageway of r1s1 meet within 0.05 m in height; the pipeline guarantees it and a test on the shipped file proves it
 - Plan positions, ids, lengths in plan, cameras, vans, signals and attribution unchanged; name audit still passes; gradients stay drivable (12% or less)
 
+## T-051 Side-road bridges must clear the carriageway
+owner: gameplay-engineer · status: doing
+paths: tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-051-gameplay-engineer.md
+depends: T-048
+acceptance:
+- No road surface crosses the player's or the opposing carriageway with a height gap between 0.3 m and 5 m; a test on the shipped route proves it (found: sd23124794_450555149_b 1.30 m and sd556736878_34966128_f 1.51 m over rt14; 2.06 m and 0.65 m over op130751517)
+- The player's route, medal distances, cameras, vans and signals are unchanged; cut side roads end in a closure the player can see
+
 ## T-049 Vehicle lamps sit proud of the body (flicker)
 owner: art-audio · status: doing
 paths: Assets/Source/gen_assets.py, Packages/WorldAssets/Sources/**/*.usdz, docs/reports/T-049-art-audio.md
