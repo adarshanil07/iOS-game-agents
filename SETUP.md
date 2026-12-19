@@ -20,7 +20,7 @@ Plan for about an hour, most of it spent waiting for Xcode to download.
 
 ## How the pieces fit
 
-- **`iOS-game-agents`** (this repo) is the **team template**. It holds the 14 agents, the rules and the scripts. It contains no game.
+- **`iOS-game-agents`** (this repo) is the **team template**. It holds the 16 agents, the rules and the scripts. It contains no game.
 - **Each game gets its own repo**, created from this template. The agents work inside the game repo, on your Mac.
 - You talk to the **Producer**. It plans the work and calls the other agents for you.
 
@@ -108,10 +108,10 @@ claude
 1. Claude Code will ask whether to trust this folder. Say **yes**.
 2. It will ask whether to enable the project's MCP servers, **xcode** and **XcodeBuildMCP**. Say **yes** to both.
 3. Look at the header at the top of the session. It should show **@producer**, which means the Producer is leading.
-4. To see the team, exit with `/exit` and run `ls .claude/agents` in Terminal. It should list 14 files: producer, game-designer, technical-architect, gameplay-engineer, platform-ui-engineer, qa-engineer, code-reviewer, build-runner, monetization-strategist, security-compliance, playtester-balancer, art-audio, performance-engineer and release-manager. (Newer Claude Code versions have removed the `/agents` command. The agents are just these files.) You can also ask the Producer: *Which agents can you call?*
+4. To see the team, exit with `/exit` and run `ls .claude/agents` in Terminal. It should list 16 files: producer, game-designer, technical-architect, gameplay-engineer, platform-ui-engineer, qa-engineer, code-reviewer, build-runner, monetization-strategist, security-compliance, playtester-balancer, art-audio, performance-engineer, release-manager, app-review-preflight and growth-liveops. (Newer Claude Code versions have removed the `/agents` command. The agents are just these files.) You can also ask the Producer: *Which agents can you call?*
 5. Type `/mcp`. Both servers should be listed. Until the game's Xcode project exists and is open in Xcode, **xcode** may show as not connected. That's expected at this point.
 
-**Check:** the header shows **@producer** and `.claude/agents` holds 14 files. The Producer is the lead because `.claude/settings.json` sets it.
+**Check:** the header shows **@producer** and `.claude/agents` holds 16 files. The Producer is the lead because `.claude/settings.json` sets it.
 
 If your simulator isn't called `iPhone 17`, tell the Producer its name (from Step 1) so the build script uses the right one.
 
@@ -158,7 +158,7 @@ What happens next:
 | Path | What it is |
 |---|---|
 | `CLAUDE.md` | The team rulebook that every agent reads: stack, file ownership, the quality gate and token rules |
-| `.claude/agents/` | The 14 agents, one file each |
+| `.claude/agents/` | The 16 agents, one file each |
 | `.claude/skills/` | Shared know-how agents load only when needed: build commands, RealityKit patterns, Swift 6 concurrency |
 | `.claude/settings.json` | Makes the Producer the lead and pre-approves safe commands |
 | `.mcp.json` | Connects Xcode's tools and XcodeBuildMCP |

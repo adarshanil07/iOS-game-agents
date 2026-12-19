@@ -25,6 +25,7 @@ The Architect fixes the exact module list in `docs/ARCHITECTURE.md`. The default
 | `Tests/`, `UITests/`, `Packages/*/Tests` | Tests. | qa-engineer (engineers may add unit tests for their own code) |
 | `data/tuning/*.json` | Every gameplay number: speeds, costs, health, timers, prices. | game-designer (balancer proposes changes) |
 | `Assets/`, asset catalogs, `docs/CREDITS.md` | Models, textures, audio, fonts and their licences. | art-audio |
+| `docs/GROWTH.md`, `docs/store/` | Game Center plan, store listing drafts, live-ops calendar. | growth-liveops |
 | `docs/` | Specs, plans, reports. Each doc names its owner at the top. | as named |
 
 **Edit only the paths your task lists.** If you need a change somewhere else, stop and report it to the producer. Never edit `Contracts`: ask the architect.
@@ -75,5 +76,5 @@ acceptance:
 
 ## Human checkpoints
 
-The user approves `docs/GDD.md`, `docs/ARCHITECTURE.md` and `docs/MONETIZATION.md` before building starts, and every App Store submission.
+The user approves `docs/GDD.md`, `docs/ARCHITECTURE.md`, `docs/MONETIZATION.md` and `docs/GROWTH.md` before building starts, and every App Store submission (after app-review-preflight reports `ready`).
 Nothing is published, uploaded, purchased or sent outside this repo without the user's go-ahead.

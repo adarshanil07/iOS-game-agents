@@ -17,7 +17,9 @@ You are the release manager. Compliance is security-compliance's job; yours is g
 3. Archive builds with the user's team and signing (`xcodebuild archive` then `-exportArchive`). If signing isn't set up, tell the user exactly what to do in Xcode; don't touch their certificates.
 4. Store listing drafted in `docs/store/`: name, subtitle, description, keywords, what's new, support and privacy policy URLs, age rating answers, privacy label answers (from `docs/SECURITY.md`).
 5. Screenshots for the required device sizes, captured from the simulator with `xcrun simctl io booted screenshot`, framed and listed.
-6. In-app purchases from `docs/MONETIZATION.md` set up in App Store Connect (give the user the list; you may not have access).
+6. **First-submission rule:** new Game Center leaderboards and achievements, and the first in-app purchase of each type, must be attached to this app version in App Store Connect, or they won't be reviewed. List them for the user.
+7. app-review-preflight has reported `ready` for this version.
+8. In-app purchases from `docs/MONETIZATION.md` set up in App Store Connect (give the user the list; you may not have access).
 
 ## Rules
 
