@@ -48,7 +48,7 @@ acceptance:
 - Open risks listed in docs/SECURITY.md
 
 ## T-003 Architecture, contracts and starter project
-owner: technical-architect · status: doing
+owner: technical-architect · status: review
 paths: docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-003-technical-architect.md, App/**, Packages/**, UITests/**, Config/**, tools/**, *.xcodeproj, *.xcworkspace, .gate-scheme, .gitignore
 depends: T-001, T-005, Concept checkpoint
 spec: docs/BRIEF.md#13-first-steps (step 4), docs/GDD.md
@@ -135,3 +135,13 @@ acceptance:
 - events.json defines what a 9+ build shows in the weeks of the competition events ev_launch and ev_a12_showdown
 - Non-compete events use a non-contest appStoreEventType so a 9+ submission is valid
 - security-compliance clears the three new names (light check)
+
+## T-013 Move real shop names out of the public repo; fix A12 event card
+owner: game-designer · status: done
+paths: docs/reports/T-007-game-designer.md, data/tuning/events.json, secrets/**
+depends: T-012
+spec: docs/SECURITY.md R-19, docs/reports/T-003-security-compliance.md (MUST 2, MUST 6)
+acceptance:
+- Real shop names and the real-to-spin-off mapping live only in secrets/shop-names.md and secrets/banned-names.txt (one name per line), git-ignored
+- docs/reports/T-007-game-designer.md keeps slot ids and shop types only
+- ev_a12_showdown cardText is "Time trial on the A12, Redbridge to Mile End."

@@ -118,3 +118,24 @@ acceptance: replay test (recorded input log → same final digest, twice and acr
 | 2 | T-022 road network | T-025 cameras | T-029 saves + feel | T-020b (architect) |
 | 3 | T-023 driving | T-027 rendering | (T-028 polish) | security review of T-020/T-030 |
 | 4 | T-026 scoring/modes | (T-027 polish) | T-031 integration | T-032 QA |
+
+## Fix round 1 (code review + security review T-003)
+
+| # | Finding | Result |
+|---|---|---|
+| CR1 / SEC M1 | `audit` failed open | fixed: `NameAudit.run` + `BannedNames.load` throw on missing/empty list, no paths, missing/unreadable path, no files (CLI exit 2); recursive (hidden files, bundles); bytes read as lossy UTF-8 + UTF-16 LE/BE; prints files scanned; 7 tests |
+| CR2 | `Digest.of` returned 0 | fixed: non-finite floats as strings, other failures trap; pinned digest (independently computed in Python) + NaN/inf tests |
+| CR3 | Codable shape untested | fixed: `StringIdentifier` and `VehicleID` encode as single values; hand-written route JSON fixture (`CoreTestSupport/Fixtures.swift`) decodes; `SaveGame` round-trip + plain-string check; format-version rejection |
+| CR4 | AI tests had no assertions | fixed: stub tests assert no events, no vehicles/units, no ids taken, no RNG draws; fake road tested in new `CoreTestSupportTests`; `RoadGraph` gained `routeLengthMetres`/`startPose` from route data, tested |
+| CR5 | literals for size and "start" | fixed: `CarsTuning` (cars.json) gives size (length, width, height; the old literal had width/height swapped); `RoadQuerying.startPose` (contract addition) gives spawn |
+| CR6 | float countdown | fixed: integer ticks; test proves GO on exactly tick 180 and the 2, 1 announcements |
+| CR7 | Simulation doc | fixed in both doc comments: `try Simulation(setup:tuning:road:)` (init now throws `DataError`) |
+| CR8 | D-A08 not true | fixed: `App/Competitive/` compile gate, `BuildFlags.leaderboards()`, `AppServices.slice` second guard + test; 9+ build verified to contain no `CompetitiveServices` symbols |
+| CR9 | decode validation | fixed: `TickRate` rejects hz <= 0; `PlayerInput` decodes through the clamp and rejects unknown button bits |
+| CR10 | NameAudit limits, accumulator | fixed: limits documented in code and ARCHITECTURE §8; tests for what it catches (case, whole word, "M&S", binary, UTF-16) and pinned misses; accumulator ignores NaN/inf/negative frames |
+| SEC M2 | list in docs/reports | fixed: ARCHITECTURE §8 + D-A09; audit default `secrets/banned-names.txt`; hits printed as entry numbers, not names |
+| SEC M3 | destination tags, POIs | fixed: `TagFilter.classify` (POIs never `.highway`), `filter(.highway)` backstop, destinations rewritten to spin-offs or dropped (dropped without the list); POI-node test |
+| SEC M4 | save restore | documented as binding rule in ARCHITECTURE §9 (no save code yet) |
+| SEC M5 | consent fail closed, age band in memory | documented as binding rules in ARCHITECTURE §11 (slice stub unchanged: no significant change exists) |
+
+**For the producer:** running the new audit against the designer's `secrets/banned-names.txt` reports list entry #35 in `data/levels/r1_a406_westbound.json` (game-designer's file). It is either a real name in level data or a list entry that is an ordinary word; the designer should check it (I did not open the list).

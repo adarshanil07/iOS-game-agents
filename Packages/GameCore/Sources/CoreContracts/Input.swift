@@ -22,6 +22,8 @@ public struct PlayerInput: Hashable, Codable, Sendable {
         public static let boost = Buttons(rawValue: 1 << 0)
         /// Player tapped "Reset" (R-DRV-6).
         public static let reset = Buttons(rawValue: 1 << 1)
+        /// Every defined button. Adding a button is a contract change.
+        public static let all: Buttons = [.boost, .reset]
     }
 
     public static let neutral = PlayerInput(steerQ: 0, throttleQ: 0, brakeQ: 0, buttons: [])
@@ -42,6 +44,22 @@ public struct PlayerInput: Hashable, Codable, Sendable {
             brakeQ: UInt8(clamp(brake, 0, 1) * 255),
             buttons: buttons
         )
+    }
+
+    private enum CodingKeys: String, CodingKey { case steerQ, throttleQ, brakeQ, buttons }
+
+    /// Decoding goes through the clamping initialiser, so a replay file or peer message can never carry a
+    /// value `init` would not produce (steer -128). Unknown button bits are rejected: they would mean a
+    /// newer or tampered log.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let buttons = try c.decode(Buttons.self, forKey: .buttons)
+        guard buttons.isSubset(of: Buttons.all) else {
+            throw DecodingError.dataCorruptedError(forKey: .buttons, in: c,
+                                                   debugDescription: "unknown button bits \(buttons.rawValue)")
+        }
+        self.init(steerQ: try c.decode(Int8.self, forKey: .steerQ), throttleQ: try c.decode(UInt8.self, forKey: .throttleQ),
+                  brakeQ: try c.decode(UInt8.self, forKey: .brakeQ), buttons: buttons)
     }
 
     public var steer: Double { Double(steerQ) / 127 }

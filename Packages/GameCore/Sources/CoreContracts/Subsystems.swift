@@ -8,6 +8,8 @@
 public protocol RoadQuerying: Sendable {
     /// Metres from start line to finish line along the route.
     var routeLengthMetres: Double { get }
+    /// Player spawn pose on the start line (`RoutePathData.start` of the first loaded section).
+    var startPose: Pose { get }
     /// Projects a world position onto the nearest drivable lane centre within `maxDistance`.
     func locate(_ position: Vec3, maxDistance: Double) -> RoadLocation?
     /// World pose on a lane centre at `distance` metres from the lane's road start.

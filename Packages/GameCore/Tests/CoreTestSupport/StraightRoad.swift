@@ -21,6 +21,8 @@ public struct StraightRoad: RoadQuerying {
     public func laneCentreX(_ lane: Int) -> Double { -halfWidth + laneWidth * (Double(lane) + 0.5) }
 
     public var routeLengthMetres: Double { lengthMetres }
+    /// Lane 0 at distance 0: the start line.
+    public var startPose: Pose { Pose(position: Vec3(laneCentreX(0), 0, 0), yaw: 0) }
 
     public func locate(_ position: Vec3, maxDistance: Double) -> RoadLocation? {
         let d = -position.z
@@ -52,10 +54,10 @@ public struct StraightRoad: RoadQuerying {
     }
 }
 
-/// Builds a player `VehicleState` for tests.
+/// Builds a player `VehicleState` for tests (size = length, width, height of the slice car).
 public func testPlayer(at position: Vec3 = .zero, speedMps: Double = 0) -> VehicleState {
     VehicleState(id: .player, kind: .player("nippy"), pose: Pose(position: position, yaw: 0), speedMps: speedMps,
-                 steerAngle: 0, lane: nil, indicator: .none, lights: [], spinning: false, size: Vec3(3.9, 1.5, 1.75))
+                 steerAngle: 0, lane: nil, indicator: .none, lights: [], spinning: false, size: Vec3(3.9, 1.75, 1.5))
 }
 
 /// A `WorldTick` on a `StraightRoad` for tests.

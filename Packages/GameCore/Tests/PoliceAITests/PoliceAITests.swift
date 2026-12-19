@@ -5,10 +5,20 @@ import CoreTestSupport
 @testable import PoliceAI
 
 @Suite struct PoliceAITests {
-    /// The module runs standalone on a fake road: the separation the architecture requires.
-    @Test func stepsOnAFakeRoad() {
+    /// Pins the stub's behaviour on the fake road: no units, no pursuit, no ids taken, no random draws.
+    /// The police task replaces these expectations with GDD 4.7 rules.
+    @Test func stubHasNoPursuitAndDrawsNothing() {
         var model = PoliceDirector()
-        var rng = SeededGenerator(seed: 1)
-        var ids = VehicleIDAllocator(); _ = model.step(testTick(), traffic: [], ids: &ids, rng: &rng)
+        var rng = SeededGenerator.stream(.police, seed: 1)
+        var untouched = rng
+        var ids = VehicleIDAllocator()
+        model.notice([.go])
+        let events = model.step(testTick(mode: .shakeTheTail), traffic: [], ids: &ids, rng: &rng)
+        #expect(events.isEmpty)
+        #expect(model.units.isEmpty)
+        #expect(!model.pursuit.active)
+        #expect(model.pursuit.heat == 1)
+        #expect(ids.next == 1)
+        #expect(rng.next() == untouched.next())
     }
 }

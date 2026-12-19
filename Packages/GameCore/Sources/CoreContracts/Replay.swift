@@ -60,16 +60,27 @@ public struct GhostTrack: Hashable, Codable, Sendable {
 
 /// Deterministic fingerprint of any Codable value (sorted-key JSON, FNV-1a 64). Use it, never
 /// `hashValue` (Swift's hasher is randomly seeded per process), to compare states across runs/devices.
+///
+/// Fails closed: non-finite floats are encoded as the strings "inf", "-inf" and "nan" (so a NaN state still
+/// gets a real digest), and any other encoding failure traps instead of returning a shared value such as 0,
+/// which would make two different states compare equal. A pinned digest in `DigestTests` catches any
+/// change to the encoding.
 public enum Digest {
     public static func of<T: Encodable>(_ value: T) -> UInt64 {
+        let data: Data
+        do {
+            data = try encoder.encode(value)
+        } catch {
+            preconditionFailure("Digest.of: \(T.self) failed to encode: \(error)")
+        }
+        return FNV1a64.hash(bytes: data)
+    }
+
+    private static var encoder: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        guard let data = try? encoder.encode(value) else { return 0 }
-        var h: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in data {
-            h ^= UInt64(byte)
-            h = h &* 0x0000_0100_0000_01B3
-        }
-        return h
+        encoder.nonConformingFloatEncodingStrategy = .convertToString(
+            positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
+        return encoder
     }
 }

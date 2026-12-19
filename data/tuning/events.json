@@ -89,7 +89,7 @@
       "durationDays": 14,
       "appStoreEventType": "competition",
       "cardTitle": "A12 Showdown",
-      "cardText": "Race the A12 from Redbridge to Mile End.",
+      "cardText": "Time trial on the A12, Redbridge to Mile End.",
       "deepLink": { "mode": "timeTrial", "section": "r2s1" },
       "competeEntry": true,
       "featuredBoards": ["lb.tt.r2.full"],

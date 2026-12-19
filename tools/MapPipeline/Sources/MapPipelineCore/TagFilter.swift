@@ -49,9 +49,39 @@ public enum TagFilter {
     ]
 
     public enum Kind: Sendable { case highway, node, relation, building, area }
+    public enum Element: Sendable { case node, way, relation }
+
+    /// Tags that make an element a business or point of interest. Such an element is never a `.highway`,
+    /// so a street-name rule can never keep its `name` (security review T-003 M3).
+    public static let poiKeys: [String] = ["shop", "amenity", "craft", "office", "tourism"]
+
+    /// Road-sign destination tags. Values can carry real store names (UK signs point to big-box stores):
+    /// see `sanitiseDestination`.
+    public static let destinationKeys: Set<String> = ["destination", "destination:ref", "destination:lanes"]
+
+    /// The kind the builder must filter an element as, or nil to drop it. Businesses and POIs (any of
+    /// `poiKeys`) become `.building` (if tagged `building`) or `.area`, never `.highway`; nodes are `.node`.
+    public static func classify(_ tags: [String: String], element: Element) -> Kind? {
+        if element == .node { return .node }
+        if isPOI(tags) { return tags["building"] != nil ? .building : .area }
+        if element == .relation, let type = tags["type"], type == "restriction" || type == "enforcement" {
+            return .relation
+        }
+        if element == .way, tags["highway"] != nil { return .highway }
+        if tags["building"] != nil { return .building }
+        if areaKeys.contains(where: { tags[$0] != nil }) { return .area }
+        return nil
+    }
+
+    public static func isPOI(_ tags: [String: String]) -> Bool { poiKeys.contains { tags[$0] != nil } }
 
     /// Returns only the allowed tags for an element of `kind`.
-    public static func filter(_ tags: [String: String], kind: Kind) -> [String: String] {
+    ///
+    /// Destination tags are kept only when `banned` is given, and then only with real names replaced by
+    /// their spin-off or removed (`sanitiseDestination`); without the list they are dropped (fail closed).
+    /// A POI passed as `.highway` by mistake is filtered as `.area`.
+    public static func filter(_ tags: [String: String], kind: Kind, banned: BannedNames? = nil) -> [String: String] {
+        if kind == .highway, isPOI(tags) { return filter(tags, kind: .area, banned: banned) }
         let allowed: Set<String> = switch kind {
         case .highway: highwayKeys
         case .node: nodeKeys
@@ -61,13 +91,38 @@ public enum TagFilter {
         }
         var out: [String: String] = [:]
         for (key, value) in tags where allowed.contains(key) && !isForbidden(key) {
-            out[key] = value
+            if destinationKeys.contains(key) {
+                guard let banned, let clean = sanitiseDestination(value, lanes: key == "destination:lanes", banned: banned)
+                else { continue }
+                out[key] = clean
+            } else {
+                out[key] = value
+            }
         }
         if kind == .highway, let highway = tags["highway"], namedHighwayClasses.contains(highway),
            let name = tags["name"] {
             out["name"] = name
         }
         return out
+    }
+
+    /// Rewrites a destination value (`;`-separated entries; `|`-separated lanes for `destination:lanes`).
+    /// An entry naming a banned real name becomes the mapped spin-off name, or is removed if the list has no
+    /// mapping for it. Lanes keep their positions (empty lane = no text). Returns nil if nothing is left.
+    public static func sanitiseDestination(_ value: String, lanes: Bool, banned: BannedNames) -> String? {
+        func entries(_ text: String) -> String {
+            text.split(separator: ";", omittingEmptySubsequences: true).compactMap { raw -> String? in
+                let entry = raw.trimmingCharacters(in: .whitespaces)
+                let hits = banned.matches(in: entry)
+                guard !hits.isEmpty else { return entry }
+                let spinOffs = hits.compactMap(banned.spinOff(for:))
+                return spinOffs.count == hits.count && hits.count == 1 ? spinOffs[0] : nil
+            }.joined(separator: ";")
+        }
+        let result = lanes
+            ? value.split(separator: "|", omittingEmptySubsequences: false).map { entries(String($0)) }.joined(separator: "|")
+            : entries(value)
+        return result.contains(where: { $0 != "|" && $0 != ";" }) ? result : nil
     }
 
     static func isForbidden(_ key: String) -> Bool {

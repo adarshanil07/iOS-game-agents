@@ -62,9 +62,11 @@ struct SplitMix64 {
 /// FNV-1a 64-bit hash over UTF-8 bytes. Used for daily/weekly goal picks (`daily-yyyy-MM-dd`) and
 /// stream derivation (GDD 4.11).
 public enum FNV1a64 {
-    public static func hash(_ string: String) -> UInt64 {
+    public static func hash(_ string: String) -> UInt64 { hash(bytes: string.utf8) }
+
+    public static func hash<S: Sequence>(bytes: S) -> UInt64 where S.Element == UInt8 {
         var h: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in string.utf8 {
+        for byte in bytes {
             h ^= UInt64(byte)
             h = h &* 0x0000_0100_0000_01B3
         }

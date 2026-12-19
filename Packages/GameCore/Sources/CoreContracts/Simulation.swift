@@ -2,8 +2,9 @@
 
 /// The headless game: the only place game rules run.
 ///
-/// Implemented by `GameCore.Simulation` (`Simulation(seed:tuning:run:route:)`). Driven by GameWorld at the
-/// fixed tick, by the playtester's command-line harness and by QA replay tests, with no UI.
+/// Implemented by `GameCore.Simulation` (`try Simulation(setup:tuning:road:)`; the seed is `setup.seed`, the road
+/// is a `RoadQuerying` such as `RoadNetwork.RoadGraph`). Driven by GameWorld at the fixed tick, by the
+/// playtester's command-line harness and by QA replay tests, with no UI.
 ///
 /// Determinism contract (GDD 4.11): the same `RunSetup` (incl. seed), tuning, route data and sequence of
 /// inputs at the fixed tick produce an identical `state` after every step, on every device.

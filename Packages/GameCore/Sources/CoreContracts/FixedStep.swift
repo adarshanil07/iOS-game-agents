@@ -5,6 +5,18 @@
 public struct TickRate: Hashable, Codable, Sendable {
     public let hz: Int
     public init(hz: Int) { precondition(hz > 0, "tick rate must be positive"); self.hz = hz }
+
+    /// Decoding rejects `hz <= 0` (synthesised decoding would bypass `init` and give an infinite `dt`).
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let hz = try c.decode(Int.self, forKey: .hz)
+        guard hz > 0 else {
+            throw DecodingError.dataCorruptedError(forKey: .hz, in: c, debugDescription: "tick rate must be positive, got \(hz)")
+        }
+        self.hz = hz
+    }
+
+    private enum CodingKeys: String, CodingKey { case hz }
     /// Seconds per tick. Always pass exactly this as `dt` to `GameSimulation.step(input:dt:)`.
     public var dt: Double { 1.0 / Double(hz) }
     public static let standard = TickRate(hz: 60)
@@ -23,12 +35,15 @@ public struct FixedStepAccumulator: Sendable {
 
     public init(rate: TickRate, maxFrameSeconds: Double = 0.25) {
         self.rate = rate
+        precondition(maxFrameSeconds.isFinite && maxFrameSeconds > 0, "maxFrameSeconds must be positive")
         self.maxFrameSeconds = maxFrameSeconds
     }
 
-    /// Adds real frame time and returns how many fixed ticks to run now.
+    /// Adds real frame time and returns how many fixed ticks to run now. Negative, NaN or infinite frame
+    /// times (a bad timestamp) count as 0 s, so they never poison `accumulated` or start a catch-up spiral.
     public mutating func advance(frameSeconds: Double) -> Int {
-        accumulated += min(max(frameSeconds, 0), maxFrameSeconds)
+        let frame = frameSeconds.isFinite ? frameSeconds : 0
+        accumulated += min(max(frame, 0), maxFrameSeconds)
         let ticks = Int(accumulated / rate.dt)
         accumulated -= Double(ticks) * rate.dt
         return ticks

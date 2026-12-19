@@ -5,10 +5,17 @@ import CoreTestSupport
 @testable import TrafficAI
 
 @Suite struct TrafficAITests {
-    /// The module runs standalone on a fake road: the separation the architecture requires.
-    @Test func stepsOnAFakeRoad() {
+    /// Pins the stub's behaviour on the fake road: no traffic, no events, no ids taken, no random draws.
+    /// The traffic task replaces these expectations with GDD 4.3 rules.
+    @Test func stubSpawnsNothingAndDrawsNothing() {
         var model = TrafficDirector()
-        var rng = SeededGenerator(seed: 1)
-        var ids = VehicleIDAllocator(); _ = model.step(testTick(), police: [], ids: &ids, rng: &rng)
+        var rng = SeededGenerator.stream(.traffic, seed: 1)
+        var untouched = rng
+        var ids = VehicleIDAllocator()
+        let events = model.step(testTick(), police: [], ids: &ids, rng: &rng)
+        #expect(events.isEmpty)
+        #expect(model.vehicles.isEmpty)
+        #expect(ids.next == 1)
+        #expect(rng.next() == untouched.next())
     }
 }

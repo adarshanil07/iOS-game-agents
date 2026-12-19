@@ -12,6 +12,17 @@ extension StringIdentifier {
     public init(stringLiteral value: String) { self.init(value) }
     public var description: String { rawValue }
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+
+    /// Encoded as a plain JSON string (`"r1s1"`), never `{"rawValue":"r1s1"}`, so data files and saves
+    /// stay hand-writable. Pinned by `CoreContractsTests.IdentifierCodingTests`.
+    public init(from decoder: any Decoder) throws {
+        self.init(try decoder.singleValueContainer().decode(String.self))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 /// Route id, e.g. "r1".
@@ -44,6 +55,12 @@ public struct VehicleID: Hashable, Codable, Sendable, Comparable, CustomStringCo
     public static let player = VehicleID(0)
     public static func < (lhs: VehicleID, rhs: VehicleID) -> Bool { lhs.rawValue < rhs.rawValue }
     public var description: String { "v\(rawValue)" }
+    /// Encoded as a plain JSON number.
+    public init(from decoder: any Decoder) throws { rawValue = try decoder.singleValueContainer().decode(UInt32.self) }
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 /// A lane on a road: lane 0 is the left-most lane in the road's direction of travel (UK: the slow lane).

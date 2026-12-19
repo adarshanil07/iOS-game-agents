@@ -57,6 +57,17 @@
             parallelizable = "NO">
                <BuildableReference
                   BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "CoreTestSupportTests"
+                  BuildableName = "CoreTestSupportTests"
+                  BlueprintName = "CoreTestSupportTests"
+                  ReferencedContainer = "container:Packages/GameCore">
+               </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
                   BlueprintIdentifier = "RoadNetworkTests"
                   BuildableName = "RoadNetworkTests"
                   BlueprintName = "RoadNetworkTests"

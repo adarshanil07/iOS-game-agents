@@ -38,7 +38,8 @@ let package = Package(
         // Shared fakes for tests (e.g. StraightRoad: RoadQuerying). Owner: qa-engineer. Never linked into the app.
         .target(name: "CoreTestSupport", dependencies: ["CoreContracts"], path: "Tests/CoreTestSupport", swiftSettings: strict),
 
-        .testTarget(name: "CoreContractsTests", dependencies: ["CoreContracts"], swiftSettings: strict),
+        .testTarget(name: "CoreContractsTests", dependencies: ["CoreContracts", "CoreTestSupport"], swiftSettings: strict),
+        .testTarget(name: "CoreTestSupportTests", dependencies: ["CoreTestSupport", "CoreContracts"], swiftSettings: strict),
         .testTarget(name: "RoadNetworkTests", dependencies: ["RoadNetwork", "CoreContracts", "CoreTestSupport"], swiftSettings: strict),
         .testTarget(name: "TrafficAITests", dependencies: ["TrafficAI", "CoreContracts", "CoreTestSupport"], swiftSettings: strict),
         .testTarget(name: "PoliceAITests", dependencies: ["PoliceAI", "CoreContracts", "CoreTestSupport"], swiftSettings: strict),

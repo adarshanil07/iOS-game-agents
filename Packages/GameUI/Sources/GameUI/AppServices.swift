@@ -16,10 +16,14 @@ public struct AppServices {
         self.flags = flags; self.saves = saves; self.ads = ads; self.leaderboards = leaderboards; self.age = age
     }
 
-    /// Slice wiring: no ads, no Game Center, in-memory saves until the save task lands.
-    public static func slice(flags: FeatureFlags) -> AppServices {
+    /// Slice wiring: no ads, in-memory saves until the save task lands. `leaderboards` comes from the App
+    /// target's compile-gated `App/Competitive/` code (D-A08); it is ignored and replaced by
+    /// `DisabledLeaderboards` whenever competitive features are off, as a second guard.
+    public static func slice(flags: FeatureFlags,
+                             leaderboards: any LeaderboardService = DisabledLeaderboards()) -> AppServices {
         AppServices(flags: flags, saves: InMemorySaveStore(), ads: NoAdsProvider(),
-                    leaderboards: DisabledLeaderboards(), age: UnknownAgeAssurance())
+                    leaderboards: flags.competitiveFeaturesEnabled ? leaderboards : DisabledLeaderboards(),
+                    age: UnknownAgeAssurance())
     }
 
     /// The ranked toggle is shown only in the 13+ build (GDD 5.1).
