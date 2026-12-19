@@ -154,7 +154,7 @@ acceptance:
 - Do not re-add Time Trial crash/wreck/reset penalties: T-023 Simulation already records them
 - Simulation passes RoadGraph.opposingRoads into TrafficRoadTags(opposing:) so oncoming traffic appears (T-024b); an r1s1 test proves oncoming vehicles exist
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; pass Simulation(firstRun:) for the first-launch run; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; credits: decode route attributions per file and show loadFailed on the splash; unit tests for a failing folder and a malformed route file (T-039 reviews); SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; pass Simulation(firstRun:) for the first-launch run; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
@@ -351,7 +351,7 @@ acceptance:
 - D-A entries for the T-020b contract changes in docs/DECISIONS.md
 
 ## T-039 In-app credits and data licences
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/**, Packages/GameUI/Tests/GameUITests/**, App/** (not App/Competitive/**)
 depends: T-020b
 spec: docs/SECURITY.md rule 5; docs/reports/T-020b-security-compliance.md blocker 1; docs/CREDITS.md
@@ -400,6 +400,14 @@ acceptance:
 - DMath (sin/cos/atan2) lives in CoreContracts; ARCHITECTURE states the rule "no Foundation trig on simulation paths"; follow-up task lists the call sites to switch (EnforcementGeometry, TrafficDirector+Spawning, RoadGraphBuilder)
 - Traffic tags reachable through RoadQuerying (no `as? RoadGraph` cast in Simulation)
 - Replay digest test documented as same-machine until the switch lands
+
+## T-042 Credits UI test race (gate flake)
+owner: qa-engineer · status: todo
+paths: UITests/CreditsUITests.swift
+depends: T-039
+spec: T-039 code review should 1
+acceptance:
+- testSplashShowsOSMAttributionAndDismisses no longer races the 5 s auto-dismiss (tolerant tap like test 2, then assert the root title, or a launch argument that disables auto-close in UI tests); exact OSM text still asserted; passes 5 runs in a row
 
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo
