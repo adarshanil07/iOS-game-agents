@@ -424,6 +424,16 @@ acceptance:
 - Rendering only: route data, driving and contact behaviour unchanged; triangle and draw budgets still met
 - New close-up Charlie Brown's screenshot, compared with T-027-charlie-browns.png
 
+## T-050 Camera pass and traffic review follow-ups (T-046 review)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/{EnforcementTests,TrafficAITests,GameCoreTests}/**
+depends: T-046
+acceptance:
+- A legal van pass after a detour off the carriageway still sends cameraPassedLegally (markPassed keyed on lastRouteDistance, CameraEnforcer.swift:129)
+- A fixed-camera crossing on a tick with no located road still reports the pass and its ticket (CameraEnforcer.swift:100)
+- Stagger test checks the director, not its own arithmetic (TrafficFollowUpTests)
+- Test: modes.json trafficSeedBySection equals trafficSeed in data/levels
+
 ## T-022b Road network review follow-ups
 owner: gameplay-engineer · status: todo
 paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**
