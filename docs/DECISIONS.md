@@ -99,3 +99,6 @@ T-022 edited Packages/GameCore/Tests/CoreTestSupportTests/StraightRoadTests.swif
 
 ## 2026-12-19 · D-P14 T-023 ownership exception; determinism scope for the slice (producer)
 T-023 changed Packages/GameCore/Tests/GameCoreTests/SimulationTests.swift (one line, r1s1 → t1s1) because Simulation now builds the real CameraEnforcer; no assertion changed. For the slice, replays are deterministic on the same machine; cross-machine determinism (needed before leaderboards) is T-041.
+
+## 2026-12-19 · D-P15 Before App Store submission (tracked, not for internal TestFlight) (producer)
+security-compliance (T-039): the Data licences screen must add the ODbL 4.6 line "processed map data available on request: <contact>" before submission; the user chooses the contact address. The store listing must carry the OSM and OGL credits (growth-liveops). The old short OSM line in the route file must be gone (T-020d). UITests/CreditsUITests.swift (written in T-039) is adopted by qa-engineer (T-042).
