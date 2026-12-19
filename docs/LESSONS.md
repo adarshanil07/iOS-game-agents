@@ -10,3 +10,4 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [all] Min iOS is 26.0: run the gate with SIM="iPhone 17 Pro" (parallel tasks: "iPhone 17", "iPhone Air"). The iPhone 16 simulators run iOS 18 and cannot run the app.
 - [all] Checks must fail closed: a missing input file or failed encode is an error, never an empty list or a 0 digest.
 - [all] Every test needs at least one #expect on real behaviour; a test that only runs code proves nothing.
+- [platform-ui-engineer] Gestures need accessibility actions (VoiceOver, Switch Control); HUD must never cover the player car; HUD sizes use @ScaledMetric.

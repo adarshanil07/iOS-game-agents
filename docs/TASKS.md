@@ -1,6 +1,145 @@
 # Task board
 owner: producer. Format: see CLAUDE.md. Newest milestone at the top.
 
+## Milestone 1 — Vertical slice (r1s1 Time Trial)
+Full acceptance for each task: docs/reports/T-003-technical-architect.md (same id), plus the extra lines below. Gate SIM per task given in the brief. Max 3 agents at once.
+
+## T-020 Map pipeline: fetch and build r1s1
+owner: gameplay-engineer · status: review
+paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
+depends: T-003
+spec: docs/ARCHITECTURE.md §7.2, §8; docs/GDD.md §3.2, §4.2, §6.1
+acceptance:
+- As in the architect report T-020
+- Replace the real chain example "M&S" in MapPipeline tests and code comments with the made-up "A&Z" (security S1)
+
+## T-024 Traffic AI
+owner: gameplay-engineer · status: done
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
+depends: T-003
+spec: docs/GDD.md §4.3, data/tuning/traffic.json
+acceptance:
+- As in the architect report T-024
+
+## T-028 GameUI shell, controls and HUD
+owner: platform-ui-engineer · status: done
+paths: Packages/GameUI/Sources/GameUI/**, Packages/GameUI/Tests/GameUITests/**, App/** (not App/Competitive/**)
+depends: T-003
+spec: docs/GDD.md §3.3, §3.5, §3b, §4.8, §9.1 items 3, 7, 8, 11
+acceptance:
+- As in the architect report T-028
+
+## T-021 Map-data verification for r1s1
+owner: game-designer · status: done
+paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, data/tuning/hud.json, docs/reports/T-021-game-designer.md
+depends: none
+acceptance:
+- As in the architect report T-021
+- hud.json gains the tritanopia warning/ok colour pair (from T-028 review) so GameUI reads it from data
+
+## T-030 Slice art
+owner: art-audio · status: doing
+paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
+depends: T-003
+acceptance:
+- As in the architect report T-030; £0 budget; security-compliance reviews every asset
+- docs/CREDITS.md has an OpenStreetMap (ODbL) row (security T-020 must 3)
+
+## T-020c T-020 fix round: camera matching, hardening, r1s1 rebuild (done on the T-020 branch; T-020 merges after this)
+owner: gameplay-engineer · status: todo
+paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
+depends: T-020, T-021, T-033
+spec: docs/reports/T-020-code-reviewer.md shoulds 1-3; docs/reports/T-020-T-021-security-compliance.md §1 musts 1-2
+acceptance:
+- Cameras match their own OSM way (incl. opposite carriageway) using osmWay/carriageway/enforcesPlayerRoute from LevelInput; build throws if an enforcesPlayerRoute:false camera would land on a route road; a test proves it
+- Van candidate spots from level data are carried into the route file
+- `build` audits its own output and deletes it and fails on any banned-name hit; a test proves it
+- Fetch never caches an empty or error Overpass answer; a test proves it
+- failsClosedWithoutBannedList uses a valid temp repo and asserts the banned-list error
+- r1s1.route.json rebuilt from the T-021/T-033 level data (length ≈5273 m, start node 256243573, van placed); audit 0 hits; deterministic
+
+## T-020b Bundle route files; ARCHITECTURE "M&S" example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
+owner: technical-architect · status: todo
+paths: LondonDrive.xcodeproj, docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**
+depends: T-020
+acceptance:
+- Route files bundled; HUDSnapshot nearest traffic ahead (m)
+- scripts/gate.sh runs every package's tests (GameServices tests were skipped in T-029); GameServices depends on WorldAssets (sounds)
+- Contracts: FeelPlaying gains setReduceMotion and setEffectsVolume
+- Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
+
+## T-022 Road network
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Tests/CoreTestSupport/**
+depends: T-020
+acceptance:
+- As in the architect report T-022
+- RoadGraph conforms to RoadQuerying with non-optional startPose (construction throws on an empty route); StraightRoad start pose matches its start line
+
+## T-025 Speed cameras: fixed (AI traffic) and mobile van (player)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/EnforcementTests/**
+depends: T-003, T-033
+spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
+acceptance:
+- As in the architect report T-025
+- Fixed cameras only enforce their own carriageway (`carriageway` in level data); r1s1 cam1/cam2 never flash the westbound player; a test proves it
+- The mobile van (spot drawn from its own van seed out of the level's candidates; enforcement.json vanSeedSource: Time Trial fresh per run, saved with result and ghost) enforces the player
+- Traffic is identical when only the van seed differs; a test proves it with the same rules and values from tuning; a test proves a flash above the limit and none below
+
+## T-033 Camera van design, traffic sizes, r1s1 text fixes (on the T-021 branch; T-021 merges after this)
+owner: game-designer · status: done
+paths: docs/GDD.md, data/levels/r1_a406_westbound.json, data/levels/routes.json, data/tuning/traffic.json, data/tuning/enforcement.json, data/tuning/hud.json, docs/reports/T-021-game-designer.md, docs/reports/T-033-game-designer.md
+depends: T-021
+spec: DECISIONS D-P08; T-021 report "next task"
+acceptance:
+- GDD §9.1 item 5 and a short van section: what the van looks like, how it warns, its limit and tolerance; GDD §6.1 says r1s1 ≈ 5.3 km
+- r1s1 level data lists at least 3 van candidate spots on the westbound carriageway (distance along route, side), chosen from road geometry only, method recorded; `type: mobileSpeed`, `source: design`, `illustrative: true`, no osmNode (security report §3 conditions 1-5)
+- Fix every shortened "Charlie Brown's Roundabout" (route name, r1s1 section name, keyPoints[1], GDD) as listed in docs/reports/T-020-T-021-security-compliance.md §2
+- traffic.json gains sizesMetres for every vehicle type, accelMps2 and laneOwnershipThreshold
+- Section names never shorten "Charlie Brown's Roundabout"
+- All JSON valid; security-compliance approves the van wording
+- T-021 review shoulds 1-4 and the routes.json so_i_r1_02 fix (docs/reports/T-021-code-reviewer.md)
+
+## T-029 Saves and feel
+owner: platform-ui-engineer · status: review
+paths: Packages/GameServices/Sources/GameServices/**, Packages/GameServices/Tests/GameServicesTests/**
+depends: T-003
+acceptance:
+- As in the architect report T-029, plus ARCHITECTURE §9 binding rules (backup restore re-signs without a tamper message; failed Keychain read never creates a new key or overwrites the save)
+
+## T-023 Driving and contact
+owner: gameplay-engineer · status: todo
+depends: T-022, T-024, T-025
+acceptance:
+- As in the architect report T-023
+- Simulation constructs the real TrafficDirector(tuning:mphToMps:tags:) (T-024 note 1)
+
+## T-024b Traffic: opposing carriageway, signals and slice gaps
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
+depends: T-024, T-022
+spec: docs/GDD.md §4.3, §9.1 item 4 (full traffic rules on both carriageways)
+acceptance:
+- Traffic on the opposing carriageway; traffic obeys signals on r1s1; any other §4.3 rule the slice needs, each with a test
+- Vehicle sizes read from traffic.json once the designer adds them
+
+## T-027 World rendering and RunSession (perf spike first; Charlie Brown's screenshot)
+owner: gameplay-engineer · status: todo
+depends: T-020, T-023
+
+## T-026 Scoring, Time Trial and economy
+owner: gameplay-engineer · status: todo
+depends: T-023, T-025
+
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore, see T-029 report)
+owner: platform-ui-engineer · status: todo
+depends: T-026, T-027, T-028, T-029
+
+## T-032 Slice QA
+owner: qa-engineer · status: todo
+depends: T-031
+
 ## Milestone 0 — Concept and foundation
 Input: docs/BRIEF.md. Concept checkpoint (user approves GDD, MONETIZATION, GROWTH, name) comes before T-003 starts.
 
@@ -145,3 +284,30 @@ acceptance:
 - Real shop names and the real-to-spin-off mapping live only in secrets/shop-names.md and secrets/banned-names.txt (one name per line), git-ignored
 - docs/reports/T-007-game-designer.md keeps slot ids and shop types only
 - ev_a12_showdown cardText is "Time trial on the A12, Redbridge to Mile End."
+
+## T-035 Save limits in tuning; T-033 review shoulds; tutorial van step
+owner: game-designer · status: todo
+paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json, data/tuning/enforcement.json, data/tuning/tutorial.json, data/levels/T-007*, docs/GDD.md
+depends: none
+spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1; T-033 code review shoulds (below)
+acceptance:
+- Coins cap, XP cap and minimum physical run time for r1s1 in tuning; JSON valid
+- enforcement.json mobileVan.modes includes timeTrial (or documents the timeTrialSections override)
+- GDD 4.6.1 covers van4 at a side-road mouth (30° from the service road)
+- tutorial.json step 4 triggers on the first camera on the player's carriageway (the van), first run locked to r1s1_van1
+- T-007 catalogue so_i_r1_02 is a Turkish-style takeaway
+
+## T-036 Slice sounds (engine, tyres, camera flash, UI)
+owner: art-audio · status: todo
+paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
+depends: T-030
+acceptance:
+- £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
+
+## T-034 Remove real shop/brand names from older docs (public repo)
+owner: security-compliance · status: todo
+paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md
+depends: none (producer authorises security-compliance to edit these docs for this purpose only)
+spec: docs/reports/T-020-T-021-security-compliance.md §1 should
+acceptance:
+- Real names replaced with spin-off ids or generic words; audit over docs/ (excluding screenshots) gives 0 hits
