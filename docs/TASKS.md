@@ -414,6 +414,14 @@ acceptance:
 - No road surface crosses the player's or the opposing carriageway with a height gap between 0.3 m and 5 m; a test on the shipped route proves it (found: sd23124794_450555149_b 1.30 m and sd556736878_34966128_f 1.51 m over rt14; 2.06 m and 0.65 m over op130751517)
 - The player's route, medal distances, cameras, vans and signals are unchanged; cut side roads end in a closure the player can see
 
+## T-052 DEBUG autopilot reaches the finish
+owner: gameplay-engineer · status: doing
+paths: Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift, Packages/GameWorld/Tests/GameWorldTests/**, docs/reports/T-052-gameplay-engineer.md
+depends: T-027
+acceptance:
+- With the DEBUG autopilot a full r1s1 run through RunSession ends .finished within the time cap; a headless test proves it
+- It stays on the route (no closed slip roads) and yields to traffic and red lights; nothing of it is in a Release build
+
 ## T-049 Vehicle lamps sit proud of the body (flicker)
 owner: art-audio · status: done
 paths: Assets/Source/gen_assets.py, Packages/WorldAssets/Sources/**/*.usdz, docs/reports/T-049-art-audio.md
