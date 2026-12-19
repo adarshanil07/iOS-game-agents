@@ -151,6 +151,7 @@ owner: game-designer · status: done
 paths: docs/GDD.md, data/tuning/**, data/levels/**, docs/reports/T-001-game-designer.md
 spec: docs/BRIEF.md (all sections)
 acceptance:
+- WorldAssets test: every file in Resources has exactly one manifest entry and vice versa (T-030 review)
 - docs/GDD.md follows docs/templates/GDD.md and every rule is testable
 - Covers controls, all 5 modes (Drive Together as design-only), scoring, penalties, progression, cars list, police heat 1-5, camera types, side-road rule
 - States the section-vs-scale choice for routes 1 and 2 and the M11 J5 direction assumption (checked against OpenStreetMap junction layout)
@@ -306,7 +307,6 @@ paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md, A
 depends: T-030
 acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
-- T-030 re-check shoulds: gen_assets.py asserts FreeType instead of silent bitmap fallback; fix the camera housing comment; report says 20 models
 
 ## T-034 Remove real shop/brand names from older docs (public repo)
 owner: security-compliance · status: todo
