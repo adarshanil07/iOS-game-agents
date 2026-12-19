@@ -73,7 +73,7 @@ acceptance:
 - Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
 
 ## T-022 Road network
-owner: gameplay-engineer · status: review
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Tests/CoreTestSupport/**
 depends: T-020
 acceptance:
@@ -114,12 +114,15 @@ acceptance:
 
 ## T-023 Driving and contact
 owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Math/**, Packages/GameCore/Sources/GameCore/Tuning/**, Packages/GameCore/Sources/GameCore/Simulation.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, Packages/GameCore/Sources/Enforcement/** (review shoulds only)
 depends: T-022, T-024, T-025
+spec: GDD §4.1, §4.2; cars.json, world.json, controls.json reverse
 acceptance:
 - As in the architect report T-023
 - Simulation constructs the real TrafficDirector(tuning:mphToMps:tags:) (T-024 note 1)
 - Simulation builds the real CameraEnforcer(tuning:mphToMps:road:run:) (throws), calls updateTraffic(_:) before step, applies ticket penalties once and the first-run no-fine rule; VanRunInfo.vanSeed fed from the T-020b contract vanSeed (T-025 report)
 - Test on the real r1s1 route: cam1/cam2 never flash the westbound player
+- Road queries: pass the vehicle's real pose.y to cover/locate (never 0); RoutePosition.lateralMetres is from the carriageway centre, not a lane offset (T-022 review)
 - T-025 review shoulds (Enforcement paths allowed for these only): skip cameras far from the player each tick; unroll the tuple-array literal in EnforcementGeometry.segment; keep pass state on a locate blip (no second ticket)
 - CameraEnforcer: a van pass with speeding but sight blocked on every speeding tick is "unseen" (GDD 4.6.1, D-42): no cameraPassedLegally, no points
 - Simulation zeroes the coin fine on the first run and acts on endsRun / breaksChain; traffic invariance across van seeds tested at Simulation level
@@ -134,7 +137,7 @@ acceptance:
 - Vehicle sizes read from traffic.json once the designer adds them
 
 ## T-027 World rendering and RunSession (perf spike first; Charlie Brown's screenshot)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 depends: T-020, T-023
 
 ## T-026 Scoring, Time Trial and economy
@@ -349,6 +352,18 @@ acceptance:
 - Splash credits shown at least 5 s or until dismissed; Settings > About > Data licences lists Provenance.attributions plus the static rule 5 lines (OSM, Crown copyright/OGL, fonts)
 - Camera-position note from GDD (illustrative cameras) in About
 - UI test finds the exact Provenance.osmAttribution text; screenshot of the About screen; security-compliance approves
+
+## T-022b Road network review follow-ups
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**
+depends: T-022
+spec: T-022 code review shoulds 1-4 (in the producer's summary below)
+acceptance:
+- onRouteCarriageway gated on surface offset; test with a point 20 m off the road
+- Stop lines: no silent drop of a second signal on one road; nearest line ahead of the car is returned; test on r1s1
+- SpatialGrid guards non-finite positions (returns nil, never traps)
+- Tests: remove the tautology and vacuous expect; stacked-road locate test proving y disambiguation; routePosition(start).routeYaw == startPose.yaw; locate perf bound ≈20 µs
+- findOpposing constants move to data (designer adds them) or are documented
 
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo

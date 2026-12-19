@@ -75,3 +75,6 @@ The user wants the vertical slice on TestFlight once it passes QA. Internal test
 
 ## 2026-12-19 · D-P12 Apple Team ID kept out of the public repo (producer)
 The user supplied the Apple Developer Team ID. It is not a secret, but the repo is public, so it lives in git-ignored `secrets/apple-team-id.txt`. The architect wires signing through a git-ignored `Config/Signing.local.xcconfig` (DEVELOPMENT_TEAM) that is optional for simulator builds; release-manager uses it for archives. The App Store Connect app record and internal tester group exist (user, D-P11).
+
+## 2026-12-19 · D-P13 Ownership exceptions recorded (producer)
+T-022 edited Packages/GameCore/Tests/CoreTestSupportTests/StraightRoadTests.swift and, in its fix round, Packages/GameCore/Sources/Enforcement/VanPlacement.swift (Time Trial vans only on timeTrialSections). Both were directed by the producer to fix a main-branch break between T-025 and T-035; reviewed and approved.
