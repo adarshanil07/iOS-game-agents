@@ -1,6 +1,9 @@
 # Decisions
 owner: technical-architect (tech) and producer (scope). Newest first.
 
+## 2026-12-19 · D-P06 Foundation checkpoint approved (producer, delegated)
+Approved docs/ARCHITECTURE.md and the starter project (T-003): gate PASS on iPhone 17 Pro, code-reviewer approve (after fix round 1), security-compliance approve. Min iOS 26.0. Vertical slice follows the architect's 4-wave plan (docs/reports/T-003-technical-architect.md) with at most 3 agents at once; order by critical path T-020 → T-022 → T-023 → T-026 → T-031.
+
 ## 2026-12-19 · D-P05 Real shop names leave the public repo; history left for the user (producer)
 Security R-19: real shop names and the real-to-spin-off mapping are kept in git-ignored secrets/ from T-013 onward. Commit 76d4eeb (already pushed, public) still contains them in docs/reports/T-007-game-designer.md. Removing them from history needs a force push, which the producer must not do; the user decides in the morning whether to make the repo private and/or rewrite history.
 

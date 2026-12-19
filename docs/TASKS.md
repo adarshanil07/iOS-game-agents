@@ -48,7 +48,7 @@ acceptance:
 - Open risks listed in docs/SECURITY.md
 
 ## T-003 Architecture, contracts and starter project
-owner: technical-architect · status: review
+owner: technical-architect · status: done
 paths: docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-003-technical-architect.md, App/**, Packages/**, UITests/**, Config/**, tools/**, *.xcodeproj, *.xcworkspace, .gate-scheme, .gitignore
 depends: T-001, T-005, Concept checkpoint
 spec: docs/BRIEF.md#13-first-steps (step 4), docs/GDD.md
