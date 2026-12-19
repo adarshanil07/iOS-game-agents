@@ -68,6 +68,7 @@ acceptance:
 - ARCHITECTURE.md:178 and Provenance.attributions emit the SECURITY rule 5 OSM string word for word (docs/reports/T-030-security-compliance.md)
 - Signing: optional git-ignored Config/Signing.local.xcconfig sets DEVELOPMENT_TEAM from secrets/apple-team-id.txt; simulator gate still passes without it (D-P12)
 - scripts/gate.sh runs every package's tests (GameServices tests were skipped in T-029); GameServices depends on WorldAssets (sounds)
+- Contracts: van CameraData gains a placement field (verge | sideRoadMouth) (T-020 re-review)
 - Contracts: FeelPlaying gains setReduceMotion and setEffectsVolume
 - Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
 

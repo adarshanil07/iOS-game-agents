@@ -13,3 +13,12 @@ Checked OK: ownership; no "M&S" left (A&Z used); banned list loaded first and bu
 - LevelInput.swift `Defaults` holds modelling numbers in code; consider data/tuning.
 - Dijkstra by linear scan ×40: fine for r1s1, slow for long sections.
 - audit over data/routes/* not covered by a test; producer runs it with the real banned list.
+
+## Re-review after T-020c (saved by producer) · changes-needed, 2 must, 3 should
+Verified OK: own-way camera matching (cam1 op1532189723, cam2 op130751868, both opposing); vans as .mobileVan origin design on rt05/rt12/rt14/rt20, left side, 1.5 m verge from tuning; self-audit deletes and throws, prints entry numbers only; fetch rejects remark/empty/undated; failsClosedWithoutBannedList asserts bannedListUnreadable; determinism.
+1. [must] Finish snaps to a graph node (RoutePlanner.swift ~1190-1215, RouteBuilder.swift ~1010): route ends ≈48 m short (5240.5 vs ≈5273 m; finish ≈152 m past cam2, not 200 m). Target the first node downstream of the finish projection (or add the projected point as last vertex); throw if the finish projection clamps to the polyline end and is >≈5 m away. Rebuild r1s1, expect ≈5273 m (±16).
+2. [must] Fixture finish sits on a node so tests can't catch this: add a mid-segment finish fixture asserting length; tighten r1s1 test from >3000 to 5273 ±20 m.
+3. [should] r1s1 test for van placement on a multi-road route (preceding road lengths + triggerDistance ≈ atM + start offset).
+4. [should] HardeningTests ~1870/1873 assert the specific error message; throw on unknown van `side`.
+5. [should] Commands.swift ~179-189: write to temp, audit, then move into place (don't overwrite the committed file before audit).
+Follow-ups: finishSnapMetres reports projection distance; check the ≈16 m level-data inconsistency (way start ≈4750 vs section 4734); van placement field in contract (architect, T-020b).
