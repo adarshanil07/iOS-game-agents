@@ -372,12 +372,13 @@ acceptance:
 - Tests: remove the tautology and vacuous expect; stacked-road locate test proving y disambiguation; routePosition(start).routeYaw == startPose.yaw; locate perf bound ≈20 µs
 - findOpposing constants move to data (designer adds them) or are documented
 
-## T-040 Coasting deceleration in cars.json
+## T-040 Coasting deceleration in cars.json; traffic medianAllowanceMetres
 owner: game-designer · status: todo
-paths: data/tuning/cars.json, docs/GDD.md
+paths: data/tuning/cars.json, data/tuning/traffic.json, docs/GDD.md
 depends: T-023
 spec: docs/reports/T-023-gameplay-engineer.md note 2
 acceptance:
+- traffic.json gains medianAllowanceMetres (12 m now in code; where oncoming traffic appears) (T-024b review)
 - cars.json gains coastDecelMps2 (engine braking when no pedal) per car, with the reason in GDD §4.1; JSON valid
 
 ## T-023b Driving review follow-ups (per-tick cost, tests)
@@ -402,12 +403,24 @@ acceptance:
 - Replay digest test documented as same-machine until the switch lands
 
 ## T-042 Credits UI test race (gate flake)
-owner: qa-engineer · status: todo
+owner: qa-engineer · status: doing
 paths: UITests/CreditsUITests.swift
 depends: T-039
 spec: T-039 code review should 1
 acceptance:
 - testSplashShowsOSMAttributionAndDismisses no longer races the 5 s auto-dismiss (tolerant tap like test 2, then assert the root title, or a launch argument that disables auto-close in UI tests); exact OSM text still asserted; passes 5 runs in a row
+
+## T-024c Traffic review follow-ups (signals, per-tick cost)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
+depends: T-024b
+spec: T-024b code review shoulds 1-3, 5 and benchmark note
+acceptance:
+- Amber stop decel capped at comfortableBrake (GDD "comfortable"); end-to-end amber test: room → stops at the line, too close → goes through
+- Signal lookup skips far signals / caches the index (no cars × signals string compare per tick)
+- Opposing full scans staggered by slot; lane-width sums cached
+- Benchmark second case on DualRoad (oncoming + a signal) at 40 cars within the existing 0.5 ms bound (do not loosen)
+- Opposing anchor can't jump to a crossing road: test on the real r1s1 graph (with T-026's integration test)
 
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo
