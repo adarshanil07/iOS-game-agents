@@ -128,3 +128,99 @@ func loadR1S1() throws -> RoadGraph {
         #expect(deck.position.y > 5)
     }
 }
+
+/// T-048: heights are continuous where roads link.
+@Suite struct RoadGraphHeightContinuityTests {
+    private func route() throws -> RouteSectionData {
+        var url = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { url.deleteLastPathComponent() }
+        let data = try Data(contentsOf: url.appendingPathComponent("data/routes/r1s1.route.json"))
+        return try JSONDecoder().decode(RouteSectionData.self, from: data)
+    }
+
+    @Test func linkedRoadEndsMeetWithin5cmInHeight() throws {
+        let r = try route()
+        let roads = Dictionary(uniqueKeysWithValues: r.roads.map { ($0.id, $0) })
+        var checked = 0
+        for j in r.junctions {
+            for l in j.links {
+                let a = try #require(roads[l.from.road]?.centreline.last)
+                let b = try #require(roads[l.to.road]?.centreline.first)
+                #expect(abs(a.y - b.y) <= 0.05, "\(l.from.road) -> \(l.to.road)")
+                checked += 1
+            }
+        }
+        #expect(checked > 40)
+        // Carriageways that meet end to end without a junction record (same plan point).
+        var ends: [(RoadID, Vec3)] = []
+        for road in r.roads { if let f = road.centreline.first, let l = road.centreline.last { ends += [(road.id, f), (road.id, l)] } }
+        for i in ends.indices { for k in (i + 1)..<ends.count where ends[i].0 != ends[k].0 {
+            let (p, q) = (ends[i].1, ends[k].1)
+            if abs(p.x - q.x) < 0.05, abs(p.z - q.z) < 0.05 { #expect(abs(p.y - q.y) <= 0.05, "\(ends[i].0) / \(ends[k].0)") }
+        } }
+    }
+
+    @Test func noRoadIsSteeperThanDrivable() throws {
+        for road in try route().roads {
+            for (a, b) in zip(road.centreline, road.centreline.dropFirst()) {
+                let run = ((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)).squareRoot()
+                if run > 0.5 { #expect(abs(b.y - a.y) / run <= 0.12, "\(road.id)") }
+            }
+        }
+    }
+
+    /// T-051: no road surface crosses another with a height gap between 0.3 m and 5 m (the car would drive through it).
+    @Test func noRoadSurfaceCrossesAnotherInTheDriveThroughBand() throws {
+        let roads = try route().roads
+        func hit(_ a: Vec3, _ b: Vec3, _ c: Vec3, _ e: Vec3) -> (Double, Double)? {
+            let rx = b.x - a.x, rz = b.z - a.z, sx = e.x - c.x, sz = e.z - c.z
+            let den = rx * sz - rz * sx
+            guard abs(den) > 1e-9 else { return nil }
+            let t = ((c.x - a.x) * sz - (c.z - a.z) * sx) / den, u = ((c.x - a.x) * rz - (c.z - a.z) * rx) / den
+            return (0...1).contains(t) && (0...1).contains(u) ? (t, u) : nil
+        }
+        var crossings = 0
+        for i in roads.indices {
+            for j in roads.indices where j > i {
+                for (a, b) in zip(roads[i].centreline, roads[i].centreline.dropFirst()) {
+                    for (c, e) in zip(roads[j].centreline, roads[j].centreline.dropFirst()) {
+                        guard let (t, u) = hit(a, b, c, e) else { continue }
+                        crossings += 1
+                        let gap = abs((a.y + t * (b.y - a.y)) - (c.y + u * (e.y - c.y)))
+                        #expect(!(0.3...5.0).contains(gap), "\(roads[i].id) x \(roads[j].id): \(gap) m")
+                    }
+                }
+            }
+        }
+        #expect(crossings > 0)
+    }
+
+    /// T-051 fix round 1: a solid prop's rotated footprint never touches the surface (centre line distance below half
+    /// the summed lane widths) of a route, opposing or junction road, so a car near the kerb cannot hit a barrier.
+    @Test func noSolidPropOverlapsARouteOpposingOrJunctionRoadSurface() throws {
+        let data = try route()
+        let carriageways = data.roads.filter { $0.role != .sideRoad }
+        func dist(_ p: (Double, Double), _ a: Vec3, _ b: Vec3) -> Double {
+            let dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz
+            let t = l2 == 0 ? 0 : min(max(((p.0 - a.x) * dx + (p.1 - a.z) * dz) / l2, 0), 1)
+            return ((p.0 - a.x - t * dx) * (p.0 - a.x - t * dx) + (p.1 - a.z - t * dz) * (p.1 - a.z - t * dz)).squareRoot()
+        }
+        var solids = 0
+        for prop in data.props where prop.solid {
+            solids += 1
+            let (c, s) = (cos(prop.pose.yaw), sin(prop.pose.yaw))
+            let hx = prop.size.x / 2, hz = prop.size.z / 2
+            var corners: [(Double, Double)] = []
+            for i in 0...16 { for j in 0...4 {
+                let u = -hx + 2 * hx * Double(i) / 16, v = -hz + 2 * hz * Double(j) / 4
+                corners.append((prop.pose.position.x + u * c + v * s, prop.pose.position.z - u * s + v * c))
+            } }
+            for road in carriageways where road.centreline.count > 1 {
+                let half = road.lanes.reduce(0) { $0 + $1.widthMetres } / 2
+                let nearest = corners.map { p in zip(road.centreline, road.centreline.dropFirst()).map { dist(p, $0, $1) }.min() ?? .infinity }.min() ?? .infinity
+                #expect(nearest >= half - 0.01, "\(prop.kind) at \(prop.pose.position.x), \(prop.pose.position.z) overlaps \(road.id) by \(half - nearest) m")
+            }
+        }
+        #expect(solids > 0)
+    }
+}

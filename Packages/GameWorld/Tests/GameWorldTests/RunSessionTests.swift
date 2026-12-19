@@ -47,6 +47,10 @@ private func loadSession() async throws -> RunSession {
         let world = try RouteWorldBuilder.build(geometry)
         let models = try await SceneModels.load()
         let tuning = try CoreTuning.load(TuningLoader(source: .directory(root.appending(path: "data/tuning"))))
+        // Counted: the player plus `maxActiveVehicles` traffic cars (the cap the TrafficDirector enforces).
+        // NOT counted: police cars (PoliceDirector spawns them outside that cap, each one is a saloon model =
+        // 1 draw) and the helicopter (no model, so no draw). Follow-up: add a police allowance once police.json
+        // fixes a maximum; until then the 150-draw margin at the busiest preset has to cover them.
         let maxVehicles = tuning.traffic.maxActiveVehicles
         let vehicleParts = SceneModels.vehicleAssets.map { models.parts(of: $0) }.max() ?? 0
         let propParts = SceneModels.propAssets.map { models.parts(of: $0) }.max() ?? 0

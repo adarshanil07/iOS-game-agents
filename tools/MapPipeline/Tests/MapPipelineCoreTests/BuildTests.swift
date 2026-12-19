@@ -323,7 +323,7 @@ struct BuildR1S1Tests {
             let drivable = try #require(r.drivableLengthMetres, "\(r.id)")
             let total = Polyline(r.centreline).total
             #expect(drivable <= 200.01, "\(r.id)")
-            #expect(drivable >= 30 || abs(drivable - total) < 0.05, "\(r.id) drivable \(drivable) of \(total)")
+            #expect(drivable >= 30 || abs(drivable - total) < 0.05, "\(r.id) drivable \(drivable) of \(total)")   // T-051 stubs: drivable == total
             #expect(r.blockKind != nil, "\(r.id)")
         }
     }
@@ -337,5 +337,180 @@ struct BuildR1S1Tests {
         #expect(route.junctions.contains { !$0.links.isEmpty })
         #expect(route.coverZones.contains { $0.kind == .flyover })
         #expect(route.provenance.attributions.contains { $0.contains("OpenStreetMap") })
+    }
+}
+
+@Suite("Height continuity (T-048)")
+struct HeightContinuityTests {
+    /// A short bridge way (ground to deck, too short to reach full height) joined to a long deck way.
+    @Test("a short ramp and the deck way that continues it meet at one height, within the ramp grade")
+    func sharedNodeHasOneHeight() throws {
+        var b = Fixture.Builder()
+        let ground = b.way([(100, 0), (0, 0)], tags: ["highway": "trunk", "oneway": "yes"])
+        let ramp = b.way([(0, 0), (-60, 0)], tags: ["highway": "trunk", "oneway": "yes", "bridge": "yes", "layer": "1"],
+                         nodeIDs: [ground.nodes[1], b.nextNode]); b.nextNode += 1
+        let deck = b.way([(-60, 0), (-160, 0), (-260, 0), (-360, 0)], tags: ["highway": "trunk", "oneway": "yes", "bridge": "yes", "layer": "1"],
+                         nodeIDs: [ramp.nodes[1]] + (0..<3).map { _ in defer { b.nextNode += 1 }; return b.nextNode })
+        let model = RoadModel(osm: try OSMData(json: b.json), projection: Fixture.projection, banned: try BannedNames(names: ["Acme"]))
+        let rampEnd = model.point(ramp.id, 1), deckStart = model.point(deck.id, 0)
+        #expect(rampEnd.y == deckStart.y)
+        #expect(rampEnd.y > 4 && rampEnd.y < 7)                 // below full deck: 60 m at 8%
+        #expect(model.point(deck.id, 3).y == 7)                  // the deck still reaches full height
+        for w in [ground.id, ramp.id, deck.id] {
+            let h = model.wayHeights[w] ?? []
+            #expect(zip(h, h.dropFirst()).allSatisfy { abs($1 - $0) <= 0.08 * 100.01 })
+        }
+    }
+
+    @Test("the smoother levels the shipped file's linked ends and changes nothing but heights")
+    func smoothsOnlyHeights() throws {
+        let original = try BuildR1S1Tests.load()
+        let smooth = try HeightSmoother.smooth(original)
+        #expect(try HeightSmoother.steps(in: smooth).isEmpty)
+        #expect(try HeightSmoother.smooth(smooth) == smooth)          // idempotent: the shipped file is already smooth
+        var flat = smooth
+        for i in flat.roads.indices { flat.roads[i].centreline = flat.roads[i].centreline.map { Vec3($0.x, 0, $0.z) } }
+        var flatOriginal = original
+        for i in flatOriginal.roads.indices { flatOriginal.roads[i].centreline = flatOriginal.roads[i].centreline.map { Vec3($0.x, 0, $0.z) } }
+        #expect(flat == flatOriginal)
+    }
+
+    @Test("the smoother removes a step it is given and leaves the decks alone")
+    func removesAStep() throws {
+        var route = try BuildR1S1Tests.load()
+        let i = try #require(route.roads.firstIndex { $0.id == "rt03" })
+        route.roads[i].centreline[0].y = 7
+        route.roads[i - 1].centreline[route.roads[i - 1].centreline.count - 1].y = 6.2
+        #expect(try HeightSmoother.steps(in: route).count >= 1)
+        let fixed = try HeightSmoother.smooth(route)
+        #expect(try HeightSmoother.steps(in: fixed).isEmpty)
+        #expect(fixed.roads[i].centreline.map(\.y).max() == 7)
+    }
+}
+
+@Suite("Side-road bridges clear the carriageway (T-051)")
+struct BridgeClearanceTests {
+    @Test("the shipped route has no road surface crossing another 0.3 to 5 m above or below it")
+    func noLowCrossings() throws {
+        #expect(try BridgeClearance.crossings(in: BuildR1S1Tests.load()).isEmpty)
+    }
+
+    @Test("the cut side road is a stub closed by its own block; the one too short to hold a block clear of the ring is dropped with its link")
+    func cutRoadsAreClosed() throws {
+        let route = try BuildR1S1Tests.load()
+        let id = "sd23124794_450555149_b"
+        let r = try #require(route.roads.first { $0.id == RoadID(id) })
+        let end = try #require(r.centreline.last)
+        let total = Polyline(r.centreline).total
+        #expect(abs((r.drivableLengthMetres ?? -1) - total) < 0.05, "\(id)")
+        #expect(r.centreline.allSatisfy { $0.y == r.centreline[0].y })
+        #expect(r.speedLimits.last.map { $0.toMetres <= total + 0.01 } == true)
+        let block = try #require(route.props.first { $0.kind == "block.\(r.blockKind ?? "")" && hypot($0.pose.position.x - end.x, $0.pose.position.z - end.z) < 0.1 }, "\(id) has a block at its end")
+        #expect(block.solid)
+        #expect(route.junctions.flatMap(\.links).filter { $0.from.road == r.id || $0.to.road == r.id }.count == 1)
+        // The 2 m stub on the A406 roundabout could not hold its barrier clear of the ring: road, link, junction, block are gone.
+        #expect(!route.roads.contains { $0.id == "sd556736878_34966128_f" })
+        #expect(!route.junctions.contains { $0.id == "j34966128" })
+        #expect(!route.props.contains { $0.kind == "block.roadClosedBarrier" && hypot($0.pose.position.x + 3021.8, $0.pose.position.z + 1199.58) < 1 })
+        for l in route.junctions.flatMap(\.links) {
+            #expect(route.roads.contains { $0.id == l.from.road } && route.roads.contains { $0.id == l.to.road })
+        }
+    }
+
+    @Test("no solid prop overlaps the surface of a route, opposing or junction road")
+    func noSolidPropOnACarriageway() throws {
+        let route = try BuildR1S1Tests.load()
+        let carriageways = route.roads.filter { $0.role != .sideRoad }
+        for p in route.props where p.solid {
+            #expect(BridgeClearance.overlaps(p, carriageways).isEmpty, "\(p.kind) at \(p.pose.position.x), \(p.pose.position.z)")
+        }
+    }
+
+    /// The original (pre-cut) deck of a shipped side road, rebuilt on the shipped file so the pipeline has work to do.
+    private func withOldDeck() throws -> (route: RouteSectionData, index: Int) {
+        var route = try BuildR1S1Tests.load()
+        let i = try #require(route.roads.firstIndex { $0.id == "sd23124794_450555149_b" })
+        route.roads[i].centreline = [Vec3(-2782.06, 0, -1189.13), Vec3(-2795.42, 0.95, -1167.54), Vec3(-2800.42, 2.09, -1147.42), Vec3(-2799.6, 0, -1121.36), Vec3(-2784.24, 0, -1073.38)]
+        route.roads[i].drivableLengthMetres = Polyline(route.roads[i].centreline).total
+        let k = try #require(route.props.firstIndex { $0.kind.hasPrefix("block.") && hypot($0.pose.position.x + 2798.26, $0.pose.position.z + 1158.08) < 1 })
+        route.props[k].pose = Pose(position: Vec3(-2784.24, 0, -1073.38), yaw: 0)
+        return (route, i)
+    }
+
+    @Test("a cut road with no block kind, or no block near its old end, makes the pipeline throw")
+    func failsClosedWithoutBlock() throws {
+        var (route, i) = try withOldDeck()
+        let original = route
+        route.props.removeAll { $0.kind.hasPrefix("block.") && hypot($0.pose.position.x + 2784.24, $0.pose.position.z + 1073.38) < 1 }
+        #expect(throws: PipelineError.self) { try BridgeClearance.apply(route) }
+        route = original
+        route.roads[i].blockKind = nil
+        #expect(throws: PipelineError.self) { try BridgeClearance.apply(route) }
+    }
+
+    @Test("a crossing left after cutting makes the pipeline throw")
+    func failsClosedOnCrossingLeft() throws {
+        var (route, _) = try withOldDeck()
+        // A route-role road crossing the same crossed road is not a side road, so it is never cut and the crossing stays.
+        var rogue = try #require(route.roads.first { $0.role == .opposing })
+        rogue.id = "rogue"
+        rogue.role = .route
+        rogue.centreline = [Vec3(-2830, 0, -1140), Vec3(-2795, 1.2, -1140), Vec3(-2770, 0, -1140)]
+        route.roads.append(rogue)
+        #expect(throws: PipelineError.self) { try BridgeClearance.apply(route) }
+    }
+
+    /// The old deck, with a junction road laid right under the whole stub, so no block can sit clear of it.
+    private func withRingUnderStub() throws -> (route: RouteSectionData, index: Int) {
+        var (route, i) = try withOldDeck()
+        var ring = try #require(route.roads.first { $0.role == .junction })
+        ring.id = "ringUnderStub"
+        ring.centreline = [Vec3(-2782.06, 0, -1189.13), Vec3(-2795.42, 0, -1167.54), Vec3(-2798.3, 0, -1150)]
+        route.roads.append(ring)
+        return (route, i)
+    }
+
+    @Test("a stub that cannot hold its block clear of a junction road is dropped with its block and links")
+    func dropsRoadThatCannotBeClosedClear() throws {
+        let (route, i) = try withRingUnderStub()
+        let id = route.roads[i].id
+        let fixed = try BridgeClearance.apply(route)
+        #expect(!fixed.roads.contains { $0.id == id })
+        #expect(fixed.props.count == route.props.count - 1)
+        #expect(!fixed.junctions.flatMap(\.links).contains { $0.from.road == id || $0.to.road == id })
+        #expect(try BridgeClearance.crossings(in: fixed).isEmpty)
+    }
+
+    @Test("dropping a road that another record still names makes the pipeline throw")
+    func failsClosedOnDanglingReference() throws {
+        var (route, i) = try withRingUnderStub()
+        route.cameras[0].enforcesRoad = route.roads[i].id
+        #expect(throws: PipelineError.self) { try BridgeClearance.apply(route) }
+    }
+
+    @Test("a side road whose deck crosses a carriageway 1.3 m up is cut before it; the cut is idempotent and moves nothing else")
+    func cutsAndIsIdempotent() throws {
+        // Put the old deck back: the file already holds the fix, so rebuild the problem on a copy.
+        let original = try BuildR1S1Tests.load()
+        let (route, i) = try withOldDeck()
+        #expect(try !BridgeClearance.crossings(in: route).isEmpty)
+        let fixed = try BridgeClearance.apply(route)
+        #expect(try BridgeClearance.crossings(in: fixed).isEmpty)
+        #expect(try BridgeClearance.apply(fixed) == fixed)
+        #expect(fixed.roads.count == original.roads.count)
+        #expect(fixed.roads.enumerated().allSatisfy { $0.offset == i || $0.element == original.roads[$0.offset] })
+        #expect(fixed.junctions == original.junctions)
+    }
+
+    @Test("duplicate road ids and non-finite heights are rejected with an error")
+    func smootherRejectsBadInput() throws {
+        var route = try BuildR1S1Tests.load()
+        var dup = route
+        dup.roads.append(dup.roads[0])
+        #expect(throws: PipelineError.self) { try HeightSmoother.smooth(dup) }
+        route.roads[0].centreline[0].y = .nan
+        #expect(throws: PipelineError.self) { try HeightSmoother.smooth(route) }
+        #expect(throws: PipelineError.self) { try HeightSmoother.steps(in: route) }
+        #expect(throws: PipelineError.self) { try BridgeClearance.crossings(in: route) }
     }
 }
