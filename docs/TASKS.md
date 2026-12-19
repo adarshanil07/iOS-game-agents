@@ -81,7 +81,7 @@ acceptance:
 - RoadGraph conforms to RoadQuerying with non-optional startPose (construction throws on an empty route); StraightRoad start pose matches its start line
 
 ## T-025 Speed cameras: fixed (AI traffic) and mobile van (player)
-owner: gameplay-engineer · status: review
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/EnforcementTests/**
 depends: T-003, T-033
 spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
@@ -120,6 +120,8 @@ acceptance:
 - Simulation constructs the real TrafficDirector(tuning:mphToMps:tags:) (T-024 note 1)
 - Simulation builds the real CameraEnforcer(tuning:mphToMps:road:run:) (throws), calls updateTraffic(_:) before step, applies ticket penalties once and the first-run no-fine rule; VanRunInfo.vanSeed fed from the T-020b contract vanSeed (T-025 report)
 - Test on the real r1s1 route: cam1/cam2 never flash the westbound player
+- T-025 review shoulds (Enforcement paths allowed for these only): skip cameras far from the player each tick; unroll the tuple-array literal in EnforcementGeometry.segment; keep pass state on a locate blip (no second ticket)
+- Simulation zeroes the coin fine on the first run and acts on endsRun / breaksChain; traffic invariance across van seeds tested at Simulation level
 
 ## T-024b Traffic: opposing carriageway, signals and slice gaps
 owner: gameplay-engineer · status: todo
@@ -313,6 +315,14 @@ paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md, A
 depends: T-030
 acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
+
+## T-038 Clean Licence: van pass with blocked sight
+owner: game-designer · status: todo
+paths: docs/GDD.md, data/tuning/enforcement.json, data/tuning/scoring.json
+depends: none
+spec: T-025 review follow-up
+acceptance:
+- GDD states whether a van pass with the player speeding but sight blocked counts as cameraPassedLegally for Clean Licence scoring
 
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo
