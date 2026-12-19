@@ -36,16 +36,15 @@ enum EnforcementGeometry {
         let (x0, z0) = local(from), (x1, z1) = local(to)
         let halfW = vehicle.size.y / 2, halfL = vehicle.size.x / 2
         var tMin = 0.0, tMax = 1.0
-        for (p0, d, h) in [(x0, x1 - x0, halfW), (z0, z1 - z0, halfL)] {
-            if abs(d) < 1e-12 {
-                if abs(p0) > h { return false }
-            } else {
-                var t0 = (-h - p0) / d, t1 = (h - p0) / d
-                if t0 > t1 { swap(&t0, &t1) }
-                tMin = max(tMin, t0); tMax = min(tMax, t1)
-                if tMin > tMax { return false }
-            }
-        }
-        return true
+        return clip(x0, x1 - x0, halfW, &tMin, &tMax) && clip(z0, z1 - z0, halfL, &tMin, &tMax)
+    }
+
+    /// Slab test on one axis: narrows [tMin, tMax] to where start + t * delta lies within +-half. False if empty.
+    private static func clip(_ start: Double, _ delta: Double, _ half: Double, _ tMin: inout Double, _ tMax: inout Double) -> Bool {
+        if abs(delta) < 1e-12 { return abs(start) <= half }
+        var t0 = (-half - start) / delta, t1 = (half - start) / delta
+        if t0 > t1 { swap(&t0, &t1) }
+        tMin = max(tMin, t0); tMax = min(tMax, t1)
+        return tMin <= tMax
     }
 }

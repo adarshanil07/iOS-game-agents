@@ -12,7 +12,7 @@ let repoTuning = URL(fileURLWithPath: #filePath)
     .appending(path: "data/tuning")
 
 @Suite struct SimulationTests {
-    let setup = RunSetup(mode: .timeTrial, sections: ["r1s1"], car: "nippy", ranked: false, seed: 1_406_001,
+    let setup = RunSetup(mode: .timeTrial, sections: ["t1s1"], car: "nippy", ranked: false, seed: 1_406_001,
                          gameClock: GameClock(weekday: 2, secondsSinceMidnight: 50_400))
 
     @Test func realTuningLoads() throws {
