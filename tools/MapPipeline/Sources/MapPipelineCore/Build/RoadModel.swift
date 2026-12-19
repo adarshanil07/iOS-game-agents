@@ -88,17 +88,31 @@ struct RoadModel: Sendable {
             if let lo = layers.min(), lo > 0 { nodeHeight[node] = Double(lo) * Defaults.layerHeightMetres }
             else if let hi = layers.max(), hi < 0 { nodeHeight[node] = Double(hi) * Defaults.layerHeightMetres }
         }
+        // Ramp limit across the whole network, not per way: a short way between a ground node and a deck node cannot
+        // reach full deck height, and the way that continues from the deck node must start at the same height (a
+        // per-way limit left a 0.8 m step at the joint). Heights are magnitudes here; the sign is restored per way.
+        var mag: [Int64: Double] = [:]
+        for node in nodeWays.keys { mag[node] = abs(nodeHeight[node] ?? 0) }
+        var changed = true
+        while changed {
+            changed = false
+            for id in sortedIDs {
+                guard let w = ways[id] else { continue }
+                let seg = (1..<w.xz.count).map { dist(w.xz[$0], w.xz[$0 - 1]) }
+                for i in 1..<w.nodes.count {
+                    let (p, n) = (w.nodes[i - 1], w.nodes[i])
+                    let limit = Defaults.maxGrade * seg[i - 1]
+                    if let a = mag[p], let b = mag[n] {
+                        if b > a + limit { mag[n] = a + limit; changed = true }
+                        else if a > b + limit { mag[p] = b + limit; changed = true }
+                    }
+                }
+            }
+        }
         for id in sortedIDs {
             guard let w = ways[id] else { continue }
-            var h = w.nodes.map { nodeHeight[$0] ?? 0 }
-            var sign = 1.0
-            if h.contains(where: { $0 < 0 }) { sign = -1 }
-            var a = h.map { abs($0) }
-            let seg = (1..<w.xz.count).map { dist(w.xz[$0], w.xz[$0 - 1]) }
-            for i in 1..<a.count { a[i] = min(a[i], a[i - 1] + Defaults.maxGrade * seg[i - 1]) }
-            for i in stride(from: a.count - 2, through: 0, by: -1) { a[i] = min(a[i], a[i + 1] + Defaults.maxGrade * seg[i]) }
-            for i in 0..<a.count { h[i] = sign * a[i] }
-            wayHeights[id] = h
+            let sign: Double = w.nodes.contains { (nodeHeight[$0] ?? 0) < 0 } ? -1 : 1
+            wayHeights[id] = w.nodes.map { sign * (mag[$0] ?? 0) }
         }
     }
 
