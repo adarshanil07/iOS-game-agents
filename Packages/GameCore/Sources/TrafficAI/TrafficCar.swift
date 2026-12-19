@@ -23,6 +23,9 @@ struct TrafficCar: Sendable {
     var phase: Phase = .idle
     /// Seconds of spin left after a hard contact (R-TRF-6); 0 = driving normally.
     var spinSecondsLeft: Double = 0
+    /// Signal at the end of the car's lane and its stop line, looked up when the car joins a road or lane (R-TRF-4).
+    var stopSignal: SignalID?
+    var stopLineDistance: Double = 0
 
     var length: Double { state.size.x }
     var isSpinning: Bool { spinSecondsLeft > 0 }
