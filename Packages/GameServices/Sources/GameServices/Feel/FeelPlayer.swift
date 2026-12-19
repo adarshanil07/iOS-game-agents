@@ -52,7 +52,7 @@ public final class FeelPlayer: FeelPlaying {
     public func setHapticsEnabled(_ enabled: Bool) { hapticsEnabled = enabled }
     public func setReduceMotion(_ enabled: Bool) { inGameReduceMotion = enabled }
     public func setEffectsVolume(_ volume: Double) { audio.setEffectsVolume(volume) }
-    public func stopAll() { audio.stopAll(); lastContinuous = nil }
+    public func stopAll() { audio.stopAll(); lastContinuous = nil; lastHeat = 0 }
 
     /// Call once at load (before the first countdown) so audio is built off the gameplay path.
     public func warmUp() { audio.warmUp() }

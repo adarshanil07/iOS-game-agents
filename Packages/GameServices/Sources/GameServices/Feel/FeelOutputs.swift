@@ -182,17 +182,17 @@ public final class SynthFeelAudio: FeelAudioOutput {
             engine.connect(windLoop, to: engine.mainMixerNode, format: windBuffer.format)
             windLoopBuffer = windBuffer
         }
-        scheduleLoops()
+        scheduleLoops(afterReset: false)
     }
 
     /// (Re)queues the looping buffers. Players drop their queue when the engine stops, so this runs after resets too.
-    private func scheduleLoops() {
+    private func scheduleLoops(afterReset: Bool = true) {
         engineLoop.stop(); windLoop.stop()
         if let buffer = engineLoopBuffer { engineLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
         if let buffer = windLoopBuffer { windLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
         engineLoop.volume = 0; windLoop.volume = 0
         loopsStarted = false
-        loopsNeedRestart = true
+        loopsNeedRestart = afterReset
     }
 
     /// Engine configuration changed (route change, interruption end): the engine has stopped and the loop players
