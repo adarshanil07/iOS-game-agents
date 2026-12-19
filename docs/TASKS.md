@@ -1,6 +1,93 @@
 # Task board
 owner: producer. Format: see CLAUDE.md. Newest milestone at the top.
 
+## Milestone 1 — Vertical slice (r1s1 Time Trial)
+Full acceptance for each task: docs/reports/T-003-technical-architect.md (same id), plus the extra lines below. Gate SIM per task given in the brief. Max 3 agents at once.
+
+## T-020 Map pipeline: fetch and build r1s1
+owner: gameplay-engineer · status: doing
+paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
+depends: T-003
+spec: docs/ARCHITECTURE.md §7.2, §8; docs/GDD.md §3.2, §4.2, §6.1
+acceptance:
+- As in the architect report T-020
+- Replace the real chain example "M&S" in MapPipeline tests and code comments with the made-up "A&Z" (security S1)
+
+## T-024 Traffic AI
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
+depends: T-003
+spec: docs/GDD.md §4.3, data/tuning/traffic.json
+acceptance:
+- As in the architect report T-024
+
+## T-028 GameUI shell, controls and HUD
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameUI/Sources/GameUI/**, Packages/GameUI/Tests/GameUITests/**, App/** (not App/Competitive/**)
+depends: T-003
+spec: docs/GDD.md §3.3, §3.5, §3b, §4.8, §9.1 items 3, 7, 8, 11
+acceptance:
+- As in the architect report T-028
+
+## T-021 Map-data verification for r1s1
+owner: game-designer · status: todo
+paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, docs/reports/T-021-game-designer.md
+depends: none
+acceptance:
+- As in the architect report T-021
+
+## T-030 Slice art
+owner: art-audio · status: todo
+paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
+depends: T-003
+acceptance:
+- As in the architect report T-030; £0 budget; security-compliance reviews every asset
+
+## T-020b Bundle route files (+ ARCHITECTURE "M&S" example → "A&Z")
+owner: technical-architect · status: todo
+paths: LondonDrive.xcodeproj, docs/ARCHITECTURE.md
+depends: T-020
+
+## T-022 Road network
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Tests/CoreTestSupport/**
+depends: T-020
+acceptance:
+- As in the architect report T-022
+- RoadGraph conforms to RoadQuerying with non-optional startPose (construction throws on an empty route); StraightRoad start pose matches its start line
+
+## T-025 Fixed speed cameras
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/EnforcementTests/**
+depends: T-003
+
+## T-029 Saves and feel
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameServices/Sources/GameServices/**, Packages/GameServices/Tests/GameServicesTests/**
+depends: T-003
+acceptance:
+- As in the architect report T-029, plus ARCHITECTURE §9 binding rules (backup restore re-signs without a tamper message; failed Keychain read never creates a new key or overwrites the save)
+
+## T-023 Driving and contact
+owner: gameplay-engineer · status: todo
+depends: T-022, T-024, T-025
+
+## T-027 World rendering and RunSession (perf spike first; Charlie Brown's screenshot)
+owner: gameplay-engineer · status: todo
+depends: T-020, T-023
+
+## T-026 Scoring, Time Trial and economy
+owner: gameplay-engineer · status: todo
+depends: T-023, T-025
+
+## T-031 Slice integration
+owner: platform-ui-engineer · status: todo
+depends: T-026, T-027, T-028, T-029
+
+## T-032 Slice QA
+owner: qa-engineer · status: todo
+depends: T-031
+
 ## Milestone 0 — Concept and foundation
 Input: docs/BRIEF.md. Concept checkpoint (user approves GDD, MONETIZATION, GROWTH, name) comes before T-003 starts.
 
