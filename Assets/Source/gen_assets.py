@@ -140,8 +140,8 @@ def vehicle(name, L, W, H, cabin, body_rgb, cabin_rgb=(0.15,0.2,0.25), wheelr=0.
     cz,cl,ch=cabin['z'],cabin['lenFrac'],H-(wy+body_h-0.05)
     cabb=[(0,wy+body_h-0.05+ch/2,cz*L,W*0.92,ch,L*cl)]
     wheels=[(sx*wx,wy,z,0.24,wh,wh) for sx in(-1,1) for z in wz]
-    lights=[(sx*(W/2-0.28),wy+body_h*0.6,-L/2+0.01,0.3,0.12,0.02) for sx in (-1,1)]
-    tails=[(sx*(W/2-0.28),wy+body_h*0.6,L/2-0.01,0.3,0.12,0.02) for sx in (-1,1)]
+    lights=[(sx*(W/2-0.28),wy+body_h*0.6,-L/2,0.3,0.12,0.04) for sx in (-1,1)]
+    tails=[(sx*(W/2-0.28),wy+body_h*0.6,L/2,0.3,0.12,0.04) for sx in (-1,1)]
     ms=[mesh('Body',bodyb,'BodyMat'),mesh('Cabin',cabb,'GlassMat'),mesh('Wheels',wheels,'TyreMat'),
         mesh('Headlamps',lights,'LampMat'),mesh('Taillamps',tails,'TailMat')]
     n=tri_count(bodyb+cabb+wheels+lights+tails)
