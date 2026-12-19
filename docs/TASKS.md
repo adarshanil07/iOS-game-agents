@@ -14,7 +14,7 @@ acceptance:
 - Replace the real chain example "M&S" in MapPipeline tests and code comments with the made-up "A&Z" (security S1)
 
 ## T-024 Traffic AI
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
 depends: T-003
 spec: docs/GDD.md §4.3, data/tuning/traffic.json
@@ -30,7 +30,7 @@ acceptance:
 - As in the architect report T-028
 
 ## T-021 Map-data verification for r1s1
-owner: game-designer · status: todo
+owner: game-designer · status: review
 paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, data/tuning/hud.json, docs/reports/T-021-game-designer.md
 depends: none
 acceptance:
@@ -57,10 +57,27 @@ acceptance:
 - As in the architect report T-022
 - RoadGraph conforms to RoadQuerying with non-optional startPose (construction throws on an empty route); StraightRoad start pose matches its start line
 
-## T-025 Fixed speed cameras
+## T-025 Speed cameras: fixed (AI traffic) and mobile van (player)
 owner: gameplay-engineer · status: todo
 paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/EnforcementTests/**
-depends: T-003
+depends: T-003, T-033
+spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
+acceptance:
+- As in the architect report T-025
+- Fixed cameras only enforce their own carriageway (`carriageway` in level data); r1s1 cam1/cam2 never flash the westbound player; a test proves it
+- The mobile van from r1s1 level data enforces the player with the same rules and values from tuning; a test proves a flash above the limit and none below
+
+## T-033 Camera van design, traffic sizes, r1s1 text fixes
+owner: game-designer · status: todo
+paths: docs/GDD.md, data/levels/r1_a406_westbound.json, data/tuning/traffic.json, data/tuning/enforcement.json, docs/reports/T-033-game-designer.md
+depends: T-021
+spec: DECISIONS D-P08; T-021 report "next task"
+acceptance:
+- GDD §9.1 item 5 and a short van section: what the van looks like, how it warns, its limit and tolerance; GDD §6.1 says r1s1 ≈ 5.3 km
+- r1s1 level data places one van on the westbound carriageway (distance along route, lane side) with all numbers in data
+- traffic.json gains sizesMetres for every vehicle type, accelMps2 and laneOwnershipThreshold
+- Section names never shorten "Charlie Brown's Roundabout"
+- All JSON valid; security-compliance approves the van wording
 
 ## T-029 Saves and feel
 owner: platform-ui-engineer · status: todo
@@ -72,6 +89,18 @@ acceptance:
 ## T-023 Driving and contact
 owner: gameplay-engineer · status: todo
 depends: T-022, T-024, T-025
+acceptance:
+- As in the architect report T-023
+- Simulation constructs the real TrafficDirector(tuning:mphToMps:tags:) (T-024 note 1)
+
+## T-024b Traffic: opposing carriageway, signals and slice gaps
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
+depends: T-024, T-022
+spec: docs/GDD.md §4.3, §9.1 item 4 (full traffic rules on both carriageways)
+acceptance:
+- Traffic on the opposing carriageway; traffic obeys signals on r1s1; any other §4.3 rule the slice needs, each with a test
+- Vehicle sizes read from traffic.json once the designer adds them
 
 ## T-027 World rendering and RunSession (perf spike first; Charlie Brown's screenshot)
 owner: gameplay-engineer · status: todo
