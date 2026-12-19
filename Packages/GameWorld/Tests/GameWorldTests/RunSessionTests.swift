@@ -244,6 +244,27 @@ private struct TestFailure: Error {}
         #expect(props.slots.map { $0.entity == nil } != before)   // some props came in, some went out
     }
 
+    @Test("T-052: the autopilot drives the real r1s1 route to .finished within the cap, for two van seeds, with no fines")
+    func autopilotFinishes() async throws {
+        for van in [UInt64(11), 987_654] {
+            let root = repoRoot()
+            var run = setup
+            run.mode = .timeTrial
+            run.vanSeed = van
+            let s = try await RunSession.load(setup: run, tuningSource: .directory(root.appending(path: "data/tuning")),
+                                              routeSource: .directory(root.appending(path: "data/routes")))
+            s.autopilot = true
+            let cap = 600.0
+            var seconds = 0.0
+            while s.result == nil, seconds < cap { s.frame(deltaTime: 1.0 / 20); seconds += 1.0 / 20 }
+            print("T-052 vanSeed \(van) finished at \(seconds) s, outcome \(String(describing: s.result?.outcome)) penalties \(s.state.penalties)")
+            #expect(s.result?.outcome == .finished)
+            // No camera, red-light or other fine; a couple of kerb scrapes at tight junction corners are tolerated (as in the GameCore bot test).
+            #expect(s.state.penalties.filter { $0.reason != .crash }.isEmpty)
+            #expect(s.state.penalties.count <= 4)
+        }
+    }
+
     @Test("a load that is cancelled throws CancellationError and builds nothing")
     func loadCancellation() async throws {
         let root = repoRoot()

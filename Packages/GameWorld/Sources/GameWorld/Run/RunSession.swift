@@ -69,6 +69,7 @@ public final class RunSession: RunSessionDriving {
     public private(set) var debugStats = ""
     @ObservationIgnored private var debugFrameTimes: [Double] = []
     @ObservationIgnored private var autopilotProgress = 0.0
+    @ObservationIgnored private var autopilotRoad = 0
     #endif
 
     private struct WeakObserver { weak var value: (any GameEventObserver)? }
@@ -204,6 +205,10 @@ public final class RunSession: RunSessionDriving {
         isPaused = false
         input = .neutral
         pendingEvents.removeAll()
+        #if DEBUG
+        autopilotProgress = 0
+        autopilotRoad = 0
+        #endif
         sync.removeAll()
         sync.record(fresh.state)
         rig.reset()
@@ -309,18 +314,60 @@ public final class RunSession: RunSessionDriving {
         debugFrameTimes.removeAll(keepingCapacity: true)
     }
 
+    /// Follows the route carriageway road by road (never a slip road), keeps under the posted limit, and holds for
+    /// traffic ahead and for signals that are not green.
     private func autopilotInput() -> PlayerInput {
         let player = simulation.state.player
-        let cruise = 22.0
-        guard let here = road.locate(player.pose.position, maxDistance: 6) else {
-            return PlayerInput(steer: 0, throttle: 0, brake: 0.5)
+        let routeRoads = road.sections.flatMap(\.routePath.roads)
+        guard autopilotRoad < routeRoads.count else { return PlayerInput(steer: 0, throttle: 0, brake: 1) }
+        var roadID = routeRoads[autopilotRoad]
+        if autopilotProgress >= road.geometricLength(of: roadID) - 2, autopilotRoad + 1 < routeRoads.count {
+            autopilotRoad += 1
+            autopilotProgress = 0
+            roadID = routeRoads[autopilotRoad]
         }
-        autopilotProgress = here.distance
-        guard let target = road.pose(on: here.lane, atDistance: here.distance + 10) else { return .neutral }
+        let lane = LaneRef(road: roadID, lane: min(1, road.lanes(of: roadID).count - 1))
         let p = player.pose.position
+        // Progress: the nearest lane point in a short window ahead of the last one (a crossing road cannot confuse it).
+        var best = autopilotProgress, bestDistance = Double.infinity
+        var d = autopilotProgress
+        while d <= autopilotProgress + 12 {
+            if let q = road.pose(on: lane, atDistance: d) {
+                let dist = (q.position.x - p.x) * (q.position.x - p.x) + (q.position.z - p.z) * (q.position.z - p.z)
+                if dist < bestDistance { bestDistance = dist; best = d }
+            }
+            d += 0.5
+        }
+        autopilotProgress = best
+        guard let target = road.pose(on: lane, atDistance: best + 8) else { return PlayerInput(steer: 0, throttle: 0, brake: 1) }
         let desired = atan2(-(target.position.x - p.x), -(target.position.z - p.z))
         let error = ChaseCameraRig.wrap(desired - player.pose.yaw)
-        return PlayerInput(steer: max(-1, min(1, -error * 2)), throttle: player.speedMps < cruise ? 0.7 : 0, brake: 0)
+        let steer = max(-1, min(1, -error * 2))
+        // Speed: 90 percent of the tightest limit over the next 40 m, never above 22 m/s.
+        let limitMph = min(road.speedLimitMph(on: roadID, atDistance: best),
+                           road.speedLimitMph(on: roadID, atDistance: best + 40))
+        let cruise = min(22, Double(limitMph) / mphPerMps * 0.9)
+        var input = PlayerInput(steer: steer, throttle: player.speedMps < cruise ? 0.7 : 0, brake: 0)
+        if player.speedMps > cruise + 1 { input.throttleQ = 0; input.brakeQ = 128 }
+        let stopping = player.speedMps * player.speedMps / 12
+        // A signal that is not green holds the car before its stop line.
+        if let signal = road.signal(controlling: lane),
+           let aspect = simulation.state.signals.first(where: { $0.id == signal.id })?.aspect, aspect != .green {
+            let remaining = signal.stopLineDistance - best - 3
+            if remaining > -2, remaining < stopping + 8 { input.throttleQ = 0; input.brakeQ = 255 }
+        }
+        // A vehicle in the lane ahead, inside the stopping distance.
+        let forward = (x: -sin(player.pose.yaw), z: -cos(player.pose.yaw))
+        let lookAhead = max(10, stopping + 8)
+        for other in simulation.state.vehicles where other.id != player.id {
+            let dx = other.pose.position.x - p.x, dz = other.pose.position.z - p.z
+            let ahead = dx * forward.x + dz * forward.z
+            if ahead > 0, ahead < lookAhead, abs(dx * forward.z - dz * forward.x) < 2.4 {
+                input.throttleQ = 0; input.brakeQ = 255
+                break
+            }
+        }
+        return input
     }
     #endif
 }
