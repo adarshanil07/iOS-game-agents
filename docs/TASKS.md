@@ -144,7 +144,7 @@ depends: T-020, T-023
 - Phase 1 review shoulds (do first in phase 2): wrap WorldPreviewView/WorldPreviewModel in #if DEBUG; parapet outer-face hint uses right*sign only (RouteGeometry.swift:245); duplicate building ids don't trap (RouteGeometry.swift:219); preview load uses .task {} not an uncancelled Task; assert worst-case visible triangles at the Charlie Brown's preset; lane-line z-fighting; RealityKit-side build test
 
 ## T-026 Scoring, Time Trial and economy
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/GameCore/Scoring/**, Packages/GameCore/Sources/GameCore/Modes/**, Packages/GameCore/Sources/GameCore/Economy/**, Packages/GameCore/Sources/GameCore/Simulation.swift, Packages/GameCore/Tests/GameCoreTests/{Scoring,Modes,Economy}*
 depends: T-023, T-025
 spec: GDD §4.4, §4.5, §4.8 Time Trial, §5; scoring.json, modes.json, economy.json, enforcement.json ticketEffectByMode
@@ -360,6 +360,25 @@ acceptance:
 - Camera-position note from GDD (illustrative cameras) in About
 - UI test finds the exact Provenance.osmAttribution text; screenshot of the About screen; security-compliance approves
 
+## T-044 Integration contracts: camera-passed event, bestPoints comment, app icon setting
+owner: technical-architect · status: doing
+paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, Config/App.xcconfig, docs/ARCHITECTURE.md, docs/DECISIONS.md, plus any exhaustive `switch` over GameEvent that must gain the new case to compile
+depends: T-026
+spec: docs/GDD.md D-42 (tutorial step 4 completes after an unseen van pass), docs/reports/T-026-security-compliance.md
+acceptance:
+- A GameEvent tells observers the player went past a player-carriageway camera or van whatever the outcome (or an existing signal is documented as enough); it carries no points or feel cue
+- SectionBest.bestPoints has the security-compliance "display only" comment word for word
+- ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon set; gate passes before and after the icon lands
+
+## T-045 App icon
+owner: art-audio · status: doing
+paths: App/Assets.xcassets/**, Assets/icon/**, docs/CREDITS.md, docs/reports/T-045-art-audio.md, docs/reports/screens/T-045-*
+depends: -
+spec: docs/GDD.md (look, player car), docs/SECURITY.md (names, marks)
+acceptance:
+- Original 1024 px opaque icon made from our own drawing code; £0; no real brand, logo, road-sign artwork, transport mark or car badge; no text
+- Reads clearly at 60 px; asset catalog compiles with no warnings; security-compliance approves
+
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
 owner: gameplay-engineer · status: todo
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
@@ -432,6 +451,7 @@ acceptance:
 - Opposing full scans staggered by slot; lane-width sums cached
 - Benchmark second case on DualRoad (oncoming + a signal) at 40 cars within the existing 0.5 ms bound (do not loosen)
 - Opposing anchor can't jump to a crossing road: test on the real r1s1 graph (with T-026's integration test)
+- Side-road cars despawn by distance even when the player cannot be located on a road (drop `!frames.isEmpty`, TrafficDirector+Spawning.swift:53), with a test (T-026 wiring review)
 
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo
