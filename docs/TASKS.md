@@ -140,6 +140,7 @@ depends: T-020, T-023
 ## T-026 Scoring, Time Trial and economy
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
+- Clean Licence limits derive from the unrounded limit time (242.6 s), not estimatedLimitTimeSeconds 243 (T-037 review)
 
 ## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
@@ -152,6 +153,7 @@ acceptance:
 - As in the architect report T-032
 - Tests: speedCeilingMps ≥ top speed × engine factor × boost (cars.json, boost.json); tutorial firstRun.mobileVanCandidateId equals the level's firstRunCandidateId (T-035 review)
 - WorldAssets test: every file in Resources has exactly one manifest entry and vice versa (T-030 review)
+- CoreTestSupport Fixtures.swift:17 uses Provenance.osmAttribution (T-020b note)
 
 ## Milestone 0 — Concept and foundation
 Input: docs/BRIEF.md. Concept checkpoint (user approves GDD, MONETIZATION, GROWTH, name) comes before T-003 starts.
@@ -318,7 +320,7 @@ acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
 
 ## T-038 Clean Licence: van pass with blocked sight
-owner: game-designer · status: review
+owner: game-designer · status: done
 paths: docs/GDD.md, data/tuning/enforcement.json, data/tuning/scoring.json
 depends: none
 spec: T-025 review follow-up
@@ -332,11 +334,12 @@ depends: T-020
 spec: docs/reports/T-020-code-reviewer.md "Verify fix round 2"
 acceptance:
 - Shoulds 1-2 and the follow-ups fixed, each with a test; r1s1 output unchanged (byte-identical)
+- Pipeline writes Provenance.osmAttribution (SECURITY rule 5 string) instead of the short credit (LevelInput.swift:158), then rebuild; r1s1 length test points at 5289.78 m
 - Rebuild r1s1 after the designer moves r1s1_van4 atM to ≈4979 (side-road mouth, T-037 report); check vans still sit correctly
 - Security sign-off should: a fixed camera with no enforcesPlayerRoute flag fails the build (no `?? true`); camera carriageway checked against route direction
 
 ## T-037 r1s1 level metres match the route file (WGS84)
-owner: game-designer · status: review
+owner: game-designer · status: done
 paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, docs/GDD.md, docs/reports/T-037-game-designer.md
 depends: T-020
 spec: docs/reports/T-020c-gameplay-engineer.md (road starts; level used haversine, pipeline WGS84, ≈+0.34%)
