@@ -29,6 +29,8 @@ public struct CameraEnforcer: EnforcementModel {
         var tickets = 0
         var passedLegally = false
         var lastRemaining: Double?
+        /// Van only: the player was over the threshold inside the zone while the van could not see them (D-42).
+        var speedingUnseen = false
     }
 
     /// An enforcer with no cameras. Kept so the starter `Simulation` still compiles until it constructs the
@@ -81,12 +83,19 @@ public struct CameraEnforcer: EnforcementModel {
         let front = EnforcementGeometry.front(of: player)
         let previousFront = EnforcementGeometry.front(of: world.previousPlayer)
         let effect = tuning.ticketEffectByMode[world.mode.rawValue]
+        // Cameras further than this from the player cannot warn, flash or ticket this tick.
+        let activeRadius = Self.activeRadiusFactor * max(tuning.warning.hudWarningDistanceMetres, tuning.mobileVan.detectionRangeMetres)
 
         for (index, camera) in cameras.enumerated() {
             switch camera.type {
             case .fixedSpeed:
+                if isFar(camera.position, from: player.pose.position, radius: activeRadius) {
+                    if !passes.isEmpty { passes[camera.id] = nil }      // a new approach starts a new pass
+                    continue
+                }
                 flashTraffic(camera, tuning)
-                guard let loc, loc.lane.road == camera.enforcesRoad else { passes[camera.id] = nil; continue }
+                // A moment off the carriageway (or no road found) keeps the pass: no second ticket on return.
+                guard let loc, loc.lane.road == camera.enforcesRoad else { continue }
                 let remaining = camera.triggerDistance - (loc.distance + player.size.x / 2)
                 warn(camera, remaining: remaining, tuning: tuning, events: &events)
                 if EnforcementGeometry.crosses(from: previousFront, to: front, line: camera.triggerLine) {
@@ -97,11 +106,18 @@ public struct CameraEnforcer: EnforcementModel {
                 guard let vanDistance = vanRouteDistance[index], let routePos, routePos.onRouteCarriageway else { continue }
                 let d = routePos.distanceAlongMetres
                 let remaining = vanDistance - d
+                if abs(remaining) > activeRadius {
+                    if !passes.isEmpty { passes[camera.id] = nil }
+                    continue
+                }
                 warn(camera, remaining: remaining, tuning: tuning, events: &events)
-                if remaining >= 0, remaining <= tuning.mobileVan.detectionRangeMetres,
-                   hasSight(from: camera, world: world, police: police, tuning: tuning.mobileVan) {
-                    resolve(camera, speedMps: speedMps, maxTickets: tuning.mobileVan.maxTicketsPerPass,
-                            effect: effect, world: world, tuning: tuning, events: &events, reportLegalPass: false)
+                if remaining >= 0, remaining <= tuning.mobileVan.detectionRangeMetres {
+                    if hasSight(from: camera, world: world, police: police, tuning: tuning.mobileVan) {
+                        resolve(camera, speedMps: speedMps, maxTickets: tuning.mobileVan.maxTicketsPerPass,
+                                effect: effect, world: world, tuning: tuning, events: &events, reportLegalPass: false)
+                    } else if isOffence(speedMps: speedMps, limitMph: camera.limitMph, tuning) {
+                        passes[camera.id, default: Pass()].speedingUnseen = true
+                    }
                 }
                 if let last = lastRouteDistance, last < vanDistance, d >= vanDistance {
                     markPassed(camera, events: &events)
@@ -117,6 +133,14 @@ public struct CameraEnforcer: EnforcementModel {
 
     /// Radius for finding the player's road. A query radius, not a gameplay number.
     static let locateRadiusMetres = 50.0
+    /// A camera is only worked on within this many warning (or detection) distances of the player, so
+    /// AI-traffic flashes near the player's view still show.
+    static let activeRadiusFactor = 2.0
+
+    private func isFar(_ point: Vec3, from player: Vec3, radius: Double) -> Bool {
+        let dx = point.x - player.x, dz = point.z - player.z
+        return dx * dx + dz * dz > radius * radius
+    }
 
     // MARK: Rules
 
@@ -165,7 +189,8 @@ public struct CameraEnforcer: EnforcementModel {
     private mutating func markPassed(_ camera: CameraData, events: inout [GameEvent]) {
         var pass = passes[camera.id] ?? Pass()
         defer { passes[camera.id] = pass }
-        if pass.tickets == 0, !pass.passedLegally {
+        // GDD 4.6.1 (D-42): over the threshold in the zone but never seen is not a legal pass either.
+        if pass.tickets == 0, !pass.passedLegally, !pass.speedingUnseen {
             pass.passedLegally = true
             events.append(.cameraPassedLegally(camera.id))
         }
