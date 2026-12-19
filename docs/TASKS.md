@@ -136,7 +136,7 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
@@ -145,6 +145,7 @@ owner: qa-engineer · status: todo
 depends: T-031
 acceptance:
 - As in the architect report T-032
+- Tests: speedCeilingMps ≥ top speed × engine factor × boost (cars.json, boost.json); tutorial firstRun.mobileVanCandidateId equals the level's firstRunCandidateId (T-035 review)
 - WorldAssets test: every file in Resources has exactly one manifest entry and vice versa (T-030 review)
 
 ## Milestone 0 — Concept and foundation
@@ -293,7 +294,7 @@ acceptance:
 - ev_a12_showdown cardText is "Time trial on the A12, Redbridge to Mile End."
 
 ## T-035 Save limits in tuning; T-033 review shoulds; tutorial van step
-owner: game-designer · status: doing
+owner: game-designer · status: done
 paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json, data/tuning/enforcement.json, data/tuning/tutorial.json, docs/reports/T-007-game-designer.md, docs/GDD.md
 depends: none
 spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1; T-033 code review shoulds (below)
