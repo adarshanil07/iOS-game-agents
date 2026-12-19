@@ -5,6 +5,8 @@ import Observation
 import RealityKit
 import simd
 
+#if DEBUG
+
 /// Owns the debug free-fly camera and the frame-time / draw-call numbers shown on the preview.
 @MainActor
 @Observable
@@ -19,41 +21,36 @@ final class WorldPreviewModel {
     var position = SIMD3<Float>(0, 3, 10)
     var yaw: Float = 0
     var pitch: Float = 0
-    static let farMetres: Float = 900
-    static let fovDegrees: Float = 60
 
     @ObservationIgnored private var frameTimes: [Float] = []
     @ObservationIgnored private var elapsed: Float = 0
 
-    struct Preset: Identifiable {
-        let id: String
-        let position: SIMD3<Float>
-        let yawDegrees: Float
-        let pitchDegrees: Float
-    }
-
-    /// Charlie Brown's Roundabout and the flyovers sit around (-150, 0, -400), north-west of the start.
-    static let presets: [Preset] = [
-        .init(id: "Start", position: [0, 3.2, 12], yawDegrees: 22, pitchDegrees: -3),
-        .init(id: "Charlie Brown's", position: [-60, 30, -170], yawDegrees: 21, pitchDegrees: -7),
-        .init(id: "Flyovers", position: [60, 20, -300], yawDegrees: 75, pitchDegrees: -6),
-        .init(id: "Mid", position: [-2400, 8, -1000], yawDegrees: 70, pitchDegrees: -8),
-    ]
+    static var presets: [WorldView.Preset] { WorldView.presets }
+    static let farMetres = WorldView.farMetres
+    static let fovDegrees = WorldView.fovDegrees
 
     func load(routeSource: DataSource) async {
         do {
+            try Task.checkCancellation()
             let route = try TuningLoader(source: routeSource).loadRoute(SectionID("r1s1"))
-            let geo = await Task.detached(priority: .userInitiated) { RouteWorldBuilder.geometry(for: route) }.value
-            let world = try RouteWorldBuilder.build(geo)
+            // A detached task does not inherit cancellation, so pass it on and check again before main-actor work.
+            let work = Task.detached(priority: .userInitiated) { RouteWorldBuilder.geometry(for: route) }
+            let geo = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            try Task.checkCancellation()
+            let materials = try await SurfaceMaterials.textured()
+            try Task.checkCancellation()
+            let world = try RouteWorldBuilder.build(geo, materials: materials)
             self.route = route
             self.world = world
             status = ""
+        } catch is CancellationError {
+            // The view went away: leave everything as it was.
         } catch {
             status = "Failed: \(error)"
         }
     }
 
-    func apply(_ p: Preset) {
+    func apply(_ p: WorldView.Preset) {
         position = p.position
         yaw = p.yawDegrees * .pi / 180
         pitch = p.pitchDegrees * .pi / 180
@@ -108,20 +105,8 @@ final class WorldPreviewModel {
         elapsed = 0
     }
 
-    /// Estimate of what the GPU draws: tiles whose bounding sphere intersects the view cone out to far.
     func visibleStats(_ world: BuiltWorld) -> (parts: Int, triangles: Int) {
-        let fwd = forwardVector
-        let halfDiag = Float(TileSink.tileSize) * 0.7072
-        let cosHalf = cos((Self.fovDegrees * 1.6 / 2) * .pi / 180) // generous horizontal FOV for landscape
-        var parts = 0, tris = 0
-        for t in world.tiles {
-            let d = t.centre - position
-            let dist = simd_length(d)
-            if dist - halfDiag > Self.farMetres { continue }
-            if dist > halfDiag, simd_dot(d / dist, fwd) < cosHalf - sin(min(halfDiag / dist, 1)) { continue }
-            parts += t.partCount; tris += t.triangles
-        }
-        return (parts, tris)
+        world.visible(from: position, forward: forwardVector, fovDegrees: Self.fovDegrees, far: Self.farMetres)
     }
 
     func frameStatsNow() -> (parts: Int, triangles: Int) {
@@ -129,3 +114,5 @@ final class WorldPreviewModel {
         return visibleStats(world)
     }
 }
+
+#endif
