@@ -312,6 +312,16 @@ depends: T-030
 acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
 
+## T-037 r1s1 level metres match the route file (WGS84)
+owner: game-designer · status: todo
+paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, docs/GDD.md, docs/reports/T-037-game-designer.md
+depends: T-020
+spec: docs/reports/T-020c-gameplay-engineer.md (road starts; level used haversine, pipeline WGS84, ≈+0.34%)
+acceptance:
+- r1s1 lengthMetres, lanesByStretch, speedLimitChanges atM, abeamRouteM and van detection zones match the route file's road starts (≈5290 m)
+- Van atM values stay unchanged (they are placed from the start line; no route rebuild needed)
+- Medal times and minPhysicalSeconds re-derived if their formula uses length; JSON valid
+
 ## T-034 Remove real shop/brand names from older docs (public repo)
 owner: security-compliance · status: done
 paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md, docs/SECURITY.md
