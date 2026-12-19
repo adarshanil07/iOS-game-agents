@@ -56,6 +56,8 @@ public struct GhostTrack: Hashable, Codable, Sendable {
     public init(setup: RunSetup, tickRate: TickRate, finalSeconds: Double, samples: [Sample]) {
         self.setup = setup; self.tickRate = tickRate; self.finalSeconds = finalSeconds; self.samples = samples
     }
+    /// Van placement seed of the recorded run (stored in `setup`; see `RunSetup.vanSeed`).
+    public var vanSeed: UInt64 { setup.vanSeed }
 }
 
 /// Deterministic fingerprint of any Codable value (sorted-key JSON, FNV-1a 64). Use it, never

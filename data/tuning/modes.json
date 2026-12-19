@@ -92,7 +92,7 @@
   },
   "medals": {
     "_note": "Provisional. Time Trial times are seconds; re-derive from verified section lengths with the formulas below, then balance in playtest. Clean Licence times are relative to limitTime = time to drive the section at exactly each speed limit.",
-    "_r1s1Derivation": "T-021: r1s1 verified length 5273 m. Gold 5273/34 = 155.1, silver 5273/29 = 181.8, bronze 5273/24 = 219.7, cap 1.4 x 219.7 = 307.6; rounded to the nearest 5 s. limitTime 242 s (Clean Licence silver <= 302 s, gold <= 266 s). Other sections still use estimated lengths.",
+    "_r1s1Derivation": "T-037: r1s1 length 5289.78 m (route file, WGS84; was 5273 haversine in T-021). Gold 5289.78/34 = 155.6, silver 5289.78/29 = 182.4, bronze 5289.78/24 = 220.4, cap 1.4 x 220.4 = 308.6; rounded to the nearest 5 s, so 155/180/220/310 are unchanged. limitTime 242.6 s, shown as 243 s (Clean Licence silver <= 1.25 x 242.6 = 303.3 s, gold <= 1.10 x 242.6 = 266.9 s). Other sections still use estimated lengths.",
     "timeTrialFormula": { "goldAvgSpeedMps": 34, "silverAvgSpeedMps": 29, "bronzeAvgSpeedMps": 24, "timeCapFactorOfBronze": 1.4, "motorwayGoldAvgSpeedMps": 40, "motorwaySilverAvgSpeedMps": 34, "motorwayBronzeAvgSpeedMps": 28 },
     "timeTrial": {
       "r1s1": { "gold": 155, "silver": 180, "bronze": 220, "timeCap": 310 },
@@ -130,7 +130,7 @@
       "r3": 38,
       "r4": 45
     },
-    "_lengthsUsed": "Metres from data/levels: r1s1 5273 (verified), r1s2 4000, r2s1 2300, r2s2 3600, r2s3 3300, r3s1 5300, r4s1 6300, full routes r1 9300, r2 9200 (estimated). Example: r1s1 floor(5273 x 0.8 / 110) = 38 s, against a gold time of 155 s."
+    "_lengthsUsed": "Metres from data/levels: r1s1 5289.78 (route file, T-037), r1s2 4000, r2s1 2300, r2s2 3600, r2s3 3300, r3s1 5300, r4s1 6300, full routes r1 9300, r2 9200 (estimated; r1s1 + r1s2 = 9289.78 is under the r1 estimate, so r1 stays 67). Example: r1s1 floor(5289.78 x 0.8 / 110) = floor(38.47) = 38 s (unchanged), against a gold time of 155 s."
   },
   "leaderboards": {
     "_requires": "competitiveSwitch true",

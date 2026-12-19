@@ -16,17 +16,57 @@ public struct RunSetup: Hashable, Codable, Sendable {
     /// `FeatureFlags.competitiveFeaturesEnabled` is false.
     public var ranked: Bool
     /// The run seed (GDD 4.11): the section `trafficSeed` for Time Trial, otherwise a stored random UInt64.
+    /// Seeds traffic (and everything else random) but never the mobile van.
     public var seed: UInt64
+    /// Seed for mobile-van placement only (GDD 4.6.1, `enforcement.json: mobileVan.vanSeedSource`,
+    /// docs/SECURITY.md rule 8). The van generator is seeded with `vanSeed ^ placementSeedSalt`, so it never
+    /// shifts traffic draws. Whoever starts the run picks it, because GameCore never draws system randomness:
+    /// - Time Trial: a fresh random UInt64 drawn at run start. Never the `trafficSeed`, so the van spot
+    ///   changes from run to run while traffic stays the same.
+    /// - Clean Licence and other modes: equal to `seed` (the default).
+    /// - First run: ignored; the van sits at `firstRunCandidateId`.
+    /// Stored with the run (and so with `RunResult.setup` and `GhostTrack.setup`), so replays are exact.
+    public var vanSeed: UInt64
     /// In-game clock used for bus-lane hours and signal plans (`world.json: gameClock`); never the device clock.
     public var gameClock: GameClock
 
-    public init(mode: GameMode, sections: [SectionID], car: CarID, ranked: Bool, seed: UInt64, gameClock: GameClock) {
+    /// `vanSeed` defaults to `seed` (right for Clean Licence). Time Trial callers must pass a fresh random value.
+    public init(mode: GameMode, sections: [SectionID], car: CarID, ranked: Bool, seed: UInt64, gameClock: GameClock,
+                vanSeed: UInt64? = nil) {
         self.mode = mode
         self.sections = sections
         self.car = car
         self.ranked = ranked
         self.seed = seed
         self.gameClock = gameClock
+        self.vanSeed = vanSeed ?? seed
+    }
+
+    private enum CodingKeys: String, CodingKey { case mode, sections, car, ranked, seed, gameClock, vanSeed }
+
+    /// Files written before `vanSeed` existed decode with `vanSeed = seed`.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decode(GameMode.self, forKey: .mode)
+        sections = try c.decode([SectionID].self, forKey: .sections)
+        car = try c.decode(CarID.self, forKey: .car)
+        ranked = try c.decode(Bool.self, forKey: .ranked)
+        seed = try c.decode(UInt64.self, forKey: .seed)
+        gameClock = try c.decode(GameClock.self, forKey: .gameClock)
+        vanSeed = try c.decodeIfPresent(UInt64.self, forKey: .vanSeed) ?? seed
+    }
+
+    /// `vanSeed` is written only when it differs from `seed`, so the canonical encoding (and every `Digest`
+    /// already stored for a setup whose van seed is the run seed) is unchanged.
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(mode, forKey: .mode)
+        try c.encode(sections, forKey: .sections)
+        try c.encode(car, forKey: .car)
+        try c.encode(ranked, forKey: .ranked)
+        try c.encode(seed, forKey: .seed)
+        try c.encode(gameClock, forKey: .gameClock)
+        if vanSeed != seed { try c.encode(vanSeed, forKey: .vanSeed) }
     }
 }
 

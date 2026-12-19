@@ -59,7 +59,7 @@ acceptance:
 - r1s1.route.json rebuilt from the T-021/T-033 level data (length ≈5273 m, start node 256243573, van placed); audit 0 hits; deterministic
 
 ## T-020b Bundle route files; ARCHITECTURE banned example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
-owner: technical-architect · status: doing
+owner: technical-architect · status: done
 paths: LondonDrive.xcodeproj, Config/**, scripts/gate.sh, docs/CREDITS.md (OSM date only), docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**, Packages/*/Package.swift
 depends: T-020
 acceptance:
@@ -81,7 +81,7 @@ acceptance:
 - RoadGraph conforms to RoadQuerying with non-optional startPose (construction throws on an empty route); StraightRoad start pose matches its start line
 
 ## T-025 Speed cameras: fixed (AI traffic) and mobile van (player)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/EnforcementTests/**
 depends: T-003, T-033
 spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
@@ -118,6 +118,11 @@ depends: T-022, T-024, T-025
 acceptance:
 - As in the architect report T-023
 - Simulation constructs the real TrafficDirector(tuning:mphToMps:tags:) (T-024 note 1)
+- Simulation builds the real CameraEnforcer(tuning:mphToMps:road:run:) (throws), calls updateTraffic(_:) before step, applies ticket penalties once and the first-run no-fine rule; VanRunInfo.vanSeed fed from the T-020b contract vanSeed (T-025 report)
+- Test on the real r1s1 route: cam1/cam2 never flash the westbound player
+- T-025 review shoulds (Enforcement paths allowed for these only): skip cameras far from the player each tick; unroll the tuple-array literal in EnforcementGeometry.segment; keep pass state on a locate blip (no second ticket)
+- CameraEnforcer: a van pass with speeding but sight blocked on every speeding tick is "unseen" (GDD 4.6.1, D-42): no cameraPassedLegally, no points
+- Simulation zeroes the coin fine on the first run and acts on endsRun / breaksChain; traffic invariance across van seeds tested at Simulation level
 
 ## T-024b Traffic: opposing carriageway, signals and slice gaps
 owner: gameplay-engineer · status: todo
@@ -135,8 +140,11 @@ depends: T-020, T-023
 ## T-026 Scoring, Time Trial and economy
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
+acceptance:
+- As in the architect report T-026
+- Clean Licence limits derive from the unrounded limit time (242.6 s), not estimatedLimitTimeSeconds 243 (T-037 review)
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
@@ -147,6 +155,8 @@ acceptance:
 - As in the architect report T-032
 - Tests: speedCeilingMps ≥ top speed × engine factor × boost (cars.json, boost.json); tutorial firstRun.mobileVanCandidateId equals the level's firstRunCandidateId (T-035 review)
 - WorldAssets test: every file in Resources has exactly one manifest entry and vice versa (T-030 review)
+- CoreTestSupport Fixtures.swift:17 uses Provenance.osmAttribution (T-020b note)
+- Tests: RunSetup.vanSeed round trip and replay digest stability; mobileSpeed alias decodes to mobileVan; HUD nearest-traffic-ahead corridor (T-020b review)
 
 ## Milestone 0 — Concept and foundation
 Input: docs/BRIEF.md. Concept checkpoint (user approves GDD, MONETIZATION, GROWTH, name) comes before T-003 starts.
@@ -312,6 +322,24 @@ depends: T-030
 acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
 
+## T-038 Clean Licence: van pass with blocked sight
+owner: game-designer · status: done
+paths: docs/GDD.md, data/tuning/enforcement.json, data/tuning/scoring.json
+depends: none
+spec: T-025 review follow-up
+acceptance:
+- GDD states whether a van pass with the player speeding but sight blocked counts as cameraPassedLegally for Clean Licence scoring
+
+## T-020e Gate fails closed on summary parse errors; ARCHITECTURE decisions
+owner: technical-architect · status: doing
+paths: scripts/gate.sh, docs/ARCHITECTURE.md, docs/DECISIONS.md (D-A entries only)
+depends: T-020b
+spec: T-020b code review shoulds 1-2
+acceptance:
+- gate.sh fails (not PASS) when the per-bundle summary cannot be parsed or python3 exits non-zero; demonstrated once by a forced parse failure
+- Test targets found across multi-line .testTarget( declarations, or the single-line rule written in ARCHITECTURE §14
+- D-A entries for the T-020b contract changes in docs/DECISIONS.md
+
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo
 paths: tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Tests/MapPipelineCoreTests/**
@@ -319,10 +347,13 @@ depends: T-020
 spec: docs/reports/T-020-code-reviewer.md "Verify fix round 2"
 acceptance:
 - Shoulds 1-2 and the follow-ups fixed, each with a test; r1s1 output unchanged (byte-identical)
+- Pipeline sets CameraData.placement and uses CameraType(levelType:)
+- Pipeline writes Provenance.osmAttribution (SECURITY rule 5 string) instead of the short credit (LevelInput.swift:158), then rebuild; r1s1 length test points at 5289.78 m
+- Rebuild r1s1 after the designer moves r1s1_van4 atM to ≈4979 (side-road mouth, T-037 report); check vans still sit correctly
 - Security sign-off should: a fixed camera with no enforcesPlayerRoute flag fails the build (no `?? true`); camera carriageway checked against route direction
 
 ## T-037 r1s1 level metres match the route file (WGS84)
-owner: game-designer · status: todo
+owner: game-designer · status: done
 paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, docs/GDD.md, docs/reports/T-037-game-designer.md
 depends: T-020
 spec: docs/reports/T-020c-gameplay-engineer.md (road starts; level used haversine, pipeline WGS84, ≈+0.34%)

@@ -11,6 +11,7 @@
 		021BEC452630762E44AA4F2B /* GameServices in Frameworks */ = {isa = PBXBuildFile; productRef = 0E46DD6281C009D1E1367A32 /* GameServices */; };
 		DC5D3239BCEB8B10EC790E0B /* GameUI in Frameworks */ = {isa = PBXBuildFile; productRef = F58888E51F225995B94F5C08 /* GameUI */; };
 		E84783C178121F41BB15DED1 /* tuning in Resources */ = {isa = PBXBuildFile; fileRef = C9CABB56648E180282ADB088 /* tuning */; };
+		7A20B0B1C0DE5E0F00000001 /* routes in Resources */ = {isa = PBXBuildFile; fileRef = 7A20B0B1C0DE5E0F00000002 /* routes */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -30,6 +31,7 @@
 		D697283B9D48425FE9AE2ABE /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		B6B3FF91DF5320B79E5FAFD5 /* UITests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = UITests.xcconfig; sourceTree = "<group>"; };
 		C9CABB56648E180282ADB088 /* tuning */ = {isa = PBXFileReference; lastKnownFileType = folder; name = tuning; path = data/tuning; sourceTree = "<group>"; };
+		7A20B0B1C0DE5E0F00000002 /* routes */ = {isa = PBXFileReference; lastKnownFileType = folder; name = routes; path = data/routes; sourceTree = "<group>"; };
 		337FB293304981FD793212B4 /* GameCore */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = GameCore; sourceTree = "<group>"; };
 		34CED25824AD0E4D88BF8024 /* GameWorld */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = GameWorld; sourceTree = "<group>"; };
 		3C6FBAF747FE6C313807A1F8 /* GameServices */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = GameServices; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 				108A1140BF71AD8362C53038 /* Packages */,
 				7173545D75AC56744F55E81B /* Config */,
 				C9CABB56648E180282ADB088 /* tuning */,
+				7A20B0B1C0DE5E0F00000002 /* routes */,
 				1BADDC1D73C1A20F347483E1 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -213,6 +216,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E84783C178121F41BB15DED1 /* tuning in Resources */,
+				7A20B0B1C0DE5E0F00000001 /* routes in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

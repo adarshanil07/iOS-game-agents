@@ -9,7 +9,7 @@
   "roadClass": "trunk (dual carriageway)",
   "estimatedLengthMetres": 9300,
   "lengthVerified": false,
-  "lengthNote": "r1s1 verified at 5273 m (T-021); r1s2 still the 4000 m estimate.",
+  "lengthNote": "r1s1 is 5289.78 m on the WGS84 route file data/routes/r1s1.route.json (T-037; T-021's 5273 m was spherical haversine); r1s2 still the 4000 m estimate.",
   "keyPoints": [
     { "name": "Charlie Brown's Roundabout (A113, under the M11 link flyovers)", "osm": "way 2863605 (roundabout ring, A113)", "lat": 51.5939, "lon": 0.0362, "verified": true },
     { "name": "Charlie Brown's Roundabout (M11 link diverge)", "osm": "node 328430", "lat": 51.5969619, "lon": 0.0438496, "verified": true },
@@ -32,33 +32,33 @@
       "name": "Charlie Brown's Roundabout to Crooked Billet",
       "scope": "slice",
       "start": { "description": "A406 westbound main carriageway (way 206978823, 2 lanes, 50 mph) 230 m before the Charlie Brown's Roundabout viaducts, flyovers ahead", "osm": "node 256243573 on way 206978823", "lat": 51.5898045, "lon": 0.0386606, "verified": true, "correction": "Was 51.5955, 0.0400, which is beside the M11 northbound viaduct (way 131069040), not on the A406 westbound." },
-      "finish": { "description": "Finish line on the A406 westbound (Walthamstow Avenue, way 130751518) 200 m past the point abeam r1s1_cam2, 70 m before the next off-slip (way 4261844)", "osm": "way 130751518, 538 m from its first node 28794453, between nodes 1430128026 and 256256468", "lat": 51.6064184, "lon": -0.0271089, "verified": true, "correction": "Was 51.6060, -0.0270, about 47 m off the westbound centreline." },
-      "lengthMetres": 5273,
+      "finish": { "description": "Finish line on the A406 westbound (Walthamstow Avenue, way 130751518) 200 m past the point abeam r1s1_cam2, 70 m before the next off-slip (way 4261844)", "osm": "way 130751518, 539.2 m (WGS84; 538 m spherical haversine) from its first node 28794453, between nodes 1430128026 and 256256468", "lat": 51.6064184, "lon": -0.0271089, "verified": true, "correction": "Was 51.6060, -0.0270, about 47 m off the westbound centreline." },
+      "lengthMetres": 5289.78,
       "lengthVerified": true,
-      "lengthMethod": "Sum of Overpass length() of the westbound ways in routeWays, plus 230 m on way 206978823 and 538 m on way 130751518 (node-to-node haversine).",
-      "estimatedLengthMetres": 5273,
-      "estimatedLimitTimeSeconds": 242,
-      "limitTimeMethod": "529 m at 40 mph (17.88 m/s) + 4744 m at 50 mph (22.35 m/s) = 241.8 s.",
+      "lengthMethod": "routePath.lengthMetres of data/routes/r1s1.route.json (map pipeline, WGS84 projection; T-037). Every metre value in this section (lanesByStretch, speedLimitChanges, abeamRouteM, exits, merges) uses the route file's road starts: 0, 230.2, 307.6, 599.3, 760.7, 1018.3, 1304.6, 1339.4, 1750.4, 1946.3, 2190.1, 2243.1, 2317.8, 2492.3, 3806.9, 4173.3, 4290.4, 4361.9, 4481.3, 4750.6, end 5289.78 (docs/reports/T-020c-gameplay-engineer.md). Points inside a way were mapped linearly within that way. T-021's 5273 m was spherical haversine (Overpass length()), about 0.3% short. Van atM values are measured from the start line on the route file and were not changed.",
+      "estimatedLengthMetres": 5289.78,
+      "estimatedLimitTimeSeconds": 243,
+      "limitTimeMethod": "530.5 m at 40 mph (230.2 to 760.7 m, 17.88 m/s) = 29.67 s + 4759.28 m at 50 mph (22.35 m/s) = 212.92 s; total 242.6 s, rounded to 243 s (T-037).",
       "routeWays": [206978823, 104198214, 206976601, 23652361, 230307627, 230307626, 48762075, 4682656, 1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655, 130751516, 4622844, 4624726, 4624727, 19228221, 130751518],
       "lanesMainline": "2 to 5 westbound; see lanesByStretch",
       "lanesVerified": true,
       "lanesByStretch": [
-        { "fromM": 0, "toM": 230, "osmWays": [206978823], "lanes": 2, "limitMph": 50, "layer": 0 },
-        { "fromM": 230, "toM": 307, "osmWays": [104198214], "lanes": 2, "limitMph": 40, "layer": 2, "structure": "viaduct over the M11 viaducts" },
-        { "fromM": 307, "toM": 598, "osmWays": [206976601], "lanes": 2, "limitMph": 40, "layer": 1, "structure": "viaduct over Charlie Brown's Roundabout" },
-        { "fromM": 598, "toM": 759, "osmWays": [23652361], "lanes": 2, "limitMph": 40, "layer": 0 },
-        { "fromM": 759, "toM": 1016, "osmWays": [230307627], "lanes": 2, "limitMph": 50, "layer": 0 },
-        { "fromM": 1016, "toM": 1301, "osmWays": [230307626], "lanes": 3, "limitMph": 50, "layer": 0, "note": "lane gained from the M11 southbound link merge" },
-        { "fromM": 1301, "toM": 1745, "osmWays": [48762075, 4682656], "lanes": 5, "limitMph": 50, "layer": 0, "note": "2 lanes gained from the Charlie Brown's Roundabout on-slip; the 2 left lanes leave at the Waterworks Corner off-slip (weaving stretch)" },
-        { "fromM": 1745, "toM": 3794, "osmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanes": 3, "limitMph": 50, "layer": 0, "note": "Waterworks Corner on-slip merges at about 2748 m; OSM keeps lanes=3 (no lane gain tagged)" },
-        { "fromM": 3794, "toM": 4159, "osmWays": [130751516], "lanes": 2, "limitMph": 50, "layer": 0 },
-        { "fromM": 4159, "toM": 4466, "osmWays": [4622844, 4624726, 4624727], "lanes": 2, "limitMph": 50, "layer": -1, "structure": "underpass below the Crooked Billet roundabout (layers -1, -2, -1)" },
-        { "fromM": 4466, "toM": 4734, "osmWays": [19228221], "lanes": 2, "limitMph": 50, "layer": 0 },
-        { "fromM": 4734, "toM": 5273, "osmWays": [130751518], "lanes": 3, "limitMph": 50, "layer": 0, "note": "lane gained from the Crooked Billet on-slip" }
+        { "fromM": 0, "toM": 230.2, "osmWays": [206978823], "lanes": 2, "limitMph": 50, "layer": 0 },
+        { "fromM": 230.2, "toM": 307.6, "osmWays": [104198214], "lanes": 2, "limitMph": 40, "layer": 2, "structure": "viaduct over the M11 viaducts" },
+        { "fromM": 307.6, "toM": 599.3, "osmWays": [206976601], "lanes": 2, "limitMph": 40, "layer": 1, "structure": "viaduct over Charlie Brown's Roundabout" },
+        { "fromM": 599.3, "toM": 760.7, "osmWays": [23652361], "lanes": 2, "limitMph": 40, "layer": 0 },
+        { "fromM": 760.7, "toM": 1018.3, "osmWays": [230307627], "lanes": 2, "limitMph": 50, "layer": 0 },
+        { "fromM": 1018.3, "toM": 1304.6, "osmWays": [230307626], "lanes": 3, "limitMph": 50, "layer": 0, "note": "lane gained from the M11 southbound link merge" },
+        { "fromM": 1304.6, "toM": 1750.4, "osmWays": [48762075, 4682656], "lanes": 5, "limitMph": 50, "layer": 0, "note": "2 lanes gained from the Charlie Brown's Roundabout on-slip; the 2 left lanes leave at the Waterworks Corner off-slip (weaving stretch)" },
+        { "fromM": 1750.4, "toM": 3806.9, "osmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanes": 3, "limitMph": 50, "layer": 0, "note": "Waterworks Corner on-slip merges at about 2757 m; OSM keeps lanes=3 (no lane gain tagged)" },
+        { "fromM": 3806.9, "toM": 4173.3, "osmWays": [130751516], "lanes": 2, "limitMph": 50, "layer": 0 },
+        { "fromM": 4173.3, "toM": 4481.3, "osmWays": [4622844, 4624726, 4624727], "lanes": 2, "limitMph": 50, "layer": -1, "structure": "underpass below the Crooked Billet roundabout (layers -1, -2, -1)" },
+        { "fromM": 4481.3, "toM": 4750.6, "osmWays": [19228221], "lanes": 2, "limitMph": 50, "layer": 0 },
+        { "fromM": 4750.6, "toM": 5289.78, "osmWays": [130751518], "lanes": 3, "limitMph": 50, "layer": 0, "note": "lane gained from the Crooked Billet on-slip" }
       ],
       "speedLimitChanges": [
-        { "atM": 230, "fromMph": 50, "toMph": 40, "osm": "node 1202258750 (way 206978823 to viaduct way 104198214)", "verified": true },
-        { "atM": 759, "fromMph": 40, "toMph": 50, "osm": "shared node of ways 23652361 and 230307627 at 51.5951042, 0.0322178", "verified": true }
+        { "atM": 230.2, "fromMph": 50, "toMph": 40, "osm": "node 1202258750 (way 206978823 to viaduct way 104198214)", "verified": true },
+        { "atM": 760.7, "fromMph": 40, "toMph": 50, "osm": "shared node of ways 23652361 and 230307627 at 51.5951042, 0.0322178", "verified": true }
       ],
       "trafficSeed": 1406001,
       "boundsLatLon": { "south": 51.587, "west": -0.030, "north": 51.609, "east": 0.046 },
@@ -85,17 +85,17 @@
         ]
       },
       "cameras": [
-        { "id": "r1s1_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 256248047, "osmWay": 1532189723, "lat": 51.5962848, "lon": 0.0274167, "limitMph": 50, "facing": "eastbound", "travelBearingDeg": 104, "carriageway": "eastbound", "enforcesPlayerRoute": false, "abeamRouteM": 1113, "verified": true, "note": "OSM has no direction tag, but the node sits on oneway way 1532189723 (A406 eastbound, lanes 2, destination M11), so it can only enforce eastbound traffic. Lens direction (front or rear) is not in OSM. It does NOT enforce the westbound player route. AI-only flash camera (D-P08): it flashes eastbound AI traffic only; player enforcement on r1s1 comes from the mobile camera van (mobileVanCandidates)." },
-        { "id": "r1s1_cam2", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 1430128087, "osmWay": 130751868, "lat": 51.6053997, "lon": -0.0247041, "limitMph": 50, "facing": "eastbound", "travelBearingDeg": 132, "carriageway": "eastbound", "enforcesPlayerRoute": false, "abeamRouteM": 5073, "verified": true, "note": "Node sits on oneway way 130751868 (A406 Walthamstow Avenue eastbound, lanes 3, runs towards Crooked Billet node 209231), so it enforces eastbound traffic only. It does NOT enforce the westbound player route. AI-only flash camera (D-P08): it flashes eastbound AI traffic only; player enforcement on r1s1 comes from the mobile camera van (mobileVanCandidates)." },
+        { "id": "r1s1_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 256248047, "osmWay": 1532189723, "lat": 51.5962848, "lon": 0.0274167, "limitMph": 50, "facing": "eastbound", "travelBearingDeg": 104, "carriageway": "eastbound", "enforcesPlayerRoute": false, "abeamRouteM": 1115.7, "verified": true, "note": "OSM has no direction tag, but the node sits on oneway way 1532189723 (A406 eastbound, lanes 2, destination M11), so it can only enforce eastbound traffic. Lens direction (front or rear) is not in OSM. It does NOT enforce the westbound player route. AI-only flash camera (D-P08): it flashes eastbound AI traffic only; player enforcement on r1s1 comes from the mobile camera van (mobileVanCandidates)." },
+        { "id": "r1s1_cam2", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 1430128087, "osmWay": 130751868, "lat": 51.6053997, "lon": -0.0247041, "limitMph": 50, "facing": "eastbound", "travelBearingDeg": 132, "carriageway": "eastbound", "enforcesPlayerRoute": false, "abeamRouteM": 5089.7, "verified": true, "note": "Node sits on oneway way 130751868 (A406 Walthamstow Avenue eastbound, lanes 3, runs towards Crooked Billet node 209231), so it enforces eastbound traffic only. It does NOT enforce the westbound player route. AI-only flash camera (D-P08): it flashes eastbound AI traffic only; player enforcement on r1s1 comes from the mobile camera van (mobileVanCandidates)." },
         { "id": "r1s1_rl1", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signalised entry on the Waterworks Corner (A104) junction reached from the westbound slip", "approxLat": 51.5953, "approxLon": 0.0185, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
         { "id": "r1s1_rl2", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signalised entry on the Crooked Billet roundabout from the westbound off-slip", "approxLat": 51.6004, "approxLon": -0.0091, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
         { "id": "r1s1_bx1", "type": "boxJunction", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "yellowBox", "description": "Yellow box on the Crooked Billet roundabout circulating carriageway, if one is in the TfL yellow box layer or OSM", "approxLat": 51.6004, "approxLon": -0.0091, "anchorSources": ["tfl:yellowBoxes", "osm"] }, "verified": false }
       ],
       "mobileVanCandidates": [
-        { "id": "r1s1_van1", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 930, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 780, "detectionZoneToM": 930, "stretchOsmWays": [230307627], "lanesAtSpot": 2, "layerAtSpot": 0, "geometryReason": "2-lane stretch 759-1016 m at grade; whole detection zone is inside the 50 mph limit (starts 21 m after the 40-to-50 change at 759 m); 86 m before the M11 link merge at 1016 m, so the van is clear of the merge taper. Earliest spot that meets these rules, so it is the first-run spot." },
-        { "id": "r1s1_van2", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 2250, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 2100, "detectionZoneToM": 2250, "stretchOsmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "3-lane stretch 1745-3794 m at grade; 505 m after the Waterworks Corner off-slip diverge (1745 m) and 498 m before the Waterworks Corner on-slip merge (about 2748 m), so no slip nose or taper is within the detection zone." },
-        { "id": "r1s1_van3", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 3450, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 3300, "detectionZoneToM": 3450, "stretchOsmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "Same 3-lane stretch; 702 m after the Waterworks Corner on-slip merge and 344 m before the Crooked Billet off-slip (3794 m); 709 m before the underpass starts (4159 m), so the zone is in the open." },
-        { "id": "r1s1_van4", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 4962, "side": "left", "placement": "sideRoadMouth", "sideRoadOsmWay": 129660221, "limitMph": 50, "detectionZoneFromM": 4812, "detectionZoneToM": 4962, "stretchOsmWays": [130751518], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "Mouth of the short service road (r1s1_exit3) on the left of the 3-lane stretch 4734-5273 m; zone starts 78 m after the Crooked Billet on-slip merge (4734 m) and is at grade after the underpass; 311 m before the finish. The van parks on the service road's left edge, nose 10 m into the service road, facing the main carriageway at 30 degrees, leaving the service road lane clear." }
+        { "id": "r1s1_van1", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 930, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 780, "detectionZoneToM": 930, "stretchOsmWays": [230307627], "lanesAtSpot": 2, "layerAtSpot": 0, "geometryReason": "2-lane stretch 760.7-1018.3 m at grade; whole detection zone is inside the 50 mph limit (starts 19.3 m after the 40-to-50 change at 760.7 m); 88.3 m before the M11 link merge at 1018.3 m, so the van is clear of the merge taper. Earliest spot that meets these rules, so it is the first-run spot." },
+        { "id": "r1s1_van2", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 2250, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 2100, "detectionZoneToM": 2250, "stretchOsmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "3-lane stretch 1750.4-3806.9 m at grade; 499.6 m after the Waterworks Corner off-slip diverge (1750.4 m) and about 507 m before the Waterworks Corner on-slip merge (about 2757 m), so no slip nose or taper is within the detection zone." },
+        { "id": "r1s1_van3", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 3450, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 3300, "detectionZoneToM": 3450, "stretchOsmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "Same 3-lane stretch; about 693 m after the Waterworks Corner on-slip merge and 356.9 m before the Crooked Billet off-slip (3806.9 m); 723.3 m before the underpass starts (4173.3 m), so the zone is in the open." },
+        { "id": "r1s1_van4", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 4962, "side": "left", "placement": "sideRoadMouth", "sideRoadOsmWay": 129660221, "limitMph": 50, "detectionZoneFromM": 4812, "detectionZoneToM": 4962, "stretchOsmWays": [130751518], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "Mouth of the short service road (r1s1_exit3) on the left of the 3-lane stretch 4750.6-5289.78 m; zone starts 61.4 m after the Crooked Billet on-slip merge (4750.6 m) and is at grade after the underpass; 327.8 m before the finish. T-037: atM 4962 was set in the haversine frame; on the WGS84 route the service-road mouth (r1s1_exit3) is at about 4978.7 m, so the van stands about 16.7 m before the mouth. atM left unchanged on purpose (see docs/reports/T-037-game-designer.md). The van parks on the service road's left edge, nose 10 m into the service road, facing the main carriageway at 30 degrees, leaving the service road lane clear." }
       ],
       "mobileVanRules": {
         "_doc": "docs/GDD.md#46-road-cameras-and-offences (Mobile camera van, D-P08)",
@@ -109,18 +109,18 @@
       "sideRoads": "Every slip and side road leaving the section: drivable 200 m then blocked (world.json sideRoads).",
       "sideRoadsVerified": true,
       "exits": [
-        { "id": "r1s1_exit1", "atM": 1745, "what": "Waterworks Corner (A104) off-slip", "osmWay": 4329741, "osmNode": 256249453, "continuesAs": 33630845, "lanes": 2, "limitMph": 50, "rule": "drivable 200 m then blocked" },
-        { "id": "r1s1_exit2", "atM": 3794, "what": "Crooked Billet off-slip, before the underpass", "osmWay": 1321597070, "osmNode": 256252306, "lanes": 1, "limitMph": 50, "rule": "drivable 200 m then blocked" },
-        { "id": "r1s1_exit3", "atM": 4962, "what": "Short service road on the left (OSM highway=service), about 70 m long, dead end at node 1587291273", "osmWay": 129660221, "osmNode": 1430127986, "lanes": 1, "lanesNote": "OSM has no lanes tag; 1 lane is a design value", "limitMph": 20, "oneway": false, "onewayNote": "OSM has no oneway tag; two-way is a design value", "rule": "drivable to its dead end (under 200 m), then blocked" }
+        { "id": "r1s1_exit1", "atM": 1750.4, "what": "Waterworks Corner (A104) off-slip", "osmWay": 4329741, "osmNode": 256249453, "continuesAs": 33630845, "lanes": 2, "limitMph": 50, "rule": "drivable 200 m then blocked" },
+        { "id": "r1s1_exit2", "atM": 3806.9, "what": "Crooked Billet off-slip, before the underpass", "osmWay": 1321597070, "osmNode": 256252306, "lanes": 1, "limitMph": 50, "rule": "drivable 200 m then blocked" },
+        { "id": "r1s1_exit3", "atM": 4978.7, "what": "Short service road on the left (OSM highway=service), about 70 m long, dead end at node 1587291273", "osmWay": 129660221, "osmNode": 1430127986, "lanes": 1, "lanesNote": "OSM has no lanes tag; 1 lane is a design value", "limitMph": 20, "oneway": false, "onewayNote": "OSM has no oneway tag; two-way is a design value", "rule": "drivable to its dead end (under 200 m), then blocked" }
       ],
       "exitsAfterFinish": [
-        { "atM": 5343, "what": "Off-slip 70 m after the finish line", "osmWay": 4261844, "osmNode": 256256468, "limitMph": 30, "rule": "not reachable in r1s1; blocked by the finish run-out" }
+        { "atM": 5359.8, "what": "Off-slip 70 m after the finish line", "osmWay": 4261844, "osmNode": 256256468, "limitMph": 30, "rule": "not reachable in r1s1; blocked by the finish run-out" }
       ],
       "merges": [
-        { "atM": 1016, "what": "M11 southbound to A406 westbound link (from the layer-2 flyover)", "osmWay": 15136247, "osmNode": 256248204, "lanes": 1, "rule": "one-way in; traffic source only" },
-        { "atM": 1301, "what": "Charlie Brown's Roundabout on-slip", "osmWay": 262949506, "osmNode": 256249020, "lanes": 2, "rule": "one-way in; traffic source only" },
-        { "atM": 2748, "what": "Waterworks Corner on-slip", "osmWay": 4329745, "osmNode": 1416558856, "lanes": 1, "rule": "one-way in; traffic source only", "approxAtM": true },
-        { "atM": 4734, "what": "Crooked Billet on-slip", "osmWay": 1178483416, "osmNode": 28794453, "lanes": 1, "rule": "one-way in; traffic source only" }
+        { "atM": 1018.3, "what": "M11 southbound to A406 westbound link (from the layer-2 flyover)", "osmWay": 15136247, "osmNode": 256248204, "lanes": 1, "rule": "one-way in; traffic source only" },
+        { "atM": 1304.6, "what": "Charlie Brown's Roundabout on-slip", "osmWay": 262949506, "osmNode": 256249020, "lanes": 2, "rule": "one-way in; traffic source only" },
+        { "atM": 2757, "what": "Waterworks Corner on-slip", "osmWay": 4329745, "osmNode": 1416558856, "lanes": 1, "rule": "one-way in; traffic source only", "approxAtM": true },
+        { "atM": 4750.6, "what": "Crooked Billet on-slip", "osmWay": 1178483416, "osmNode": 28794453, "lanes": 1, "rule": "one-way in; traffic source only" }
       ],
       "noWestboundExitAt": "George Lane Roundabout: OSM has no westbound exit or entry at George Lane, so no George Lane shop is reachable by a drivable side road in r1s1.",
       "shops": [

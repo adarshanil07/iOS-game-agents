@@ -34,26 +34,55 @@ if [[ -f Packages/GameCore/Package.swift ]]; then
 fi
 
 # Full build + tests on the simulator. Warnings are errors via build settings set by the architect.
+RESULT="build/gate.xcresult"
+rm -rf "$RESULT"
 xcodebuild test "${CONTAINER_FLAG[@]}" -scheme "$SCHEME" -configuration "$CONFIG" \
   -destination "platform=iOS Simulator,name=$SIM" \
-  -derivedDataPath build/DerivedData \
+  -derivedDataPath build/DerivedData -resultBundlePath "$RESULT" \
   >>"$LOG" 2>&1
 XC=$?
+
+# Every test target must run: each `.testTarget` in Packages/*/Package.swift plus the UI test bundle.
+# Per-bundle counts come from the result bundle (the log has no bundle names for Swift Testing runs).
+REQUIRED=$( { cat Packages/*/Package.swift 2>/dev/null | grep -oE '\.testTarget\(name: *"[^"]+"' | sed -E 's/.*"([^"]+)"/\1/';
+              [[ -d UITests ]] && echo "${PROJ:+$(basename "$PROJ" .xcodeproj)}UITests"; } | sort -u)
+BUNDLES="no result bundle"; MISSING=""
+if [[ -d "$RESULT" ]] && xcrun xcresulttool get test-results tests --path "$RESULT" >build/logs/gate-tests.json 2>>"$LOG"; then
+  SUMMARY=$(REQUIRED="$REQUIRED" python3 -I -c '
+import json, os, sys
+data = json.load(open("build/logs/gate-tests.json"))
+counts = {}
+def leaves(n):
+    kids = n.get("children", [])
+    if n.get("nodeType") == "Test Case": return [n]
+    return [x for k in kids for x in leaves(k)]
+def walk(n):
+    if n.get("nodeType") in ("Unit test bundle", "UI test bundle"):
+        cases = leaves(n)
+        counts[n["name"]] = (sum(c.get("result") == "Passed" for c in cases), len(cases))
+    for k in n.get("children", []): walk(k)
+for n in data.get("testNodes", []): walk(n)
+print(" · ".join(f"{k} {p}/{t}" for k, (p, t) in sorted(counts.items())))
+missing = [r for r in os.environ["REQUIRED"].split() if counts.get(r, (0, 0))[1] == 0]
+print(" ".join(missing))
+')
+  BUNDLES=$(echo "$SUMMARY" | sed -n 1p); MISSING=$(echo "$SUMMARY" | sed -n 2p)
+else
+  MISSING="(could not read $RESULT)"
+fi
 
 ERRORS=$(grep -E '(^|: )error: ' "$LOG" | sort -u)
 WARNINGS=$(grep -E ': warning: ' "$LOG" | sort -u)
 FAILED_TESTS=$(grep -E "(Test Case .* failed|✘ Test .* failed|Test .* failed after)" "$LOG" | sort -u)
-EXECUTED=$(grep -E 'Executed [0-9]+ tests?' "$LOG" | tail -1)
-SWIFT_TESTING=$(grep -E 'Test run with [0-9]+ tests? ' "$LOG" | tail -2)
 
-echo "GameCore tests: $CORE_STATUS"
-[[ -n "$EXECUTED" ]] && echo "XCTest: ${EXECUTED## }"
-[[ -n "$SWIFT_TESTING" ]] && echo "Swift Testing: $SWIFT_TESTING"
+echo "GameCore tests (macOS): $CORE_STATUS"
+echo "Bundles (passed/total): $BUNDLES"
+[[ -n "$MISSING" ]] && echo "TEST TARGETS THAT DID NOT RUN: $MISSING"
 if [[ -n "$ERRORS" ]]; then echo "ERRORS ($(echo "$ERRORS" | wc -l | tr -d ' ')), first 15:"; echo "$ERRORS" | head -15; fi
 if [[ -n "$WARNINGS" ]]; then echo "WARNINGS ($(echo "$WARNINGS" | wc -l | tr -d ' ')), first 10:"; echo "$WARNINGS" | head -10; fi
 if [[ -n "$FAILED_TESTS" ]]; then echo "FAILED TESTS, first 15:"; echo "$FAILED_TESTS" | head -15; fi
 
-if [[ $XC -eq 0 && "$CORE_STATUS" != "FAIL" && -z "$WARNINGS" ]]; then
+if [[ $XC -eq 0 && "$CORE_STATUS" != "FAIL" && -z "$WARNINGS" && -z "$MISSING" ]]; then
   echo "GATE: PASS · log $LOG"; exit 0
 else
   echo "GATE: FAIL (xcodebuild exit $XC) · log $LOG"; exit 1
