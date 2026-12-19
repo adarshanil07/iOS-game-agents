@@ -23,6 +23,13 @@ struct BuiltRoad {
     var startNode: Int64 = 0
     var endNode: Int64 = 0
     var halfWidth: Double { data.lanes.reduce(0) { $0 + $1.widthMetres } / 2 }
+
+    /// Left and right distances from the centre line that a trigger line must span at `along` metres from the road
+    /// start, including any start taper, plus `margin` on each side (D-A19).
+    func lineExtent(at along: Double, margin: Double) -> (left: Double, right: Double) {
+        let e = data.drivableEdges(atDistance: along)
+        return (-e.left + margin, e.right + margin)
+    }
 }
 
 public enum RouteBuilder {
@@ -93,6 +100,7 @@ public enum RouteBuilder {
         }
         let routeLength = f0.along - s0.along
         report.routeLengthMetres = routeLength
+        try applyStartTapers(&routeRoads, tuning: tuning)
 
         // 2. Opposing carriageway and junction rings near the route.
         var routeGrid = PointGrid(cell: 100)
@@ -151,13 +159,17 @@ public enum RouteBuilder {
         for r in opposing + rings + sideRoads { grid.add(line: r.line) }
         let built = buildings(osm: inputs.osm, projection: projection, banned: inputs.banned, grid: grid, level: level, routeGrid: routeGrid, report: &report)
 
+        try checkTaperSurfaces(routeRoads, opposing: opposing, props: props, buildings: built.buildings)
+
         // 8. Path, signs, bounds.
         let startPose = poseAt(whole: whole, along: s0.along)
-        let rd = roadAt(routeRoads, offsets: offsets, along: s0.along)
-        let fd = roadAt(routeRoads, offsets: offsets, along: f0.along)
+        let rd = roadIndexAt(routeRoads, offsets: offsets, along: s0.along)
+        let fd = roadIndexAt(routeRoads, offsets: offsets, along: f0.along)
+        let rdExtent = rd.road.lineExtent(at: s0.along - offsets[rd.index], margin: 0.5)
+        let fdExtent = fd.road.lineExtent(at: f0.along - offsets[fd.index], margin: 0.5)
         let path = RoutePathData(roads: routeRoads.map(\.data.id), start: startPose,
-                                 startLine: crossLine(whole.sample(s0.along), halfWidth: rd.halfWidth + 0.5),
-                                 finishLine: crossLine(whole.sample(f0.along), halfWidth: fd.halfWidth + 0.5),
+                                 startLine: crossLine(whole.sample(s0.along), left: rdExtent.left, right: rdExtent.right),
+                                 finishLine: crossLine(whole.sample(f0.along), left: fdExtent.left, right: fdExtent.right),
                                  checkpointsMetres: [], lengthMetres: q(routeLength))
         let signs = speedSigns(routeRoads: routeRoads)
         let roadData = allRoads.map(\.data)
@@ -199,15 +211,68 @@ public enum RouteBuilder {
         return LineSegment(a: q(Vec3(s.pos.x - r.x, s.pos.y, s.pos.z - r.y)), b: q(Vec3(s.pos.x + r.x, s.pos.y, s.pos.z + r.y)))
     }
 
+    static func crossLine(_ s: (pos: Vec3, dir: Vec2), left: Double, right: Double) -> LineSegment {
+        let r = rightOf(s.dir)
+        return LineSegment(a: q(Vec3(s.pos.x - r.x * left, s.pos.y, s.pos.z - r.y * left)),
+                           b: q(Vec3(s.pos.x + r.x * right, s.pos.y, s.pos.z + r.y * right)))
+    }
+
     static func poseAt(whole: Polyline, along: Double) -> Pose {
         let s = whole.sample(along)
         return Pose(position: q(s.pos), yaw: q(yaw(from: s.dir) * 1000) / 1000)
     }
 
-    static func roadAt(_ roads: [BuiltRoad], offsets: [Double], along: Double) -> BuiltRoad {
+    static func roadIndexAt(_ roads: [BuiltRoad], offsets: [Double], along: Double) -> (road: BuiltRoad, index: Int) {
         var i = 0
         while i < roads.count - 1, offsets[i + 1] <= along { i += 1 }
-        return roads[i]
+        return (roads[i], i)
+    }
+
+    static func roadAt(_ roads: [BuiltRoad], offsets: [Double], along: Double) -> BuiltRoad {
+        roadIndexAt(roads, offsets: offsets, along: along).road
+    }
+
+    /// The extra surface of a start taper must be clear: no solid prop, building corner or opposing carriageway on it.
+    static func checkTaperSurfaces(_ roads: [BuiltRoad], opposing: [BuiltRoad], props: [PropData], buildings: [BuildingData]) throws {
+        for road in roads {
+            guard let taper = road.data.startTaper else { continue }
+            let steps = 8
+            var left: [Vec2] = [], right: [Vec2] = []
+            for k in 0...steps {
+                let d = taper.lengthMetres * Double(k) / Double(steps)
+                let s = road.line.sample(d), e = road.data.drivableEdges(atDistance: d), r = rightOf(s.dir)
+                left.append(Vec2(s.pos.x + r.x * e.left, s.pos.z + r.y * e.left))
+                right.append(Vec2(s.pos.x + r.x * e.right, s.pos.z + r.y * e.right))
+            }
+            let outline = left + right.reversed()
+            let id = road.data.id.rawValue
+            if props.contains(where: { $0.solid && contains(outline, Plan.xz($0.pose.position)) }) {
+                throw PipelineError.build("\(id): a solid prop lies on the lane-drop taper")
+            }
+            if buildings.contains(where: { $0.footprint.contains { contains(outline, $0) } }) {
+                throw PipelineError.build("\(id): a building lies on the lane-drop taper")
+            }
+            if opposing.contains(where: { $0.data.centreline.contains { contains(outline, Plan.xz($0)) } }) {
+                throw PipelineError.build("\(id): an opposing road lies on the lane-drop taper")
+            }
+        }
+    }
+
+    /// Where a route road has fewer lanes than the road before it and the two meet, the extra surface closes in
+    /// over `laneDropTaperMetres` (or the road length if shorter), half the lost width on each side (D-A19).
+    static func applyStartTapers(_ roads: inout [BuiltRoad], tuning: BuildTuning) throws {
+        for i in roads.indices.dropFirst() {
+            let previous = roads[i - 1], road = roads[i]
+            let lost = ((previous.halfWidth - road.halfWidth) * 1000).rounded() / 1000
+            guard lost > 1e-9, let a = previous.line.pts.last, let b = road.line.pts.first,
+                  (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z) < 1 else { continue }
+            let length = min(tuning.laneDropTaperMetres, road.line.total)
+            guard let taper = StartTaper(leftMetres: lost, rightMetres: lost, lengthMetres: length) else {
+                throw PipelineError.build("\(road.data.id.rawValue): lane drop of \(lost * 2) m cannot taper over \(length) m")
+            }
+            roads[i].data.startTaper = taper
+            guard roads[i].data.startTaperFits else { throw PipelineError.build("\(road.data.id.rawValue): the start taper is longer than the drivable road") }
+        }
     }
 
     static func boundsOf(roads: [BuiltRoad], buildings: [BuildingData], props: [PropData]) -> Bounds2 {
@@ -226,7 +291,7 @@ public enum RouteBuilder {
             guard let mph = r.data.speedLimits.first?.mph, mph != last else { continue }
             last = mph
             let s = r.line.sample(0)
-            let off = rightOf(s.dir) * (r.halfWidth + 2.5)
+            let off = rightOf(s.dir) * (r.data.drivableEdges(atDistance: 0).right + 2.5)
             out.append(SignData(kind: .speedLimit, pose: Pose(position: q(Vec3(s.pos.x + off.x, s.pos.y, s.pos.z + off.y)), yaw: q(yaw(from: s.dir))),
                                 text: nil, value: mph, source: r.data.source))
         }

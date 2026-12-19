@@ -81,6 +81,8 @@ public struct BuildTuning: Sendable {
     public var blockKinds: [String]
     public var sceneryBeyondBlockMetres: Double
     public var defaultLaneWidth: Double
+    /// world.json laneDropTaperMetres: length of the start taper where a road has fewer lanes than the one before it.
+    public var laneDropTaperMetres: Double
     public var defaultSlipLaneWidth: Double
     public var signalGreen: Double
     public var signalCycle: Double
@@ -90,6 +92,7 @@ public struct BuildTuning: Sendable {
     private struct World: Decodable {
         struct Side: Decodable { var drivableLengthMetres: Double; var minDrivableLengthMetres: Double; var blockKinds: [String]; var sceneryBeyondBlockMetres: Double }
         var defaultLaneWidthMetres: Double
+        var laneDropTaperMetres: Double
         var defaultSlipLaneWidthMetres: Double
         var sideRoads: Side
     }
@@ -108,6 +111,7 @@ public struct BuildTuning: Sendable {
         blockKinds = w.sideRoads.blockKinds
         sceneryBeyondBlockMetres = w.sideRoads.sceneryBeyondBlockMetres
         defaultLaneWidth = w.defaultLaneWidthMetres
+        laneDropTaperMetres = w.laneDropTaperMetres
         defaultSlipLaneWidth = w.defaultSlipLaneWidthMetres
         signalGreen = e.signals.greenSeconds
         signalCycle = e.signals.greenSeconds + e.signals.amberSeconds + e.signals.redSeconds + e.signals.redAmberSeconds

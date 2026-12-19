@@ -108,7 +108,7 @@ enum Fixture {
 
     static let tuning: BuildTuning = {
         let world = """
-        {"defaultLaneWidthMetres":3.65,"defaultSlipLaneWidthMetres":3.5,
+        {"defaultLaneWidthMetres":3.65,"laneDropTaperMetres":80,"defaultSlipLaneWidthMetres":3.5,
          "sideRoads":{"drivableLengthMetres":200,"minDrivableLengthMetres":30,"blockKinds":["roadworks","roadClosedBarrier","bollards"],"sceneryBeyondBlockMetres":60}}
         """
         let enforcement = #"{"signals":{"greenSeconds":20,"amberSeconds":3,"redSeconds":25,"redAmberSeconds":2},"mobileVan":{"verge":{"lateralOffsetOutsideEdgeLineMetres":1.5}}}"#
@@ -512,5 +512,30 @@ struct BridgeClearanceTests {
         #expect(throws: PipelineError.self) { try HeightSmoother.smooth(route) }
         #expect(throws: PipelineError.self) { try HeightSmoother.steps(in: route) }
         #expect(throws: PipelineError.self) { try BridgeClearance.crossings(in: route) }
+    }
+}
+
+@Suite("Lane-drop start tapers (T-058a)")
+struct TaperBuildTests {
+    @Test("a road with fewer lanes than the road before it gets half the lost width on each side")
+    func taperFromLaneDrop() throws {
+        func road(_ id: String, lanes: Int, from x: Double) -> BuiltRoad {
+            let line = Polyline([Vec3(x, 0, 0), Vec3(x - 200, 0, 0)])
+            let data = RoadData(id: RoadID(id), roadClass: .trunk, role: .route, ref: nil, centreline: line.pts,
+                                lanes: (0..<lanes).map { _ in LaneData(kind: .general, widthMetres: 3.65, busHours: nil, rightLine: "dashed") },
+                                speedLimits: [], drivableLengthMetres: nil, blockKind: nil, isBusRoute: false,
+                                structure: .ground, kerbs: .init(left: true, right: true), source: [])
+            return BuiltRoad(data: data, line: line, ways: [])
+        }
+        var roads = [road("rt01", lanes: 5, from: 0), road("rt02", lanes: 3, from: -200), road("rt03", lanes: 3, from: -400)]
+        try RouteBuilder.applyStartTapers(&roads, tuning: Fixture.tuning)
+        #expect(roads[0].data.startTaper == nil)
+        #expect(roads[2].data.startTaper == nil)
+        let t = try #require(roads[1].data.startTaper)
+        #expect(t.leftMetres == 3.65 && t.rightMetres == 3.65 && t.lengthMetres == 80)
+        let e = roads[1].data.drivableEdges(atDistance: 0)
+        #expect(abs(e.left + 9.125) < 1e-9 && abs(e.right - 9.125) < 1e-9)       // meets the 5-lane road's edges
+        let extent = roads[1].lineExtent(at: 0, margin: 0.5)
+        #expect(abs(extent.left - 9.625) < 1e-9 && abs(extent.right - 9.625) < 1e-9)
     }
 }
