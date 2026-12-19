@@ -361,7 +361,7 @@ acceptance:
 - UI test finds the exact Provenance.osmAttribution text; screenshot of the About screen; security-compliance approves
 
 ## T-044 Integration contracts: camera-passed event, bestPoints comment, app icon setting
-owner: technical-architect · status: doing
+owner: technical-architect · status: review
 paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, Config/App.xcconfig, docs/ARCHITECTURE.md, docs/DECISIONS.md, plus any exhaustive `switch` over GameEvent that must gain the new case to compile
 depends: T-026
 spec: docs/GDD.md D-42 (tutorial step 4 completes after an unseen van pass), docs/reports/T-026-security-compliance.md
@@ -371,13 +371,31 @@ acceptance:
 - ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon set; gate passes before and after the icon lands
 
 ## T-045 App icon
-owner: art-audio · status: doing
+owner: art-audio · status: review
 paths: App/Assets.xcassets/**, Assets/icon/**, docs/CREDITS.md, docs/reports/T-045-art-audio.md, docs/reports/screens/T-045-*
 depends: -
 spec: docs/GDD.md (look, player car), docs/SECURITY.md (names, marks)
 acceptance:
 - Original 1024 px opaque icon made from our own drawing code; £0; no real brand, logo, road-sign artwork, transport mark or car badge; no text
 - Reads clearly at 60 px; asset catalog compiles with no warnings; security-compliance approves
+
+## T-046 Emit cameraPassed; Time Trial traffic seed in tuning; traffic despawn and T-024c
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/{Enforcement,TrafficAI}/**, Packages/GameCore/Sources/GameCore/Tuning/**, Packages/GameCore/Tests/{EnforcementTests,TrafficAITests,GameCoreTests}/**, docs/reports/T-046-gameplay-engineer.md
+depends: T-044, T-047
+spec: docs/reports/T-044-technical-architect.md, docs/TASKS.md#T-024c
+acceptance:
+- GameEvent.cameraPassed emitted exactly as the T-044 report says, with the tests it lists
+- Tuning exposes modes.json seeds.trafficSeedBySection; a missing or invalid seed for a Time Trial section fails the load
+- All T-024c acceptance bullets
+
+## T-047 Time Trial traffic seed in modes.json; GDD van-pass wording
+owner: game-designer · status: doing
+paths: data/tuning/modes.json, docs/GDD.md, docs/reports/T-047-game-designer.md
+depends: T-044
+acceptance:
+- modes.json gains seeds.trafficSeedBySection with the values from data/levels, same numbers
+- GDD 4.6.1 wording matches the T-044 rule for when a van pass ends
 
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
 owner: gameplay-engineer · status: todo
