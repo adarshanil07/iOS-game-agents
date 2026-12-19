@@ -1,17 +1,18 @@
 {
   "_owner": "game-designer",
-  "_source": "OpenStreetMap contributors, ODbL. Overpass queries 2026-12-19; shop positions from the OSM Nominatim search 2026-12-19. Optional TfL open-data layers (yellow boxes, bus lanes, signals) only as anchors for design cameras, kept in their own files with TfL attribution (docs/SECURITY.md rules 4, 5, 8).",
+  "_source": "OpenStreetMap contributors, ODbL. Overpass queries 2026-12-19; shop positions from the OSM Nominatim search 2026-12-19. r1s1 re-checked in T-021 (2026-12-19) against Overpass (maps.mail.ru mirror) and the OSM API 0.6 way node lists; evidence in docs/reports/T-021-game-designer.md. Optional TfL open-data layers (yellow boxes, bus lanes, signals) only as anchors for design cameras, kept in their own files with TfL attribution (docs/SECURITY.md rules 4, 5, 8).",
   "id": "r1",
-  "name": "A406 North Circular: Charlie Brown's to Great Cambridge Road",
+  "name": "A406 North Circular: Charlie Brown's Roundabout to Great Cambridge Road",
   "direction": "westbound",
   "osmRef": "A406",
   "osmNames": ["North Circular Road", "Walthamstow Avenue", "Lea Valley Viaduct", "Angel Road", "Sterling Way"],
   "roadClass": "trunk (dual carriageway)",
-  "estimatedLengthMetres": 8400,
+  "estimatedLengthMetres": 9300,
   "lengthVerified": false,
+  "lengthNote": "r1s1 verified at 5273 m (T-021); r1s2 still the 4000 m estimate.",
   "keyPoints": [
     { "name": "Charlie Brown's Roundabout (A113, under the M11 link flyovers)", "osm": "way 2863605 (roundabout ring, A113)", "lat": 51.5939, "lon": 0.0362, "verified": true },
-    { "name": "Charlie Brown's (M11 link diverge)", "osm": "node 328430", "lat": 51.5969619, "lon": 0.0438496, "verified": true },
+    { "name": "Charlie Brown's Roundabout (M11 link diverge)", "osm": "node 328430", "lat": 51.5969619, "lon": 0.0438496, "verified": true },
     { "name": "George Lane Roundabout (B168)", "osm": "way 2817954", "lat": 51.5934, "lon": 0.0257, "verified": true },
     { "name": "Waterworks Corner (A104)", "osm": "node 256249453 / node 209251", "lat": 51.5953, "lon": 0.0185, "verified": true },
     { "name": "Crooked Billet Interchange (A112 / A1009)", "osm": "node 256252306 / node 209231", "lat": 51.6004, "lon": -0.0091, "verified": true },
@@ -22,53 +23,131 @@
   "speedLimitsMph": {
     "observed": [50, 40, 30],
     "note": "Main carriageway mostly 50 mph east of Crooked Billet and 40 mph west of Cooks Ferry; 30 mph appears on some slips. Exact change points to be taken from OSM maxspeed per way by the map pipeline.",
+    "r1s1Note": "r1s1 change points verified in T-021: see sections[r1s1].speedLimitChanges. r1s2 not yet checked.",
     "verified": false
   },
   "sections": [
     {
       "id": "r1s1",
-      "name": "Charlie Brown's to Crooked Billet",
+      "name": "Charlie Brown's Roundabout to Crooked Billet",
       "scope": "slice",
-      "start": { "description": "A406 westbound main carriageway beside Charlie Brown's Roundabout, flyovers in view", "lat": 51.5955, "lon": 0.0400, "verified": false },
-      "finish": { "description": "Finish line 200 m past the westbound fixed speed camera west of Crooked Billet Interchange", "lat": 51.6060, "lon": -0.0270, "verified": false },
-      "estimatedLengthMetres": 4400,
-      "estimatedLimitTimeSeconds": 200,
-      "lanesMainline": "2-3 per direction (OSM lanes 2,3; up to 5 at junctions)",
-      "lanesVerified": false,
+      "start": { "description": "A406 westbound main carriageway (way 206978823, 2 lanes, 50 mph) 230 m before the Charlie Brown's Roundabout viaducts, flyovers ahead", "osm": "node 256243573 on way 206978823", "lat": 51.5898045, "lon": 0.0386606, "verified": true, "correction": "Was 51.5955, 0.0400, which is beside the M11 northbound viaduct (way 131069040), not on the A406 westbound." },
+      "finish": { "description": "Finish line on the A406 westbound (Walthamstow Avenue, way 130751518) 200 m past the point abeam r1s1_cam2, 70 m before the next off-slip (way 4261844)", "osm": "way 130751518, 538 m from its first node 28794453, between nodes 1430128026 and 256256468", "lat": 51.6064184, "lon": -0.0271089, "verified": true, "correction": "Was 51.6060, -0.0270, about 47 m off the westbound centreline." },
+      "lengthMetres": 5273,
+      "lengthVerified": true,
+      "lengthMethod": "Sum of Overpass length() of the westbound ways in routeWays, plus 230 m on way 206978823 and 538 m on way 130751518 (node-to-node haversine).",
+      "estimatedLengthMetres": 5273,
+      "estimatedLimitTimeSeconds": 242,
+      "limitTimeMethod": "529 m at 40 mph (17.88 m/s) + 4744 m at 50 mph (22.35 m/s) = 241.8 s.",
+      "routeWays": [206978823, 104198214, 206976601, 23652361, 230307627, 230307626, 48762075, 4682656, 1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655, 130751516, 4622844, 4624726, 4624727, 19228221, 130751518],
+      "lanesMainline": "2 to 5 westbound; see lanesByStretch",
+      "lanesVerified": true,
+      "lanesByStretch": [
+        { "fromM": 0, "toM": 230, "osmWays": [206978823], "lanes": 2, "limitMph": 50, "layer": 0 },
+        { "fromM": 230, "toM": 307, "osmWays": [104198214], "lanes": 2, "limitMph": 40, "layer": 2, "structure": "viaduct over the M11 viaducts" },
+        { "fromM": 307, "toM": 598, "osmWays": [206976601], "lanes": 2, "limitMph": 40, "layer": 1, "structure": "viaduct over Charlie Brown's Roundabout" },
+        { "fromM": 598, "toM": 759, "osmWays": [23652361], "lanes": 2, "limitMph": 40, "layer": 0 },
+        { "fromM": 759, "toM": 1016, "osmWays": [230307627], "lanes": 2, "limitMph": 50, "layer": 0 },
+        { "fromM": 1016, "toM": 1301, "osmWays": [230307626], "lanes": 3, "limitMph": 50, "layer": 0, "note": "lane gained from the M11 southbound link merge" },
+        { "fromM": 1301, "toM": 1745, "osmWays": [48762075, 4682656], "lanes": 5, "limitMph": 50, "layer": 0, "note": "2 lanes gained from the Charlie Brown's Roundabout on-slip; the 2 left lanes leave at the Waterworks Corner off-slip (weaving stretch)" },
+        { "fromM": 1745, "toM": 3794, "osmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanes": 3, "limitMph": 50, "layer": 0, "note": "Waterworks Corner on-slip merges at about 2748 m; OSM keeps lanes=3 (no lane gain tagged)" },
+        { "fromM": 3794, "toM": 4159, "osmWays": [130751516], "lanes": 2, "limitMph": 50, "layer": 0 },
+        { "fromM": 4159, "toM": 4466, "osmWays": [4622844, 4624726, 4624727], "lanes": 2, "limitMph": 50, "layer": -1, "structure": "underpass below the Crooked Billet roundabout (layers -1, -2, -1)" },
+        { "fromM": 4466, "toM": 4734, "osmWays": [19228221], "lanes": 2, "limitMph": 50, "layer": 0 },
+        { "fromM": 4734, "toM": 5273, "osmWays": [130751518], "lanes": 3, "limitMph": 50, "layer": 0, "note": "lane gained from the Crooked Billet on-slip" }
+      ],
+      "speedLimitChanges": [
+        { "atM": 230, "fromMph": 50, "toMph": 40, "osm": "node 1202258750 (way 206978823 to viaduct way 104198214)", "verified": true },
+        { "atM": 759, "fromMph": 40, "toMph": 50, "osm": "shared node of ways 23652361 and 230307627 at 51.5951042, 0.0322178", "verified": true }
+      ],
       "trafficSeed": 1406001,
-      "boundsLatLon": { "south": 51.590, "west": -0.030, "north": 51.609, "east": 0.046 },
+      "boundsLatLon": { "south": 51.587, "west": -0.030, "north": 51.609, "east": 0.046 },
+      "boundsNote": "South edge moved from 51.590 to 51.587 so the corrected start (51.5898) and its run-up scenery are inside.",
+      "flyovers": {
+        "_note": "Charlie Brown's Roundabout stack from OSM layer tags. OSM has layers only, no deck heights or clearances (see report: design placement).",
+        "verified": true,
+        "layer0": ["A113 Charlie Brown's Roundabout ring: ways 2863605, 228970283, 228970284, 228970285, 228970286, 228970287, 228970295, 228970297, 856852949"],
+        "layer1": [
+          "A406 westbound viaduct over the roundabout: way 206976601 (2 lanes, 40 mph)",
+          "A406 eastbound viaduct over the roundabout: way 4682808 (2 lanes, 40 mph)",
+          "M11 northbound viaduct: way 4682804",
+          "M11 southbound viaduct: way 23652292",
+          "M11 southbound to A406 westbound link, first span: way 23652329",
+          "A406 eastbound to M11 northbound link viaduct: way 23652369 (2 lanes)",
+          "A1400 Southend Road short bridges: ways 105190910, 625425990",
+          "M11 bridges north and south of the stack: ways 206978368, 23659364, 23659369, 23659403, 817605627"
+        ],
+        "layer2": [
+          "A406 westbound viaduct over the M11: way 104198214",
+          "A406 eastbound viaduct over the M11: way 206976600",
+          "M11 northbound upper viaduct: way 131069040",
+          "M11 southbound to A406 westbound link, upper viaduct: way 106045301 (1 lane)"
+        ]
+      },
       "cameras": [
-        { "id": "r1s1_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 256248047, "lat": 51.5962848, "lon": 0.0274167, "limitMph": 50, "facing": "unknown", "carriageway": "assumed westbound", "verified": false, "note": "OSM has no direction tag. Slice treats it as enforcing westbound until checked." },
-        { "id": "r1s1_cam2", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 1430128087, "lat": 51.6053997, "lon": -0.0247041, "limitMph": 50, "facing": "unknown", "carriageway": "assumed westbound", "verified": false, "note": "OSM has no direction tag." },
+        { "id": "r1s1_cam1", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 256248047, "osmWay": 1532189723, "lat": 51.5962848, "lon": 0.0274167, "limitMph": 50, "facing": "eastbound", "travelBearingDeg": 104, "carriageway": "eastbound", "enforcesPlayerRoute": false, "abeamRouteM": 1113, "verified": true, "note": "OSM has no direction tag, but the node sits on oneway way 1532189723 (A406 eastbound, lanes 2, destination M11), so it can only enforce eastbound traffic. Lens direction (front or rear) is not in OSM. It does NOT enforce the westbound player route. AI-only flash camera (D-P08): it flashes eastbound AI traffic only; player enforcement on r1s1 comes from the mobile camera van (mobileVanCandidates)." },
+        { "id": "r1s1_cam2", "type": "fixedSpeed", "source": "osm", "illustrative": false, "scope": "slice", "osmNode": 1430128087, "osmWay": 130751868, "lat": 51.6053997, "lon": -0.0247041, "limitMph": 50, "facing": "eastbound", "travelBearingDeg": 132, "carriageway": "eastbound", "enforcesPlayerRoute": false, "abeamRouteM": 5073, "verified": true, "note": "Node sits on oneway way 130751868 (A406 Walthamstow Avenue eastbound, lanes 3, runs towards Crooked Billet node 209231), so it enforces eastbound traffic only. It does NOT enforce the westbound player route. AI-only flash camera (D-P08): it flashes eastbound AI traffic only; player enforcement on r1s1 comes from the mobile camera van (mobileVanCandidates)." },
         { "id": "r1s1_rl1", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signalised entry on the Waterworks Corner (A104) junction reached from the westbound slip", "approxLat": 51.5953, "approxLon": 0.0185, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
         { "id": "r1s1_rl2", "type": "redLight", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "signalStopLine", "description": "Signalised entry on the Crooked Billet roundabout from the westbound off-slip", "approxLat": 51.6004, "approxLon": -0.0091, "anchorSources": ["osm", "tfl:signals"] }, "verified": false },
         { "id": "r1s1_bx1", "type": "boxJunction", "source": "design", "illustrative": true, "scope": "v1", "anchor": { "feature": "yellowBox", "description": "Yellow box on the Crooked Billet roundabout circulating carriageway, if one is in the TfL yellow box layer or OSM", "approxLat": 51.6004, "approxLon": -0.0091, "anchorSources": ["tfl:yellowBoxes", "osm"] }, "verified": false }
       ],
-      "sideRoads": "Every slip and side road leaving the section: drivable 200 m then blocked (world.json sideRoads).",
-      "shops": [
-        { "slotId": "r1s1_shop01", "spinOffId": "so_c02", "chainOrIndependent": "chain", "type": "supermarket (large store with car park)", "lat": 51.5920, "lon": 0.0402, "where": "Beside Charlie Brown's Roundabout on the A1400 side, south of the start", "visibility": "seen from the roundabout and flyovers; in the approval screenshot view", "building": "Large single-storey supermarket shed, flat roof, glazed corner entrance, surface car park facing the road", "colourFamily": "blue and red on white", "verified": false },
-        { "slotId": "r1s1_shop02", "spinOffId": "so_c04", "chainOrIndependent": "chain", "type": "petrol station", "lat": 51.5926, "lon": 0.0430, "where": "A1400 just east of Charlie Brown's Roundabout, behind the start line", "visibility": "behind the player at the start; seen in Free Roam and in r4's finish", "building": "Canopy forecourt with small kiosk shop", "colourFamily": "yellow and red", "verified": false },
-        { "slotId": "r1s1_shop03", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "supermarket (mid-size, high street)", "lat": 51.5935, "lon": 0.0240, "where": "George Lane parade near George Lane Roundabout", "visibility": "verify: include only if within 200 m along a drivable side road or visible from the carriageway", "building": "Two-storey parade unit with wide glazed shopfront", "colourFamily": "orange", "verified": false },
-        { "slotId": "r1s1_shop04", "spinOffId": "so_c03", "chainOrIndependent": "chain", "type": "food hall (small supermarket)", "lat": 51.5942, "lon": 0.0242, "where": "George Lane parade", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit, single fascia", "colourFamily": "dark green and black", "verified": false },
-        { "slotId": "r1s1_shop05", "spinOffId": "so_c09", "chainOrIndependent": "chain", "type": "bar and restaurant", "lat": 51.5945, "lon": 0.0240, "where": "George Lane parade", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit with tall windows and outdoor seating", "colourFamily": "fromReference", "verified": false },
-        { "slotId": "r1s1_shop06", "spinOffId": "so_i_r1_03", "chainOrIndependent": "independent", "type": "bar", "lat": 51.5945, "lon": 0.0240, "where": "George Lane parade, next to r1s1_shop05", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit", "colourFamily": "fromReference", "verified": false },
-        { "slotId": "r1s1_shop07", "spinOffId": "so_i_r1_01", "chainOrIndependent": "independent", "type": "international grocery", "lat": 51.5934, "lon": 0.0252, "where": "George Lane, beside George Lane Roundabout", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit with fruit and veg display under an awning", "colourFamily": "fromReference", "verified": false },
-        { "slotId": "r1s1_shop08", "spinOffId": "so_c07", "chainOrIndependent": "chain", "type": "fried chicken takeaway", "lat": 51.5932, "lon": 0.0255, "where": "George Lane, beside George Lane Roundabout", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit", "colourFamily": "red and white", "verified": false },
-        { "slotId": "r1s1_shop09", "spinOffId": "so_i_r1_02", "chainOrIndependent": "independent", "type": "pizza takeaway", "lat": 51.5928, "lon": 0.0260, "where": "George Lane, beside George Lane Roundabout", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit", "colourFamily": "fromReference", "verified": false },
-        { "slotId": "r1s1_shop10", "spinOffId": "so_i_r1_05", "chainOrIndependent": "independent", "type": "pub", "lat": 51.5947, "lon": 0.0226, "where": "High Road South Woodford near the A406", "visibility": "verify (as r1s1_shop03)", "building": "Traditional corner pub, brick, hanging sign (our own art)", "colourFamily": "fromReference", "verified": false },
-        { "slotId": "r1s1_shop11", "spinOffId": "so_i_r1_04", "chainOrIndependent": "independent", "type": "fish and chip shop", "lat": 51.5942, "lon": 0.0222, "where": "High Road South Woodford near the A406", "visibility": "verify (as r1s1_shop03)", "building": "Parade unit", "colourFamily": "fromReference", "verified": false },
-        { "slotId": "r1s1_shop12", "spinOffId": "so_c14", "chainOrIndependent": "chain", "type": "supermarket (mid-size)", "lat": 51.5955, "lon": 0.0234, "where": "High Road South Woodford, north of the A406", "visibility": "verify (as r1s1_shop03)", "building": "Mid-size store with car park", "colourFamily": "green and grey", "verified": false },
-        { "slotId": "r1s1_shop13", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "supermarket (large store with car park)", "lat": 51.6043, "lon": -0.0208, "where": "Walthamstow Avenue (the A406 itself), west of Crooked Billet", "visibility": "fronts the route", "building": "Large supermarket shed with surface car park beside the carriageway", "colourFamily": "orange", "verified": false },
-        { "slotId": "r1s1_shop14", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "petrol station (supermarket forecourt)", "lat": 51.6034, "lon": -0.0178, "where": "Walthamstow Avenue (the A406), beside r1s1_shop13", "visibility": "fronts the route", "building": "Canopy forecourt with kiosk", "colourFamily": "orange", "verified": false },
-        { "slotId": "r1s1_shop15", "spinOffId": "so_c15", "chainOrIndependent": "chain", "type": "supermarket (large store) and petrol station", "lat": 51.6075, "lon": -0.0210, "where": "Chingford Road area north of the A406", "visibility": "verify: about 350-400 m from the route; keep only if visible from the carriageway", "building": "Large supermarket shed with forecourt", "colourFamily": "yellow and green", "verified": false }
+      "mobileVanCandidates": [
+        { "id": "r1s1_van1", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 930, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 780, "detectionZoneToM": 930, "stretchOsmWays": [230307627], "lanesAtSpot": 2, "layerAtSpot": 0, "geometryReason": "2-lane stretch 759-1016 m at grade; whole detection zone is inside the 50 mph limit (starts 21 m after the 40-to-50 change at 759 m); 86 m before the M11 link merge at 1016 m, so the van is clear of the merge taper. Earliest spot that meets these rules, so it is the first-run spot." },
+        { "id": "r1s1_van2", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 2250, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 2100, "detectionZoneToM": 2250, "stretchOsmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "3-lane stretch 1745-3794 m at grade; 505 m after the Waterworks Corner off-slip diverge (1745 m) and 498 m before the Waterworks Corner on-slip merge (about 2748 m), so no slip nose or taper is within the detection zone." },
+        { "id": "r1s1_van3", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 3450, "side": "left", "placement": "verge", "limitMph": 50, "detectionZoneFromM": 3300, "detectionZoneToM": 3450, "stretchOsmWays": [1419640658, 1419640657, 1419640656, 1419640655, 48762078, 4682655], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "Same 3-lane stretch; 702 m after the Waterworks Corner on-slip merge and 344 m before the Crooked Billet off-slip (3794 m); 709 m before the underpass starts (4159 m), so the zone is in the open." },
+        { "id": "r1s1_van4", "type": "mobileSpeed", "runtimeCameraType": "mobileVan", "source": "design", "illustrative": true, "scope": "slice", "carriageway": "westbound", "enforcesPlayerRoute": true, "atM": 4962, "side": "left", "placement": "sideRoadMouth", "sideRoadOsmWay": 129660221, "limitMph": 50, "detectionZoneFromM": 4812, "detectionZoneToM": 4962, "stretchOsmWays": [130751518], "lanesAtSpot": 3, "layerAtSpot": 0, "geometryReason": "Mouth of the short service road (r1s1_exit3) on the left of the 3-lane stretch 4734-5273 m; zone starts 78 m after the Crooked Billet on-slip merge (4734 m) and is at grade after the underpass; 311 m before the finish. The van parks on the service road's left edge, nose 10 m into the service road, facing the main carriageway at 30 degrees, leaving the service road lane clear." }
       ],
-      "shopsNote": "No real shop names anywhere in this file (docs/SECURITY.md rules 10-11b). The real-name list is internal: docs/reports/T-007-game-designer.md. Same spinOffId = same spin-off on every route."
+      "mobileVanRules": {
+        "_doc": "docs/GDD.md#46-road-cameras-and-offences (Mobile camera van, D-P08)",
+        "pickRule": "Time Trial (slice): exactly 1 van per run, the candidate at index nextInt(upperBound: mobileVanCandidates.count), drawn at run start from a seeded generator created with seed = vanSeed XOR enforcement.json mobileVan.placementSeedSalt (vanSeed per enforcement.json mobileVan.vanSeedSource), so the van draw never shifts traffic draws (Time Trial: seed = a fresh per-run van seed, never trafficSeed, so the spot changes from run to run while traffic stays the same). Clean Licence (v1): enforcement.json mobileVan.vansPerSection vans, first drawn uniformly, each next one uniformly from the candidates at least mobileVan.minSpacingMetres from every van already picked; if none is left, stop. Candidates are listed in this order and the order never changes once shipped (changing it changes ranked runs).",
+        "firstRunCandidateId": "r1s1_van1",
+        "firstRunNote": "The first-launch tutorial run (GDD 3b) always uses r1s1_van1 so tutorial step 4 fires within about 45 s. This is the fixed first-run choice that docs/reports/T-020-T-021-security-compliance.md section 3 option 1 allows.",
+        "method": "Spots chosen from road geometry only (this file's lanesByStretch, speedLimitChanges, exits, merges and the routeWays geometry from OSM): on the westbound carriageway, at grade (layer 0, never on a viaduct or in the underpass), whole detection zone [atM - detectionRangeMetres, atM] inside one posted limit, no slip diverge or merge nose inside the detection zone, the van at least 75 m from any merge nose (r1s1_van4 sits at a side-road mouth by design), at least mobileVan.minDistanceFromStartMetres from the start, consecutive candidates at least mobileVan.minSpacingMetres apart. No police, TfL, council or safety-camera-partnership site list, FOI file or commercial camera database was used or consulted (docs/SECURITY.md rule 4). These are not real enforcement sites.",
+        "position": "The map pipeline computes each van's position from atM along the westbound route centreline, then offsets it to the left verge (van centre 1.5 m outside the left edge line) or into the side-road mouth for r1s1_van4. Never on a pole, gantry or fixed-camera housing. No osmNode.",
+        "limitRule": "limitMph is the posted OSM limit at atM (50 mph for every candidate; rule 6). Offence uses enforcement.json speedTolerance (above 57 mph at 50)."
+      },
+      "sideRoads": "Every slip and side road leaving the section: drivable 200 m then blocked (world.json sideRoads).",
+      "sideRoadsVerified": true,
+      "exits": [
+        { "id": "r1s1_exit1", "atM": 1745, "what": "Waterworks Corner (A104) off-slip", "osmWay": 4329741, "osmNode": 256249453, "continuesAs": 33630845, "lanes": 2, "limitMph": 50, "rule": "drivable 200 m then blocked" },
+        { "id": "r1s1_exit2", "atM": 3794, "what": "Crooked Billet off-slip, before the underpass", "osmWay": 1321597070, "osmNode": 256252306, "lanes": 1, "limitMph": 50, "rule": "drivable 200 m then blocked" },
+        { "id": "r1s1_exit3", "atM": 4962, "what": "Short service road on the left (OSM highway=service), about 70 m long, dead end at node 1587291273", "osmWay": 129660221, "osmNode": 1430127986, "lanes": 1, "lanesNote": "OSM has no lanes tag; 1 lane is a design value", "limitMph": 20, "oneway": false, "onewayNote": "OSM has no oneway tag; two-way is a design value", "rule": "drivable to its dead end (under 200 m), then blocked" }
+      ],
+      "exitsAfterFinish": [
+        { "atM": 5343, "what": "Off-slip 70 m after the finish line", "osmWay": 4261844, "osmNode": 256256468, "limitMph": 30, "rule": "not reachable in r1s1; blocked by the finish run-out" }
+      ],
+      "merges": [
+        { "atM": 1016, "what": "M11 southbound to A406 westbound link (from the layer-2 flyover)", "osmWay": 15136247, "osmNode": 256248204, "lanes": 1, "rule": "one-way in; traffic source only" },
+        { "atM": 1301, "what": "Charlie Brown's Roundabout on-slip", "osmWay": 262949506, "osmNode": 256249020, "lanes": 2, "rule": "one-way in; traffic source only" },
+        { "atM": 2748, "what": "Waterworks Corner on-slip", "osmWay": 4329745, "osmNode": 1416558856, "lanes": 1, "rule": "one-way in; traffic source only", "approxAtM": true },
+        { "atM": 4734, "what": "Crooked Billet on-slip", "osmWay": 1178483416, "osmNode": 28794453, "lanes": 1, "rule": "one-way in; traffic source only" }
+      ],
+      "noWestboundExitAt": "George Lane Roundabout: OSM has no westbound exit or entry at George Lane, so no George Lane shop is reachable by a drivable side road in r1s1.",
+      "shops": [
+        { "slotId": "r1s1_shop01", "spinOffId": "so_c02", "chainOrIndependent": "chain", "type": "supermarket (large store with car park)", "osm": "way 27712730 (shop=supermarket, chain)", "lat": 51.5921, "lon": 0.0402, "distanceToRouteM": 205, "where": "Beside Charlie Brown's Roundabout on the A1400 side, east of the westbound viaducts", "visibility": "keep", "landmarkException": true, "visibilityNote": "Landmark exception to shopVisibilityRule (205 m is over the 200 m limit): seen from the westbound viaducts and in the approval screenshot view, so it gets full detail. Visible scenery only, no gameplay.", "building": "Large single-storey supermarket shed, flat roof, glazed corner entrance, surface car park facing the road", "colourFamily": "blue and red on white", "verified": true },
+        { "slotId": "r1s1_shop02", "spinOffId": "so_c04", "chainOrIndependent": "chain", "type": "petrol station", "osm": "node 10811915204 (amenity=fuel, chain)", "lat": 51.5926, "lon": 0.0430, "distanceToRouteM": 400, "where": "A1400 Southend Road east of Charlie Brown's Roundabout, about 400 m east of the westbound carriageway (no longer behind the start line, which moved south)", "visibility": "backgroundOnly in r1s1 (low detail, sign not readable); full detail in Free Roam and in r4's finish", "building": "Canopy forecourt with small kiosk shop", "colourFamily": "yellow and red", "verified": true },
+        { "slotId": "r1s1_shop03", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "supermarket (mid-size, high street)", "osm": "way 25335396 (shop=supermarket, chain)", "lat": 51.5935, "lon": 0.0241, "distanceToRouteM": 300, "where": "George Lane parade near George Lane Roundabout", "visibility": "backgroundOnly: 300 m from the carriageway, no drivable side road", "building": "Two-storey parade unit with wide glazed shopfront", "colourFamily": "orange", "verified": true },
+        { "slotId": "r1s1_shop04", "spinOffId": "so_c03", "chainOrIndependent": "chain", "type": "food hall (small supermarket)", "osm": "way 88344408 (shop=supermarket, chain)", "lat": 51.5942, "lon": 0.0242, "distanceToRouteM": 225, "where": "George Lane parade", "visibility": "backgroundOnly: 225 m from the carriageway, no drivable side road", "building": "Parade unit, single fascia", "colourFamily": "dark green and black", "verified": true },
+        { "slotId": "r1s1_shop05", "spinOffId": "so_c09", "chainOrIndependent": "chain", "type": "bar and restaurant (OSM amenity=pub)", "osm": "node 1975218592 (amenity=pub, chain)", "lat": 51.5945, "lon": 0.0240, "distanceToRouteM": 190, "where": "George Lane parade", "visibility": "keep: under 200 m from the carriageway, visible scenery only (no drivable side road)", "building": "Parade unit with tall windows and outdoor seating", "colourFamily": "fromReference", "verified": true },
+        { "slotId": "r1s1_shop06", "spinOffId": "so_i_r1_03", "chainOrIndependent": "independent", "type": "bar", "osm": "node 1975218563 (amenity=bar, no brand)", "lat": 51.5945, "lon": 0.0240, "distanceToRouteM": 182, "where": "George Lane parade, next to r1s1_shop05", "visibility": "keep (as r1s1_shop05)", "building": "Parade unit", "colourFamily": "fromReference", "verified": true },
+        { "slotId": "r1s1_shop07", "spinOffId": "so_i_r1_01", "chainOrIndependent": "independent", "type": "international grocery (OSM shop=supermarket, no brand)", "osm": "node 1012420461", "lat": 51.5934, "lon": 0.0252, "distanceToRouteM": 310, "where": "George Lane, beside George Lane Roundabout", "visibility": "backgroundOnly: 310 m from the carriageway, no drivable side road", "building": "Parade unit with fruit and veg display under an awning", "colourFamily": "fromReference", "verified": true },
+        { "slotId": "r1s1_shop08", "spinOffId": "so_c07", "chainOrIndependent": "chain", "type": "fried chicken takeaway", "osm": "node 1964534425 (amenity=fast_food, cuisine=chicken, chain)", "lat": 51.5932, "lon": 0.0255, "distanceToRouteM": 330, "where": "George Lane, beside George Lane Roundabout", "visibility": "backgroundOnly: 330 m from the carriageway, no drivable side road", "building": "Parade unit", "colourFamily": "red and white", "verified": true },
+        { "slotId": "r1s1_shop09", "spinOffId": "so_i_r1_02", "chainOrIndependent": "independent", "type": "Turkish-style takeaway (OSM cuisine=turkish; was listed as pizza takeaway)", "osm": "node 1012420457 (amenity=fast_food, cuisine=turkish, no brand)", "lat": 51.5928, "lon": 0.0260, "distanceToRouteM": 370, "where": "George Lane, beside George Lane Roundabout", "visibility": "backgroundOnly: 370 m from the carriageway, no drivable side road", "building": "Parade unit", "colourFamily": "fromReference", "verified": true, "correction": "Category corrected from pizza takeaway to Turkish-style takeaway per OSM cuisine tag." },
+        { "slotId": "r1s1_shop10", "spinOffId": "so_i_r1_05", "chainOrIndependent": "independent", "type": "pub", "osm": "way 1060529595 (amenity=pub, no brand)", "lat": 51.5947, "lon": 0.0226, "distanceToRouteM": 136, "where": "High Road South Woodford near the A406", "visibility": "keep: 136 m from the carriageway, visible scenery only", "building": "Traditional corner pub, brick, hanging sign (our own art)", "colourFamily": "fromReference", "verified": true },
+        { "slotId": "r1s1_shop11", "spinOffId": "so_i_r1_04", "chainOrIndependent": "independent", "type": "fish and chip shop", "osm": "node 1985559267 (amenity=fast_food, cuisine=fish_and_chips, no brand)", "lat": 51.5942, "lon": 0.0222, "distanceToRouteM": 185, "where": "High Road South Woodford near the A406", "visibility": "keep: under 200 m from the carriageway, visible scenery only", "building": "Parade unit", "colourFamily": "fromReference", "verified": true },
+        { "slotId": "r1s1_shop12", "spinOffId": "so_c14", "chainOrIndependent": "chain", "type": "supermarket (mid-size)", "osm": "way 15137156 (shop=supermarket, chain)", "lat": 51.5954, "lon": 0.0234, "distanceToRouteM": 72, "where": "High Road South Woodford, just south of the A406 westbound carriageway", "visibility": "keep: 72 m from the carriageway", "building": "Mid-size store with car park", "colourFamily": "green and grey", "verified": true },
+        { "slotId": "r1s1_shop13", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "supermarket (large store with car park)", "osm": "way 23061412 (shop=supermarket, chain)", "lat": 51.6043, "lon": -0.0208, "distanceToRouteM": 100, "where": "Walthamstow Avenue (the A406 itself), west of Crooked Billet, beyond the eastbound carriageway", "visibility": "keep: fronts the route across the central reservation; not reachable from westbound", "building": "Large supermarket shed with surface car park beside the carriageway", "colourFamily": "orange", "verified": true },
+        { "slotId": "r1s1_shop14", "spinOffId": "so_c01", "chainOrIndependent": "chain", "type": "petrol station (supermarket forecourt)", "osm": "node 14306853083 (amenity=fuel, same chain as r1s1_shop13)", "lat": 51.6034, "lon": -0.0178, "distanceToRouteM": 165, "where": "Walthamstow Avenue (the A406), beside r1s1_shop13, beyond the eastbound carriageway", "visibility": "keep: visible across the eastbound carriageway; not reachable from westbound", "building": "Canopy forecourt with kiosk", "colourFamily": "orange", "verified": true },
+        { "slotId": "r1s1_shop15", "spinOffId": "so_c15", "chainOrIndependent": "chain", "type": "supermarket (large store) and petrol station", "osm": "way 23061438 (shop=supermarket) and node 14306853041 (amenity=fuel), same chain", "lat": 51.6075, "lon": -0.0217, "distanceToRouteM": 320, "where": "North of the A406 east of the finish, beyond the eastbound carriageway", "visibility": "backgroundOnly: 320 m from the carriageway", "building": "Large supermarket shed with forecourt", "colourFamily": "yellow and green", "verified": true, "correction": "Longitude corrected from -0.0210 to -0.0217 (store footprint centre)." }
+      ],
+      "shopVisibilityRule": "keep = within 200 m of the westbound carriageway or reachable within 200 m along a drivable side road: full-detail spin-off. backgroundOnly = further away: low-detail building in the right colour family, sign not readable, no gameplay. Exception: a slot with landmarkException true is keep even beyond 200 m (only r1s1_shop01, 205 m).",
+      "shopsNote": "No real shop names anywhere in this file (docs/SECURITY.md rules 10-11b). The real-name list is internal: secrets/shop-names.md (local only, never committed). Same spinOffId = same spin-off on every route."
     },
     {
       "id": "r1s2",
       "name": "Crooked Billet to Great Cambridge Road",
       "scope": "v1",
-      "start": { "description": "Joins r1s1 finish", "lat": 51.6060, "lon": -0.0270, "verified": false },
+      "start": { "description": "Joins r1s1 finish (moved in T-021 to the verified r1s1 finish point)", "lat": 51.6064184, "lon": -0.0271089, "verified": false },
       "finish": { "description": "A406 westbound at the Great Cambridge Road Roundabout (A10)", "lat": 51.6150, "lon": -0.0803, "verified": false },
       "estimatedLengthMetres": 4000,
       "estimatedLimitTimeSeconds": 225,
@@ -100,7 +179,7 @@
         { "slotId": "r1s2_shop13", "spinOffId": "so_i_r1_06", "chainOrIndependent": "independent", "type": "chicken takeaway", "lat": 51.6144, "lon": -0.0662, "where": "Sterling Way (the A406) service road", "visibility": "fronts the route", "building": "Small parade unit", "colourFamily": "fromReference", "verified": false },
         { "slotId": "r1s2_shop14", "spinOffId": "so_i_r1_07", "chainOrIndependent": "independent", "type": "kebab takeaway", "lat": 51.6145, "lon": -0.0669, "where": "Sterling Way (the A406) service road", "visibility": "fronts the route", "building": "Small parade unit", "colourFamily": "fromReference", "verified": false }
       ],
-      "shopsNote": "No real shop names anywhere in this file (docs/SECURITY.md rules 10-11b). The real-name list is internal: docs/reports/T-007-game-designer.md."
+      "shopsNote": "No real shop names anywhere in this file (docs/SECURITY.md rules 10-11b). The real-name list is internal: secrets/shop-names.md (local only, never committed)."
     }
   ]
 }

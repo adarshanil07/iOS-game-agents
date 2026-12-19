@@ -8,7 +8,8 @@
     "redLight": "design",
     "busLane": "design",
     "boxJunction": "design",
-    "mobileVan": "runSeed",
+    "mobileVan": "vanSeed",
+    "_mobileVanRule": "Mobile vans: source design, illustrative true, level type mobileSpeed (runtime CameraType mobileVan). Spot drawn from the van seed (mobileVan.vanSeedSource) out of the section's mobileVanCandidates, chosen from road geometry only; never from police, TfL, council or safety-camera-partnership site lists. They enforce the posted OSM limit at their spot.",
     "_rule": "osm = highway=speed_camera nodes and enforcement relations from OpenStreetMap. design = placed by the designer at a real anchor feature (signal stop line, bus lane, yellow box) taken from OSM or an optional TfL open-data layer; a real anchor does not mean a real camera is there. Every camera record in data/levels has source osm or design; design cameras have illustrative true. If the map-data task cannot find a design camera's anchor feature, that camera is dropped, never moved somewhere invented.",
     "aboutScreenNote": "Camera positions are illustrative and may not match real enforcement cameras."
   },
@@ -53,11 +54,26 @@
   "mobileVan": {
     "modes": ["cleanLicence"],
     "vansPerSection": 2,
+    "timeTrialSections": ["r1s1"],
+    "timeTrialVansPerSection": 1,
+    "_timeTrialNote": "D-P08: r1s1 has no fixed camera on the player's carriageway, so r1s1 Time Trial (the slice) places exactly 1 van from the section's mobileVanCandidates. Other Time Trial sections have no van unless listed here.",
+    "placementSeedSalt": 6152014,
+    "vanSeedSource": { "timeTrial": "perRun", "cleanLicence": "runSeed", "firstRun": "firstRunCandidateId" },
+    "_seedNote": "Van picks use their own generator seeded with vanSeed XOR placementSeedSalt, so placing vans never shifts traffic draws. In Time Trial the van seed is a fresh random UInt64 drawn at run start (not trafficSeed), recorded in the run result and ghost so a replay is deterministic; the van generator is seeded with vanSeed XOR placementSeedSalt. In Clean Licence vanSeed = runSeed. The first-launch tutorial run uses the section's mobileVanRules.firstRunCandidateId instead of a draw.",
+    "candidatesFrom": "data/levels section mobileVanCandidates",
     "detectionRangeMetres": 150,
     "minSpacingMetres": 800,
     "minDistanceFromStartMetres": 400,
     "placement": ["layby", "verge", "sideRoadMouth"],
-    "requiresLineOfSight": true
+    "requiresLineOfSight": true,
+    "lineOfSightFromHeightMetres": 2.0,
+    "lineOfSightToHeightMetres": 1.0,
+    "lineOfSightBlockedByVehiclesTallerThanMetres": 2.0,
+    "maxTicketsPerPass": 1,
+    "warnsLikeFixedCamera": true,
+    "verge": { "lateralOffsetOutsideEdgeLineMetres": 1.5 },
+    "vehicleType": "deliveryVan",
+    "collidable": true
   },
   "roadworks": {
     "modes": ["cleanLicence"],
