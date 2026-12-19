@@ -62,6 +62,7 @@ import Testing
         #expect(off.good == RGB(hex: "#2F7DE1"))
         let tri = try #require(HUDPalette(tuning: hud, mode: "tritanopia"))
         #expect(tri.good != off.good)
+        #expect(tri.good == RGB(hex: "#00858C") && tri.warning == RGB(hex: "#FF5A36"))   // from hud.json
         #expect(HUDPalette(tuning: hud, mode: "rainbow") == nil)
         #expect(RGB(hex: "nope") == nil)
         #expect(RGB(hex: "#FFFFFF") == RGB(r: 1, g: 1, b: 1))

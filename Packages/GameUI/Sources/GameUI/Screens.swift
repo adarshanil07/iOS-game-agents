@@ -28,6 +28,7 @@ struct CountdownView: View {
 
 struct PauseView: View {
     let model: RunViewModel
+    var onRestart: () -> Void
     @State private var confirmQuit = false
     var body: some View {
         ZStack {
@@ -35,7 +36,7 @@ struct PauseView: View {
             VStack(spacing: 14) {
                 Text("Paused").font(.largeTitle.bold()).foregroundStyle(.white)
                 PanelButton("Resume", icon: "play.fill", id: "resume") { model.resume() }
-                PanelButton("Restart", icon: "arrow.clockwise", id: "restart") { model.restart() }
+                PanelButton("Restart", icon: "arrow.clockwise", id: "restart") { onRestart() }
                 PanelButton("Reset car", icon: "arrow.counterclockwise", id: "resetCar") { model.resume(); model.tapReset() }
                 PanelButton("Settings", icon: "gearshape.fill", id: "settings") { model.showSettings = true }
                 PanelButton("Quit", icon: "xmark.circle.fill", id: "quit", role: .destructive) { confirmQuit = true }
@@ -118,6 +119,7 @@ struct SettingsView: View {
 
 struct ResultsView: View {
     let result: RunResult
+    let summary: RunSummary?
     let palette: HUDPalette
     var onNext: () -> Void
     var onAgain: () -> Void
@@ -141,10 +143,20 @@ struct ResultsView: View {
                     HStack {
                         Label("Coins", systemImage: "circle.hexagongrid.fill")
                         Spacer(minLength: 20)
-                        Text("+\(result.coinsEarned)").bold().monospacedDigit()
+                        Text("+\(summary?.coinsGained ?? result.coinsEarned)").bold().monospacedDigit()
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("coinsRow")
+                    if let summary {
+                        if let best = summary.bestSeconds {
+                            row(summary.isNewBest ? "New best" : "Best", HUDFormatting.resultTime(best))
+                                .accessibilityIdentifier("bestRow")
+                        }
+                        if summary.notCounted {
+                            Text("This run was not counted.").font(.footnote).foregroundStyle(.white.opacity(0.75))
+                                .accessibilityIdentifier("notCounted")
+                        }
+                    }
                     HStack(spacing: 8) {
                         Image(systemName: result.medal == nil ? "xmark.circle" : "medal.fill").font(.title)
                             .foregroundStyle(medalColour)
@@ -188,20 +200,62 @@ struct ResultsView: View {
 struct MenuView: View {
     let settings: SettingsModel
     let tuning: UITuning
+    let owner: SaveOwner
+    let section: SectionID
     var onPlay: () -> Void
     @State private var showSettings = false
+
+    private var bestSeconds: Double? {
+        owner.save.bests.first { $0.section == section && $0.mode == .timeTrial && !$0.ranked }?.bestFinalSeconds
+    }
+
     var body: some View {
         ZStack {
             LinearGradient(colors: [.indigo, .black], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            VStack(spacing: 16) {
-                // Working title: internal build label only, not for public use.
-                Text("Slip Away").font(.system(size: 44, weight: .black, design: .rounded)).foregroundStyle(.white)
-                Text("Internal build").font(.footnote).foregroundStyle(.white.opacity(0.7))
-                PanelButton("Time Trial", icon: "stopwatch.fill", id: "play", action: onPlay).frame(maxWidth: 320)
-                PanelButton("Settings", icon: "gearshape.fill", id: "menuSettings") { showSettings = true }.frame(maxWidth: 320)
+            ScrollView {
+                VStack(spacing: 16) {
+                    // Working title: internal build label only, not for public use.
+                    Text("Slip Away").font(.system(size: 44, weight: .black, design: .rounded)).foregroundStyle(.white)
+                    Text("Internal build").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                    HStack(spacing: 24) {
+                        Label("\(owner.save.coins)", systemImage: "circle.hexagongrid.fill")
+                            .accessibilityLabel("Coins \(owner.save.coins)").accessibilityIdentifier("menuCoins")
+                        Label(bestSeconds.map(HUDFormatting.resultTime) ?? "No best yet", systemImage: "stopwatch")
+                            .accessibilityLabel(bestSeconds.map { "Best time \(HUDFormatting.resultTime($0))" } ?? "No best time yet")
+                            .accessibilityIdentifier("menuBest")
+                    }
+                    .font(.headline.monospacedDigit()).foregroundStyle(.white)
+                    if !owner.repairedFields.isEmpty {
+                        Notice(text: "Some progress could not be read and was reset.", id: "repairNotice") { owner.dismissRepairNotice() }
+                    }
+                    if owner.writeFailed {
+                        Notice(text: "Progress could not be saved. It will try again.", id: "saveNotice", dismiss: nil)
+                    }
+                    PanelButton("Time Trial", icon: "stopwatch.fill", id: "play", action: onPlay).frame(maxWidth: 320)
+                    PanelButton("Settings", icon: "gearshape.fill", id: "menuSettings") { showSettings = true }.frame(maxWidth: 320)
+                }
+                .padding()
+                .frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .sheet(isPresented: $showSettings) { SettingsView(settings: settings, tuning: tuning) }
         .accessibilityIdentifier("menu")
+    }
+}
+
+private struct Notice: View {
+    var text: String
+    var id: String
+    var dismiss: (() -> Void)?
+    var body: some View {
+        HStack {
+            Image(systemName: "info.circle.fill").accessibilityHidden(true)
+            Text(text).font(.footnote)
+            if let dismiss { Button("OK", action: dismiss).buttonStyle(.bordered).accessibilityIdentifier("\(id)Dismiss") }
+        }
+        .foregroundStyle(.white).padding(10)
+        .background(.white.opacity(0.15), in: .rect(cornerRadius: 12))
+        .accessibilityElement(children: .contain).accessibilityIdentifier(id)
     }
 }

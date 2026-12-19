@@ -102,28 +102,22 @@ public struct RGB: Hashable, Sendable {
     }
 }
 
-/// Colour-blind safe HUD colours. `hud.json` gives a blue/orange pair that works for the common red-green
-/// types; for tritanopia (blue-yellow) the pair shifts to magenta/teal-safe alternatives. Every cue also has
-/// an icon or pattern, so colour is never the only signal.
+/// Colour-blind safe HUD colours. The good/warning pair per mode comes from `hud.json`
+/// (`statusColoursByColourBlindMode`); neutral and outline are shared. Every cue also has an icon or pattern,
+/// so colour is never the only signal.
 public struct HUDPalette: Hashable, Sendable {
     public var good: RGB
     public var warning: RGB
     public var neutral: RGB
     public var outline: RGB
 
+    /// Nil for an unknown mode or any unparseable colour (callers fail closed on bad tuning).
     public init?(tuning: HUDTuning, mode: String) {
-        guard let good = RGB(hex: tuning.palette.good), let warning = RGB(hex: tuning.palette.warning),
-              let neutral = RGB(hex: tuning.palette.neutral), let outline = RGB(hex: tuning.palette.outline),
-              tuning.colourBlindModes.contains(mode) else { return nil }
-        self.neutral = neutral; self.outline = outline
-        switch mode {
-        // TODO(game-designer): move these palette literals into data/tuning/hud.json.
-        case "tritanopia":
-            // Blue/yellow confusion: use teal vs vermilion, which stay apart.
-            self.good = RGB(r: 0.0, g: 0.62, b: 0.55)
-            self.warning = RGB(r: 0.84, g: 0.20, b: 0.18)
-        default:
-            self.good = good; self.warning = warning
-        }
+        guard tuning.colourBlindModes.contains(mode),
+              let pair = tuning.statusColoursByColourBlindMode[mode],
+              let good = RGB(hex: pair.okColour), let warning = RGB(hex: pair.warningColour),
+              let neutral = RGB(hex: tuning.palette.neutral), let outline = RGB(hex: tuning.palette.outline)
+        else { return nil }
+        self.good = good; self.warning = warning; self.neutral = neutral; self.outline = outline
     }
 }

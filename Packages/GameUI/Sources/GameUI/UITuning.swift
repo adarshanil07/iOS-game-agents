@@ -36,10 +36,16 @@ public struct HUDTuning: TuningFile {
         public var neutral: String
         public var outline: String
     }
+    public struct StatusColours: Decodable, Sendable {
+        public var okColour: String
+        public var warningColour: String
+    }
     public var minTextPoints: Double
     public var speedReadoutPoints: Double
     public var palette: Palette
     public var colourBlindModes: [String]
+    /// Good/warning colours per colour-blind mode; keys match `colourBlindModes` (hud.json `_statusColoursNote`).
+    public var statusColoursByColourBlindMode: [String: StatusColours]
     public var pauseAutoOnBackground: Bool
 }
 
