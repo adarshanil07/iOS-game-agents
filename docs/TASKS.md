@@ -60,10 +60,11 @@ acceptance:
 
 ## T-020b Bundle route files; ARCHITECTURE "M&S" example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
 owner: technical-architect · status: todo
-paths: LondonDrive.xcodeproj, Config/**, scripts/gate.sh, docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**, Packages/*/Package.swift
+paths: LondonDrive.xcodeproj, Config/**, scripts/gate.sh, docs/CREDITS.md (OSM date only), docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**, Packages/*/Package.swift
 depends: T-020
 acceptance:
 - Route files bundled; HUDSnapshot nearest traffic ahead (m)
+- The change that first bundles data/routes/*.route.json fills the real OSM extract date in docs/CREDITS.md (security blocks the placeholder)
 - ARCHITECTURE.md:178 and Provenance.attributions emit the SECURITY rule 5 OSM string word for word (docs/reports/T-030-security-compliance.md)
 - Signing: optional git-ignored Config/Signing.local.xcconfig sets DEVELOPMENT_TEAM from secrets/apple-team-id.txt; simulator gate still passes without it (D-P12)
 - scripts/gate.sh runs every package's tests (GameServices tests were skipped in T-029); GameServices depends on WorldAssets (sounds)
@@ -301,10 +302,11 @@ acceptance:
 
 ## T-036 Slice sounds (engine, tyres, camera flash, UI)
 owner: art-audio · status: todo
-paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
+paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md, Assets/Source/**, docs/reports/T-030-art-audio.md
 depends: T-030
 acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
+- T-030 re-check shoulds: gen_assets.py asserts FreeType instead of silent bitmap fallback; fix the camera housing comment; report says 20 models
 
 ## T-034 Remove real shop/brand names from older docs (public repo)
 owner: security-compliance · status: todo

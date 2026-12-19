@@ -77,3 +77,29 @@ Add a header comment with the Pillow pin (M2) and the `usdzip` requirement. It h
 None new. All T-030 art is our own work under CC0, apart from the Crown copyright sign designs under OGL. After M1–M3 the art set carries no trademark or copyright exposure. Real vehicle, shop and police designs come later and each needs its own review (rules 11a, 12, 15).
 
 Sources: [OSMF attribution guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines), [Pillow ImageFont docs](https://pillow.readthedocs.io/en/latest/reference/ImageFont.html), [Aileron licence (Font Squirrel)](https://www.fontsquirrel.com/license/aileron).
+
+## Re-check after fix round 1 (2026-12-19, commit df063b4)
+
+**Verdict: approve (0 must, 3 should).** I checked the text diff `build/review/T-030.diff` and the worktree. I unzipped `sign_camera_ahead.usdz` and `sign_national_limit.usdz` and viewed both faces, with the national-limit face composited onto a coloured background so the disc edge shows.
+
+| Item | Result |
+|---|---|
+| M1a camera-ahead → diagram 878 | **pass.** White rectangular plate with a black camera pictogram and a white lens ring. No triangle, no red, no text. The usda references only `sign_camera_ahead_face.png`, and the quad is 0.9 × 0.9 m. Diagram number is in the manifest `source` and the CREDITS source link. |
+| M1b national limit → diagram 671 | **pass.** White disc with no outer ring and a solid black band running top right to bottom left, about 1/5 of the diameter wide and clipped to the disc. Diagram number is recorded. |
+| M2 font | **pass.** The Aileron Regular row matches the wording I asked for. The generator header documents the pin, and `assert PIL.__version__=='10.4.0'` stops a rerun under a different Pillow. Pinning the version instead of a font path is **acceptable**: `load_default(size=…)` reads font data embedded in Pillow, so there is no file path to pin, and the assert makes a silent switch impossible. Only the 5 speed roundels now carry glyphs (numerals); the camera plate has none. |
+| M3 OGL string | **pass.** No `(c)` remains in CREDITS or the manifest. All 7 sign rows and entries carry the exact rule 5 string with `©`. |
+| OSM / ODbL row | **pass**, with the `<YYYY-MM-DD>` placeholder **acceptable for now**: this diff bundles no `data/routes/*.route.json`, so there is nothing yet to date. Condition: the map-data task must replace the placeholder with the real extract date(s) in the same change that first bundles a route file. I will fail that change review, and any release audit, while the placeholder is still there. |
+| Generator move | **pass.** The generator is now at `Assets/Source/gen_assets.py`, and nothing is left at `docs/reports/T-030-gen_assets.py`. All 24 CREDITS source cells and manifest strings point to the new path, and the header has the Pillow, `usdzip` and no-network notes. |
+| Asset/manifest/CREDITS parity | pass: 24 assets plus manifest.json, and every asset has one manifest entry and one CREDITS row. |
+
+### Should (non-blocking)
+
+- **S5. FreeType fallback.** Line 202 (`except Exception: font=ImageFont.load_default()`) would fall back silently to Pillow's bitmap font if FreeType were missing, and that font is not in CREDITS. Replace the try/except with `from PIL import features; assert features.check('freetype2')` and call `load_default(size=150)` directly.
+- **S3 still open.** The comment at `Assets/Source/gen_assets.py:165` still says "yellow-and-black rear camera housing", but the model is yellow only. Fix the comment so nobody later "restores" a marking pattern from it.
+- **Report nit.** `docs/reports/T-030-art-audio.md:3` says 21 models; there are 20.
+
+S1 (Transport typeface before final art) and S4 (per-shop fascia hue check) carry forward unchanged.
+
+### Risks for the user
+
+None new. The two sign faces now match real UK designs (diagrams 878 and 671) and use no invented official-looking signage. The only open legal item is the OSM extract date, which applies only once map data ships.
