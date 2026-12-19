@@ -1,4 +1,5 @@
 // Owner: technical-architect (contract). Do not edit; ask the architect.
+import Foundation
 
 /// The small, Equatable slice of `RunState` the HUD draws. GameWorld publishes it once per rendered frame;
 /// SwiftUI only redraws when it changes. Derived by a pure function so it is unit-tested.
@@ -17,6 +18,12 @@ public struct HUDSnapshot: Hashable, Sendable {
     public var camera: CameraWarning?
     public var prompts: Prompts
     public var heat: Int?
+    /// Plan-view distance in whole metres (centre to centre) to the nearest traffic car ahead, or nil if none.
+    /// "Ahead" = in front of the player's heading and within a corridor `max(4 m, 0.5 × forward distance)`
+    /// either side. Tutorial step 3 ("a traffic car within 60 m ahead", GDD tutorial table) reads it.
+    public var nearestTrafficAheadMetres: Int?
+    /// The car `nearestTrafficAheadMetres` measures to, so GameWorld can ring it.
+    public var nearestTrafficAhead: VehicleID?
 
     public init(state: RunState, mphPerMps: Double) {
         phase = state.phase
@@ -33,5 +40,27 @@ public struct HUDSnapshot: Hashable, Sendable {
         camera = state.route.nextCamera
         prompts = state.prompts
         heat = state.pursuit?.heat
+        let ahead = HUDSnapshot.nearestTrafficAhead(of: state.player, in: state.vehicles)
+        nearestTrafficAhead = ahead?.id
+        nearestTrafficAheadMetres = ahead.map { Int($0.distance.rounded()) }
+    }
+
+    /// Pure helper behind `nearestTrafficAheadMetres`; ties go to the lower id (vehicles are sorted by id).
+    public static func nearestTrafficAhead(of player: VehicleState, in vehicles: [VehicleState])
+        -> (id: VehicleID, distance: Double)? {
+        let forward = Vec2(-sin(player.pose.yaw), -cos(player.pose.yaw))
+        let right = Vec2(-forward.y, forward.x)
+        let origin = Plan.xz(player.pose.position)
+        var best: (id: VehicleID, distance: Double)?
+        for vehicle in vehicles {
+            guard case .traffic = vehicle.kind else { continue }
+            let offset = Plan.xz(vehicle.pose.position) - origin
+            let along = (offset * forward).sum()
+            guard along > 0, abs((offset * right).sum()) <= max(4, along * 0.5) else { continue }
+            let distance = (offset * offset).sum().squareRoot()
+            if let current = best, current.distance <= distance { continue }
+            best = (vehicle.id, distance)
+        }
+        return best
     }
 }

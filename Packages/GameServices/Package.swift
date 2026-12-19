@@ -10,9 +10,17 @@ let package = Package(
     name: "GameServices",
     platforms: [.iOS("26.0"), .macOS("26.0")],
     products: [.library(name: "GameServices", targets: ["GameServices"])],
-    dependencies: [.package(path: "../GameCore")],
+    // WorldAssets supplies the bundled sound files the feel/audio services play (no code dependency back).
+    dependencies: [.package(path: "../GameCore"), .package(path: "../WorldAssets")],
     targets: [
-        .target(name: "GameServices", dependencies: [.product(name: "GameCore", package: "GameCore")], swiftSettings: strict),
+        .target(
+            name: "GameServices",
+            dependencies: [
+                .product(name: "GameCore", package: "GameCore"),
+                .product(name: "WorldAssets", package: "WorldAssets"),
+            ],
+            swiftSettings: strict
+        ),
         .testTarget(name: "GameServicesTests", dependencies: ["GameServices"], swiftSettings: strict),
     ]
 )

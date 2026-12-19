@@ -91,6 +91,9 @@ public struct RunResult: Hashable, Codable, Sendable {
         self.medal = medal; self.stats = stats
     }
 
+    /// Van placement seed the run used (stored in `setup`; see `RunSetup.vanSeed`).
+    public var vanSeed: UInt64 { setup.vanSeed }
+
     /// Leaderboard value in milliseconds for Time Trial boards (lower is better).
     public var finalMilliseconds: Int64 { Int64((finalSeconds * 1000).rounded()) }
 }
