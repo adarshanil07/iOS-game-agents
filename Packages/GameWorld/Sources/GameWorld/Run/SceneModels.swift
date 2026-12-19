@@ -9,6 +9,8 @@ enum SceneModelError: Error { case emptyModel(String) }
 @MainActor
 struct SceneModels {
     private var templates: [String: (entity: Entity, extents: SIMD3<Float>)] = [:]
+    /// Number of mesh parts (about one draw call each) in each template, for the draw estimate.
+    private(set) var partCounts: [String: Int] = [:]
 
     nonisolated static let vehicleAssets = ["car_nippy", "traffic_hatchback", "traffic_saloon", "traffic_van", "traffic_lorry", "traffic_bus"]
     nonisolated static let propAssets = ["camera_fixed_yellow", "van_speedcamera", "sign_camera_ahead", "sign_national_limit",
@@ -18,10 +20,13 @@ struct SceneModels {
     static func load() async throws -> SceneModels {
         var models = SceneModels()
         for name in vehicleAssets + propAssets {
-            let entity = try await Entity(named: name, in: WorldAssets.bundle)
+            try Task.checkCancellation()
+            var entity = try await Entity(named: name, in: WorldAssets.bundle)
+            if vehicleAssets.contains(name) { entity = try await MaterialMerge.merge(entity, name: name).entity }
             let extents = entity.visualBounds(relativeTo: nil).extents
             guard extents.x > 0.01, extents.y > 0.01, extents.z > 0.01 else { throw SceneModelError.emptyModel(name) }
             models.templates[name] = (entity, extents)
+            models.partCounts[name] = Self.partCount(entity)
         }
         return models
     }
@@ -58,6 +63,16 @@ struct SceneModels {
         parent.addChild(model)
         return parent
     }
+
+    private static func partCount(_ entity: Entity) -> Int {
+        var n = 0
+        if let model = (entity as? ModelEntity)?.model { n += model.mesh.contents.models.reduce(0) { $0 + $1.parts.count } }
+        for child in entity.children { n += partCount(child) }
+        return n
+    }
+
+    /// Mesh parts of a model (one per material), 0 if unknown.
+    func parts(of asset: String) -> Int { partCounts[asset] ?? 0 }
 
     func makeProp(_ asset: String) -> Entity? { templates[asset]?.entity.clone(recursive: true) }
 }

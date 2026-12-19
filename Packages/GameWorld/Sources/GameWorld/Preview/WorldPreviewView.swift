@@ -24,10 +24,7 @@ public struct WorldPreviewView: View {
             RealityView { content in
                 content.camera = .virtual
                 model.configureCamera()
-                var skyMaterial = UnlitMaterial(color: .init(red: 0.62, green: 0.78, blue: 0.92, alpha: 1))
-                skyMaterial.faceCulling = .none
-                let sky = ModelEntity(mesh: .generateSphere(radius: WorldPreviewModel.farMetres * 0.9), materials: [skyMaterial])
-                model.camera.addChild(sky)
+                model.camera.addChild(WorldView.makeSky())
                 content.add(model.camera)
                 let sun = DirectionalLight()
                 sun.light.intensity = 3500

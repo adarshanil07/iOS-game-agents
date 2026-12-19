@@ -31,12 +31,20 @@ final class WorldPreviewModel {
 
     func load(routeSource: DataSource) async {
         do {
+            try Task.checkCancellation()
             let route = try TuningLoader(source: routeSource).loadRoute(SectionID("r1s1"))
-            let geo = await Task.detached(priority: .userInitiated) { RouteWorldBuilder.geometry(for: route) }.value
-            let world = try RouteWorldBuilder.build(geo, materials: try await SurfaceMaterials.textured())
+            // A detached task does not inherit cancellation, so pass it on and check again before main-actor work.
+            let work = Task.detached(priority: .userInitiated) { RouteWorldBuilder.geometry(for: route) }
+            let geo = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            try Task.checkCancellation()
+            let materials = try await SurfaceMaterials.textured()
+            try Task.checkCancellation()
+            let world = try RouteWorldBuilder.build(geo, materials: materials)
             self.route = route
             self.world = world
             status = ""
+        } catch is CancellationError {
+            // The view went away: leave everything as it was.
         } catch {
             status = "Failed: \(error)"
         }

@@ -258,9 +258,41 @@ struct RouteGeometry: Sendable {
         return yaw
     }
 
+    /// Each prop kind gets its own simple shape and colour (no assets): bollards are a row of white posts, the
+    /// road-closed barrier is two red rails on legs, roadworks are an amber fence panel with a cone at each end.
+    /// Unknown kinds stay an orange box of the data's size.
     private mutating func addProp(_ p: PropData) {
-        let size = Vec3(max(p.size.x, 0.2), max(p.size.y, 0.2), max(p.size.z, 0.2))
-        sink.box(.prop, base: p.pose.position, size: size, yaw: p.pose.yaw)
+        let length = max(p.size.x, 0.2), height = max(p.size.y, 0.2), depth = max(p.size.z, 0.2)
+        let base = p.pose.position, yaw = p.pose.yaw
+        /// A point `a` metres along the prop's length axis.
+        func along(_ a: Double, _ lift: Double = 0) -> Vec3 {
+            Vec3(base.x + a * cos(yaw), base.y + lift, base.z - a * sin(yaw))
+        }
+        switch p.kind {
+        case "block.bollards":
+            let posts = max(2, Int((length / 1.6).rounded()) + 1)
+            for i in 0..<posts {
+                let a = -length / 2 + length * Double(i) / Double(posts - 1)
+                sink.box(.propBollard, base: along(a), size: Vec3(0.25, min(height, 0.9), 0.25), yaw: yaw)
+            }
+        case "block.roadClosedBarrier":
+            let top = min(height, 1.1)
+            for a in [-length / 2 + 0.15, length / 2 - 0.15] {
+                sink.box(.pole, base: along(a), size: Vec3(0.12, top, 0.12), yaw: yaw)
+            }
+            for lift in [top * 0.45, top * 0.85] {
+                sink.box(.propBarrier, base: along(0, lift - 0.12), size: Vec3(length, 0.24, 0.08), yaw: yaw)
+            }
+        case "block.roadworks":
+            let panel = min(height, 1.0)
+            for a in [-length / 2 + 0.15, length / 2 - 0.15] {
+                sink.box(.pole, base: along(a), size: Vec3(0.1, panel, 0.1), yaw: yaw)
+                sink.box(.propRoadworks, base: along(a * 1.02), size: Vec3(0.35, 0.6, 0.35), yaw: yaw)
+            }
+            sink.box(.propRoadworks, base: along(0, panel * 0.35), size: Vec3(length - 0.6, panel * 0.55, 0.06), yaw: yaw)
+        default:
+            sink.box(.prop, base: base, size: Vec3(length, height, depth), yaw: yaw)
+        }
         counts.props += 1
     }
 

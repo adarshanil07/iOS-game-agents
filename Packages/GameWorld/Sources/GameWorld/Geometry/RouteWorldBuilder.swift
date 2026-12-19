@@ -96,6 +96,7 @@ enum SurfaceMaterials {
             .wallGlass: m(0.45, 0.62, 0.72), .roof: m(0.36, 0.34, 0.34),
             .fasciaSupermarket: m(0.85, 0.35, 0.15), .fasciaPetrol: m(0.15, 0.55, 0.35),
             .fasciaFood: m(0.75, 0.2, 0.25), .fasciaGeneric: m(0.3, 0.4, 0.7), .prop: m(0.9, 0.55, 0.1),
+            .propBollard: m(0.92, 0.92, 0.9), .propBarrier: m(0.78, 0.1, 0.1), .propRoadworks: m(0.96, 0.5, 0.04),
         ]
     }
 

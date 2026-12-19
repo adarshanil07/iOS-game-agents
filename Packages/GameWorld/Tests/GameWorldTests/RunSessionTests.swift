@@ -1,8 +1,11 @@
 // Owner: gameplay-engineer. RealityKit-side tests: the built world, models, effects and the RunSession loop.
 import CoreContracts
 import Foundation
+import GameCore
+import RoadNetwork
 import RealityKit
 import Testing
+import WorldAssets
 import simd
 @testable import GameWorld
 
@@ -36,14 +39,30 @@ private func loadSession() async throws -> RunSession {
         #expect(world.totalParts == parts)
     }
 
-    @Test("worst-case visible load at the Charlie Brown's preset stays inside the budget (150 draws, 500k triangles)")
-    func charlieBrownsBudget() throws {
-        let route = try TuningLoader(source: .directory(repoRoot().appending(path: "data/routes"))).loadRoute(SectionID("r1s1"))
-        let world = try RouteWorldBuilder.build(RouteGeometry(route: route))
+    @Test("worst-case draw estimate at every preset (tiles + a full set of vehicles + props in range + effects) stays inside 150 draws and 500k triangles")
+    func charlieBrownsBudget() async throws {
+        let root = repoRoot()
+        let route = try TuningLoader(source: .directory(root.appending(path: "data/routes"))).loadRoute(SectionID("r1s1"))
+        let geometry = RouteGeometry(route: route)
+        let world = try RouteWorldBuilder.build(geometry)
+        let models = try await SceneModels.load()
+        let tuning = try CoreTuning.load(TuningLoader(source: .directory(root.appending(path: "data/tuning"))))
+        let maxVehicles = tuning.traffic.maxActiveVehicles
+        let vehicleParts = SceneModels.vehicleAssets.map { models.parts(of: $0) }.max() ?? 0
+        let propParts = SceneModels.propAssets.map { models.parts(of: $0) }.max() ?? 0
+        #expect(maxVehicles > 0 && vehicleParts >= 1)
         for preset in WorldView.presets {
             let v = world.visible(from: preset.position, forward: preset.forward, fovDegrees: WorldView.fovDegrees, far: WorldView.farMetres)
+            let here = SIMD3<Float>(preset.position.x, 0, preset.position.z)
+            let nearProps = geometry.placements.filter {
+                simd_length(RenderSpace.position($0.position) * SIMD3<Float>(1, 0, 1) - here) <= WorldView.propActivateMetres
+            }.count
+            let draws = DrawEstimate.total(tileParts: v.parts, vehicles: maxVehicles, partsPerVehicle: vehicleParts,
+                                           propParts: nearProps * propParts)
+            let before = DrawEstimate.total(tileParts: v.parts, vehicles: maxVehicles, partsPerVehicle: 5, propParts: geometry.placements.count * propParts)
+            print("DRAWS \(preset.id): after \(draws) (tiles \(v.parts), vehicles \(maxVehicles + 1) x \(vehicleParts), props \(nearProps) x \(propParts)) before-fix \(before)")
             #expect(v.triangles < 500_000, "\(preset.id) \(v.triangles) triangles")
-            #expect(v.parts < 150, "\(preset.id) \(v.parts) parts")
+            #expect(draws < 150, "\(preset.id) \(draws) draws")
         }
         // And the whole scene in one view (nothing culled) is still inside the triangle budget.
         #expect(world.totalTriangles < 500_000)
@@ -66,6 +85,27 @@ private func loadSession() async throws -> RunSession {
         }
         #expect(models.makeVehicle(for: .helicopter, size: [1, 1, 1]) == nil)
         for name in SceneModels.propAssets { #expect(models.makeProp(name) != nil) }
+    }
+
+    @Test("each vehicle model is one mesh part with one material, and keeps the colours of the original parts")
+    func vehiclesAreOneDraw() async throws {
+        let models = try await SceneModels.load()
+        for name in SceneModels.vehicleAssets { #expect(models.parts(of: name) == 1, "\(name)") }
+        let original = try await Entity(named: "traffic_saloon", in: WorldAssets.bundle)
+        let merged = try await MaterialMerge.merge(original, name: "traffic_saloon")
+        #expect(merged.colourCount >= 4)                          // body, glass, tyres, lamps, tail lamps
+        #expect(merged.entity.model?.materials.count == 1)
+        let a = original.visualBounds(relativeTo: nil).extents, b = merged.entity.visualBounds(relativeTo: nil).extents
+        #expect(simd_length(a - b) < 0.001)
+    }
+
+    @Test("the new prop kinds each get their own surface, not the generic orange box")
+    func propLooks() throws {
+        let route = try TuningLoader(source: .directory(repoRoot().appending(path: "data/routes"))).loadRoute(SectionID("r1s1"))
+        let geometry = RouteGeometry(route: route)
+        let kinds = Set(geometry.sink.tiles.values.flatMap { $0.filter { !$0.value.isEmpty }.keys })
+        #expect(kinds.isSuperset(of: [.propBollard, .propBarrier, .propRoadworks]))
+        #expect(!kinds.contains(.prop))                           // every kind in r1s1 has its own look
     }
 }
 
@@ -97,14 +137,13 @@ private func loadSession() async throws -> RunSession {
     }
 }
 
-@MainActor
-@Suite(.serialized) struct RunSessionTests {
-    static var shared: RunSession?
+private struct TestFailure: Error {}
 
+@MainActor
+@Suite struct RunSessionTests {
+    /// A fresh session per test (nothing is shared between tests).
     private func session() async throws -> RunSession {
-        if Self.shared == nil { Self.shared = try await loadSession() }
-        let s = try #require(Self.shared)
-        s.restart()
+        let s = try await loadSession()
         s.autopilot = false
         return s
     }
@@ -146,6 +185,70 @@ private func loadSession() async throws -> RunSession {
         #expect(s.inputLog.tickCount == 0)
         #expect(s.result == nil)
         #expect(s.inputLog.setup == setup)
+    }
+
+    @Test("a restart that cannot build a simulation fails visibly: error published, run frozen, old run kept")
+    func restartFailure() async throws {
+        let s = try await session()
+        s.frame(deltaTime: 0.2)
+        let tick = s.state.tick
+        s.simulationFactory = { _, _, _, _ in throw TestFailure() }
+        s.restart()
+        #expect(s.restartError is TestFailure)
+        #expect(s.isPaused)
+        #expect(s.state.tick == tick)
+        s.simulationFactory = { try Simulation(setup: $0, tuning: $1, road: $2, firstRun: $3) }
+        s.restart()
+        #expect(s.restartError == nil)
+        #expect(!s.isPaused && s.state.tick == 0)
+    }
+
+    @Test("a van pick that fails is an error, not an empty list")
+    func vanErrorsPropagate() throws {
+        let root = repoRoot()
+        let route = try TuningLoader(source: .directory(root.appending(path: "data/routes"))).loadRoute(SectionID("r1s1"))
+        let graph = try RoadGraph(sections: [route])
+        var tuning = try CoreTuning.load(TuningLoader(source: .directory(root.appending(path: "data/tuning"))))
+        let timeTrial = RunSetup(mode: .timeTrial, sections: [SectionID("r1s1")], car: CarID("nippy"), ranked: false, seed: 1,
+                                 gameClock: GameClock(weekday: 2, secondsSinceMidnight: 12 * 3600))
+        let van = try RunSession.activeVans(setup: timeTrial, tuning: tuning, road: graph, firstRun: true)
+        #expect(van == [CameraID("r1s1_van1")])
+        tuning.tutorial.firstRun.mobileVanCandidateId = "no_such_van"
+        #expect(throws: (any Error).self) {
+            try RunSession.activeVans(setup: timeTrial, tuning: tuning, road: graph, firstRun: true)
+        }
+    }
+
+    @Test("props exist only near the player: the far ones are not built, and they follow the car")
+    func propsByDistance() async throws {
+        let s = try await session()
+        let props = s.props
+        #expect(props.totalCount > 0 && props.liveCount < props.totalCount)
+        func allLiveNear() -> Bool {
+            let p = RenderSpace.position(s.state.player.pose.position)
+            return props.slots.allSatisfy { slot in
+                guard slot.entity != nil else { return true }
+                let d = slot.position - p
+                return (d.x * d.x + d.z * d.z).squareRoot() <= props.dropMetres
+            }
+        }
+        #expect(allLiveNear())
+        s.autopilot = true
+        let before = props.slots.map { $0.entity == nil }
+        for _ in 0..<(60 * 25) { s.frame(deltaTime: 1.0 / 60) }
+        #expect(allLiveNear())
+        #expect(props.slots.map { $0.entity == nil } != before)   // some props came in, some went out
+    }
+
+    @Test("a load that is cancelled throws CancellationError and builds nothing")
+    func loadCancellation() async throws {
+        let root = repoRoot()
+        let task = Task { @MainActor in
+            try await RunSession.load(setup: setup, tuningSource: .directory(root.appending(path: "data/tuning")),
+                                      routeSource: .directory(root.appending(path: "data/routes")))
+        }
+        task.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await task.value }
     }
 
     @Test("observers hear the events once per frame, and a quit ends the run")
@@ -202,3 +305,35 @@ private func loadSession() async throws -> RunSession {
         }
     }
 }
+
+@MainActor
+@Suite struct PropStreamerTests {
+    @Test("a prop is built inside the activate radius, kept inside the drop radius, and removed beyond it")
+    func hysteresis() async throws {
+        let models = try await SceneModels.load()
+        let slots = [0, 100, 1000].map { PropStreamer.Slot(asset: "sign_speed_30", position: [Float($0), 0, 0], orientation: .init(), entity: nil) }
+        let streamer = PropStreamer(models: models, slots: slots, activateMetres: 200, dropMetres: 300)
+        streamer.update(player: .zero)
+        #expect(streamer.liveCount == 2 && streamer.root.children.count == 2)
+        streamer.update(player: [250, 0, 0])       // 100 m prop is 150 away (keep), 0 m prop is 250 away (inside drop: keep)
+        #expect(streamer.liveCount == 2)
+        streamer.update(player: [1000, 0, 0])
+        #expect(streamer.liveCount == 1 && streamer.root.children.count == 1 && streamer.slots[2].entity != nil)
+        #expect(streamer.liveParts == models.parts(of: "sign_speed_30"))
+    }
+}
+
+#if DEBUG
+@MainActor
+@Suite struct PreviewCancellationTests {
+    @Test("a cancelled preview load leaves no world and no error")
+    func previewLoadCancelled() async {
+        let model = WorldPreviewModel()
+        let source = DataSource.directory(repoRoot().appending(path: "data/routes"))
+        let task = Task { @MainActor in await model.load(routeSource: source) }
+        task.cancel()
+        await task.value
+        #expect(model.world == nil && !model.status.hasPrefix("Failed"))
+    }
+}
+#endif

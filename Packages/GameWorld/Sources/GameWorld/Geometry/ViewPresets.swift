@@ -1,10 +1,26 @@
 // Owner: gameplay-engineer. Named viewpoints over r1s1 used by the DEBUG preview, the screenshots and the perf test.
+import RealityKit
 import simd
 
 enum WorldView {
     static let farMetres: Float = 900
     static let nearMetres: Float = 0.3
     static let fovDegrees: Float = 60
+    /// Props (signs, cameras, vans) exist only within this distance of the player; they go again beyond `propDropMetres`.
+    static let propActivateMetres: Float = 450
+    static let propDropMetres: Float = 550
+
+    /// The sky: a flat-colour dome around the camera. `RealityViewCameraContent` has no background-colour setting
+    /// (checked in the iOS 26 SDK), so a dome is the way. Its front faces are culled so only the inside is drawn
+    /// (half the triangles and no second layer of overdraw compared with drawing both sides).
+    @MainActor
+    static func makeSky() -> ModelEntity {
+        var material = UnlitMaterial(color: .init(red: 0.62, green: 0.78, blue: 0.92, alpha: 1))
+        material.faceCulling = .front
+        let sky = ModelEntity(mesh: .generateSphere(radius: farMetres * 0.9), materials: [material])
+        sky.name = "sky"
+        return sky
+    }
 
     struct Preset: Identifiable {
         let id: String

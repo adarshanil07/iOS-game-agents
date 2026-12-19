@@ -88,6 +88,11 @@ final class VehicleSync {
                     yaw: p.previous.yaw + yawDelta * alpha)
     }
 
+    /// The player's interpolated position in render space (zero before the first record).
+    func playerRenderPosition(alpha: Double) -> SIMD3<Float> {
+        playerPose(alpha: alpha).map { RenderSpace.position($0.position) } ?? .zero
+    }
+
     func removeAll() {
         for (_, t) in tracked { t.entity.removeFromParent() }
         tracked.removeAll()

@@ -53,6 +53,14 @@ public final class RunSession: RunSessionDriving {
     @ObservationIgnored private var observers: [WeakObserver] = []
     @ObservationIgnored private var pendingEvents: [GameEvent] = []
     @ObservationIgnored private(set) var world: BuiltWorld
+    @ObservationIgnored let props: PropStreamer
+    /// Set when `restart()` could not build a fresh simulation. The old run stays on screen, frozen (paused), so the
+    /// UI can show the failure instead of a run that looks restarted but is not.
+    public private(set) var restartError: (any Error)?
+    /// How `restart()` makes its simulation. Tests replace it to prove a failure is reported.
+    @ObservationIgnored var simulationFactory: (RunSetup, CoreTuning, RoadGraph, Bool) throws -> Simulation = {
+        try Simulation(setup: $0, tuning: $1, road: $2, firstRun: $3)
+    }
 
     #if DEBUG
     /// DEBUG only: a lane-following bot replaces `input` (used for screenshots and perf runs).
@@ -71,18 +79,26 @@ public final class RunSession: RunSessionDriving {
     public static func load(setup: RunSetup, tuningSource: DataSource, routeSource: DataSource,
                             firstRun: Bool = false, reduceMotion: Bool = false) async throws -> RunSession {
         guard let section = setup.sections.first else { throw RunSessionError.noSection }
-        let loaded = try await Task.detached(priority: .userInitiated) { () -> Loaded in
+        let work = Task.detached(priority: .userInitiated) { () -> Loaded in
             let loader = TuningLoader(source: tuningSource)
             let tuning = try CoreTuning.load(loader)
             let view = try loader.load(ChaseTuning.self)
+            try Task.checkCancellation()
             let route = try TuningLoader(source: routeSource).loadRoute(section)
             let graph = try RoadGraph(sections: [route])
+            try Task.checkCancellation()
             let geometry = RouteWorldBuilder.geometry(for: route)
+            try Task.checkCancellation()
             return Loaded(tuning: tuning, chase: view.chase, route: route, graph: graph, geometry: geometry,
                           fingerprint: try Self.fingerprint(tuningSource, routeSource, section))
-        }.value
+        }
+        // A detached task does not inherit cancellation, so pass it on; then check again before any main-actor work.
+        let loaded = try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
+        try Task.checkCancellation()
         let materials = try await SurfaceMaterials.textured()
+        try Task.checkCancellation()
         let models = try await SceneModels.load()
+        try Task.checkCancellation()
         let built = try RouteWorldBuilder.build(loaded.geometry, materials: materials)
         return try RunSession(setup: setup, loaded: loaded, world: built, models: models, firstRun: firstRun,
                               reduceMotion: reduceMotion)
@@ -117,6 +133,8 @@ public final class RunSession: RunSessionDriving {
         self.topSpeedMps = try loaded.tuning.cars.car(setup.car).topSpeedMps
         self.world = world
         self.sync = VehicleSync(models: models)
+        let vans = Set(try Self.activeVans(setup: setup, tuning: loaded.tuning, road: loaded.graph, firstRun: firstRun))
+        self.props = PropStreamer(models: models, slots: Self.propSlots(loaded.geometry.placements, activeVans: vans))
         self.rig = ChaseCameraRig(tuning: loaded.chase, reduceMotion: reduceMotion)
         self.reduceMotion = reduceMotion
         self.hud = HUDSnapshot(state: simulation.state, mphPerMps: 1 / loaded.tuning.world.mphToMps)
@@ -125,10 +143,7 @@ public final class RunSession: RunSessionDriving {
         root.name = "runSession"
         root.addChild(world.root)
         root.addChild(sync.root)
-        let props = Entity()
-        props.name = "props"
-        placeProps(loaded.geometry.placements, models: models, into: props)
-        root.addChild(props)
+        root.addChild(props.root)
         configureCamera()
         root.addChild(camera)
         let sun = DirectionalLight()
@@ -137,38 +152,32 @@ public final class RunSession: RunSessionDriving {
         root.addChild(sun)
         sync.record(simulation.state)
         applyScene(alpha: 1, dt: 0)
+        props.update(player: RenderSpace.position(simulation.state.player.pose.position))
     }
 
     private func configureCamera() {
         camera.camera.near = WorldView.nearMetres
         camera.camera.far = WorldView.farMetres
-        var skyMaterial = UnlitMaterial(color: .init(red: 0.62, green: 0.78, blue: 0.92, alpha: 1))
-        skyMaterial.faceCulling = .none
-        let sky = ModelEntity(mesh: .generateSphere(radius: WorldView.farMetres * 0.9), materials: [skyMaterial])
-        camera.addChild(sky)
+        camera.addChild(WorldView.makeSky())
         camera.addChild(speedLines.root)
         camera.addChild(flash.entity)
     }
 
-    /// Signs, fixed cameras and the vans this run picked (the same pick the simulation makes).
-    private func placeProps(_ placements: [RouteGeometry.Placement], models: SceneModels, into parent: Entity) {
-        let vans = Set(activeVans())
-        for p in placements {
-            if p.kind == .mobileVan, let id = p.camera, !vans.contains(id) { continue }
-            guard let model = models.makeProp(p.asset) else { continue }
-            model.position = RenderSpace.position(p.position)
-            model.orientation = RenderSpace.orientation(yaw: p.yaw)
-            parent.addChild(model)
+    /// Slots for the signs, fixed cameras and the vans this run picked (the same pick the simulation makes).
+    static func propSlots(_ placements: [RouteGeometry.Placement], activeVans: Set<CameraID>) -> [PropStreamer.Slot] {
+        placements.compactMap { p in
+            if p.kind == .mobileVan, let id = p.camera, !activeVans.contains(id) { return nil }
+            return PropStreamer.Slot(asset: p.asset, position: RenderSpace.position(p.position),
+                                     orientation: RenderSpace.orientation(yaw: p.yaw), entity: nil)
         }
     }
 
-    /// Builds the same `CameraEnforcer` the simulation did (same inputs, so the same vans) to learn which vans exist.
-    private func activeVans() -> [CameraID] {
+    /// Builds the same `CameraEnforcer` the simulation does (same inputs, so the same vans) to learn which vans exist.
+    /// Throws what the enforcer throws: a run must never enforce a van the player cannot see.
+    static func activeVans(setup: RunSetup, tuning: CoreTuning, road: RoadGraph, firstRun: Bool) throws -> [CameraID] {
         let info = VanRunInfo(mode: setup.mode, sections: setup.sections, vanSeed: setup.vanSeed, firstRun: firstRun,
                               firstRunCandidate: firstRun ? CameraID(tuning.tutorial.firstRun.mobileVanCandidateId) : nil)
-        guard let enforcer = try? CameraEnforcer(tuning: tuning.enforcement, mphToMps: tuning.world.mphToMps, road: road, run: info)
-        else { return [] }
-        return enforcer.activeVans
+        return try CameraEnforcer(tuning: tuning.enforcement, mphToMps: tuning.world.mphToMps, road: road, run: info).activeVans
     }
 
     // MARK: RunSessionDriving
@@ -179,7 +188,15 @@ public final class RunSession: RunSessionDriving {
     }
 
     public func restart() {
-        guard let fresh = try? Simulation(setup: setup, tuning: tuning, road: road, firstRun: firstRun) else { return }
+        let fresh: Simulation
+        do {
+            fresh = try simulationFactory(setup, tuning, road, firstRun)
+        } catch {
+            restartError = error
+            isPaused = true
+            return
+        }
+        restartError = nil
         simulation = fresh
         accumulator = FixedStepAccumulator(rate: fresh.tickRate)
         inputLog = InputLog(setup: setup, tickRate: fresh.tickRate, dataFingerprint: fingerprint)
@@ -193,6 +210,7 @@ public final class RunSession: RunSessionDriving {
         flash.reset()
         hud = HUDSnapshot(state: fresh.state, mphPerMps: mphPerMps)
         applyScene(alpha: 1, dt: 0)
+        props.update(player: RenderSpace.position(fresh.state.player.pose.position))
     }
 
     public func quit() {
@@ -225,6 +243,7 @@ public final class RunSession: RunSessionDriving {
             }
         }
         applyScene(alpha: result == nil ? accumulator.alpha : 1, dt: min(max(deltaTime, 0), 0.1))
+        if frameCount % Self.propCheckEveryFrames == 0 { props.update(player: sync.playerRenderPosition(alpha: 1)) }
         deliver(events)
     }
 
@@ -260,6 +279,7 @@ public final class RunSession: RunSessionDriving {
 
     /// For tests and the perf report.
     public var vehicleEntityCount: Int { sync.vehicleCount }
+    static let propCheckEveryFrames = 10
     var state: RunState { simulation.state }
 
     // MARK: Fingerprint
