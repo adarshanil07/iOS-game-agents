@@ -1,0 +1,186 @@
+// Owner: platform-ui-engineer. Save format: docs/ARCHITECTURE.md section 9, docs/SECURITY.md section 6.
+import CoreContracts
+import CryptoKit
+import Foundation
+import Security
+
+// MARK: Limits
+
+/// Range-check inputs for a loaded save. Every number comes from data files (`economy.json`, `cars.json`,
+/// the section minimum times, `hud.json`, `controls.json`); the App target builds this from tuning.
+public struct SaveLimits: Sendable, Hashable {
+    public var maxCoins: Int
+    public var maxXP: Int
+    public var knownCars: Set<CarID>
+    /// A time faster than this is physically impossible, so it is treated as tampered.
+    public var minimumSeconds: Double
+    public var controlScale: ClosedRange<Double>
+    public var colourBlindModes: Set<String>
+    public init(maxCoins: Int, maxXP: Int, knownCars: Set<CarID>, minimumSeconds: Double,
+                controlScale: ClosedRange<Double>, colourBlindModes: Set<String>) {
+        self.maxCoins = maxCoins; self.maxXP = maxXP; self.knownCars = knownCars
+        self.minimumSeconds = minimumSeconds; self.controlScale = controlScale; self.colourBlindModes = colourBlindModes
+    }
+}
+
+public enum SaveError: Error, Hashable, Sendable {
+    /// The Keychain could not be read (for example before first unlock). Nothing was written.
+    case keyUnavailable
+    /// The file on disk was written by a newer app version; it is never overwritten.
+    case unsupportedNewerFormat
+    case encodingFailed
+}
+
+// MARK: Per-field repair
+
+enum SaveRepair {
+    /// Resets only the fields that are out of range, one by one. Returns the names of what was reset.
+    static func repair(_ input: SaveGame, starterCar: CarID, limits: SaveLimits) -> (SaveGame, [String]) {
+        var save = input
+        var fixed: [String] = []
+        if save.coins < 0 || save.coins > limits.maxCoins { save.coins = 0; fixed.append("coins") }
+        if save.xp < 0 || save.xp > limits.maxXP { save.xp = 0; fixed.append("xp") }
+
+        var seen = Set<CarID>()
+        let owned = save.ownedCars.filter { limits.knownCars.contains($0) && seen.insert($0).inserted }
+        if owned != save.ownedCars { fixed.append("ownedCars") }
+        save.ownedCars = owned
+        if !save.ownedCars.contains(starterCar) { save.ownedCars.insert(starterCar, at: 0); if !fixed.contains("ownedCars") { fixed.append("ownedCars") } }
+        if !save.ownedCars.contains(save.selectedCar) { save.selectedCar = starterCar; fixed.append("selectedCar") }
+
+        for index in save.bests.indices {
+            let id = "\(save.bests[index].section.rawValue).\(save.bests[index].mode.rawValue)"
+            if let t = save.bests[index].bestFinalSeconds, !t.isFinite || t < limits.minimumSeconds {
+                save.bests[index].bestFinalSeconds = nil; fixed.append("bests.\(id).bestFinalSeconds")
+            }
+            if let p = save.bests[index].bestPoints, p < 0 {
+                save.bests[index].bestPoints = nil; fixed.append("bests.\(id).bestPoints")
+            }
+        }
+
+        let defaults = PlayerSettings.defaults
+        if !save.settings.controlScale.isFinite || !limits.controlScale.contains(save.settings.controlScale) {
+            save.settings.controlScale = defaults.controlScale; fixed.append("settings.controlScale")
+        }
+        if !(0.0...1.0).contains(save.settings.musicVolume) {
+            save.settings.musicVolume = defaults.musicVolume; fixed.append("settings.musicVolume")
+        }
+        if !(0.0...1.0).contains(save.settings.effectsVolume) {
+            save.settings.effectsVolume = defaults.effectsVolume; fixed.append("settings.effectsVolume")
+        }
+        if !limits.colourBlindModes.contains(save.settings.colourBlindMode) {
+            save.settings.colourBlindMode = defaults.colourBlindMode; fixed.append("settings.colourBlindMode")
+        }
+        return (save, fixed)
+    }
+}
+
+// MARK: Migration
+
+/// Chain of `vN -> vN+1` steps over the payload JSON bytes. Version 1 is current, so the chain is empty in
+/// the slice; each future format change adds one step and one test.
+public struct SaveMigrator: Sendable {
+    public typealias Step = @Sendable (Data) throws -> Data
+    public let targetVersion: Int
+    private let steps: [Int: Step]
+
+    public init(targetVersion: Int, steps: [Int: Step]) { self.targetVersion = targetVersion; self.steps = steps }
+    public static let standard = SaveMigrator(targetVersion: SaveGame.currentVersion, steps: [:])
+
+    enum Failure: Error { case newer, noStep, stuck }
+
+    private struct VersionProbe: Decodable { var version: Int }
+
+    func migrate(_ payload: Data) throws -> Data {
+        var data = payload
+        var version = try JSONDecoder().decode(VersionProbe.self, from: data).version
+        while version != targetVersion {
+            if version > targetVersion { throw Failure.newer }
+            guard let step = steps[version] else { throw Failure.noStep }
+            data = try step(data)
+            let next = try JSONDecoder().decode(VersionProbe.self, from: data).version
+            guard next > version else { throw Failure.stuck }
+            version = next
+        }
+        return data
+    }
+}
+
+// MARK: Envelope and MAC
+
+struct SaveEnvelope: Codable, Sendable {
+    static let currentFormat = 1
+    var formatVersion: Int
+    /// Canonical (sorted-key) JSON text of `SaveGame`. A string, so the MAC covers exactly these bytes.
+    var payload: String
+    /// Base64 HMAC-SHA256 of the payload's UTF-8 bytes.
+    var mac: String
+
+    static func make(_ save: SaveGame, key: Data) throws -> SaveEnvelope {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let text = String(data: try encoder.encode(save), encoding: .utf8) else { throw SaveError.encodingFailed }
+        return SaveEnvelope(formatVersion: currentFormat, payload: text, mac: sign(text, key: key))
+    }
+
+    static func sign(_ payload: String, key: Data) -> String {
+        Data(HMAC<SHA256>.authenticationCode(for: Data(payload.utf8), using: SymmetricKey(data: key))).base64EncodedString()
+    }
+
+    func isValid(key: Data) -> Bool {
+        guard let given = Data(base64Encoded: mac) else { return false }
+        return HMAC<SHA256>.isValidAuthenticationCode(given, authenticating: Data(payload.utf8), using: SymmetricKey(data: key))
+    }
+}
+
+// MARK: Key storage
+
+public enum KeyLookup: Sendable, Equatable {
+    case found(Data)
+    /// The Keychain answered and has no key (first launch, or a restore to a new device).
+    case notFound
+    /// The Keychain could not answer (for example `errSecInteractionNotAllowed` before first unlock).
+    case unavailable
+}
+
+public protocol SaveKeyStoring: Sendable {
+    func lookup() -> KeyLookup
+    /// Creates and stores a new key. Never replaces an existing one. Returns `.found` or `.unavailable`.
+    func create() -> KeyLookup
+}
+
+/// 32 random bytes, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
+public struct KeychainSaveKeyStore: SaveKeyStoring {
+    private let service: String
+    private let account = "save-hmac-key"
+    public init(service: String) { self.service = service }
+
+    private var query: [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
+    }
+
+    public func lookup() -> KeyLookup {
+        var request = query
+        request[kSecReturnData] = true
+        request[kSecMatchLimit] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &out)
+        switch status {
+        case errSecSuccess:
+            if let data = out as? Data, data.count == 32 { return .found(data) }
+            return .unavailable // present but malformed: never replace it silently
+        case errSecItemNotFound: return .notFound
+        default: return .unavailable
+        }
+    }
+
+    public func create() -> KeyLookup {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return .unavailable }
+        var add = query
+        add[kSecValueData] = Data(bytes)
+        add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        // errSecDuplicateItem means a key appeared meanwhile: do not overwrite, report unavailable and retry later.
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess ? .found(Data(bytes)) : .unavailable
+    }
+}
