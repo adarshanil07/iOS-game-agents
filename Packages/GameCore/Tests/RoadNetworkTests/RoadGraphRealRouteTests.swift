@@ -128,3 +128,44 @@ func loadR1S1() throws -> RoadGraph {
         #expect(deck.position.y > 5)
     }
 }
+
+/// T-048: heights are continuous where roads link.
+@Suite struct RoadGraphHeightContinuityTests {
+    private func route() throws -> RouteSectionData {
+        var url = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { url.deleteLastPathComponent() }
+        let data = try Data(contentsOf: url.appendingPathComponent("data/routes/r1s1.route.json"))
+        return try JSONDecoder().decode(RouteSectionData.self, from: data)
+    }
+
+    @Test func linkedRoadEndsMeetWithin5cmInHeight() throws {
+        let r = try route()
+        let roads = Dictionary(uniqueKeysWithValues: r.roads.map { ($0.id, $0) })
+        var checked = 0
+        for j in r.junctions {
+            for l in j.links {
+                let a = try #require(roads[l.from.road]?.centreline.last)
+                let b = try #require(roads[l.to.road]?.centreline.first)
+                #expect(abs(a.y - b.y) <= 0.05, "\(l.from.road) -> \(l.to.road)")
+                checked += 1
+            }
+        }
+        #expect(checked > 40)
+        // Carriageways that meet end to end without a junction record (same plan point).
+        var ends: [(RoadID, Vec3)] = []
+        for road in r.roads { if let f = road.centreline.first, let l = road.centreline.last { ends += [(road.id, f), (road.id, l)] } }
+        for i in ends.indices { for k in (i + 1)..<ends.count where ends[i].0 != ends[k].0 {
+            let (p, q) = (ends[i].1, ends[k].1)
+            if abs(p.x - q.x) < 0.05, abs(p.z - q.z) < 0.05 { #expect(abs(p.y - q.y) <= 0.05, "\(ends[i].0) / \(ends[k].0)") }
+        } }
+    }
+
+    @Test func noRoadIsSteeperThanDrivable() throws {
+        for road in try route().roads {
+            for (a, b) in zip(road.centreline, road.centreline.dropFirst()) {
+                let run = ((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)).squareRoot()
+                if run > 0.5 { #expect(abs(b.y - a.y) / run <= 0.12, "\(road.id)") }
+            }
+        }
+    }
+}

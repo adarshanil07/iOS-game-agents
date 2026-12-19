@@ -339,3 +339,51 @@ struct BuildR1S1Tests {
         #expect(route.provenance.attributions.contains { $0.contains("OpenStreetMap") })
     }
 }
+
+@Suite("Height continuity (T-048)")
+struct HeightContinuityTests {
+    /// A short bridge way (ground to deck, too short to reach full height) joined to a long deck way.
+    @Test("a short ramp and the deck way that continues it meet at one height, within the ramp grade")
+    func sharedNodeHasOneHeight() throws {
+        var b = Fixture.Builder()
+        let ground = b.way([(100, 0), (0, 0)], tags: ["highway": "trunk", "oneway": "yes"])
+        let ramp = b.way([(0, 0), (-60, 0)], tags: ["highway": "trunk", "oneway": "yes", "bridge": "yes", "layer": "1"],
+                         nodeIDs: [ground.nodes[1], b.nextNode]); b.nextNode += 1
+        let deck = b.way([(-60, 0), (-160, 0), (-260, 0), (-360, 0)], tags: ["highway": "trunk", "oneway": "yes", "bridge": "yes", "layer": "1"],
+                         nodeIDs: [ramp.nodes[1]] + (0..<3).map { _ in defer { b.nextNode += 1 }; return b.nextNode })
+        let model = RoadModel(osm: try OSMData(json: b.json), projection: Fixture.projection, banned: try BannedNames(names: ["Acme"]))
+        let rampEnd = model.point(ramp.id, 1), deckStart = model.point(deck.id, 0)
+        #expect(rampEnd.y == deckStart.y)
+        #expect(rampEnd.y > 4 && rampEnd.y < 7)                 // below full deck: 60 m at 8%
+        #expect(model.point(deck.id, 3).y == 7)                  // the deck still reaches full height
+        for w in [ground.id, ramp.id, deck.id] {
+            let h = model.wayHeights[w] ?? []
+            #expect(zip(h, h.dropFirst()).allSatisfy { abs($1 - $0) <= 0.08 * 100.01 })
+        }
+    }
+
+    @Test("the smoother levels the shipped file's linked ends and changes nothing but heights")
+    func smoothsOnlyHeights() throws {
+        let original = try BuildR1S1Tests.load()
+        let smooth = HeightSmoother.smooth(original)
+        #expect(HeightSmoother.steps(in: smooth).isEmpty)
+        #expect(HeightSmoother.smooth(smooth) == smooth)          // idempotent: the shipped file is already smooth
+        var flat = smooth
+        for i in flat.roads.indices { flat.roads[i].centreline = flat.roads[i].centreline.map { Vec3($0.x, 0, $0.z) } }
+        var flatOriginal = original
+        for i in flatOriginal.roads.indices { flatOriginal.roads[i].centreline = flatOriginal.roads[i].centreline.map { Vec3($0.x, 0, $0.z) } }
+        #expect(flat == flatOriginal)
+    }
+
+    @Test("the smoother removes a step it is given and leaves the decks alone")
+    func removesAStep() throws {
+        var route = try BuildR1S1Tests.load()
+        let i = try #require(route.roads.firstIndex { $0.id == "rt03" })
+        route.roads[i].centreline[0].y = 7
+        route.roads[i - 1].centreline[route.roads[i - 1].centreline.count - 1].y = 6.2
+        #expect(HeightSmoother.steps(in: route).count >= 1)
+        let fixed = HeightSmoother.smooth(route)
+        #expect(HeightSmoother.steps(in: fixed).isEmpty)
+        #expect(fixed.roads[i].centreline.map(\.y).max() == 7)
+    }
+}
