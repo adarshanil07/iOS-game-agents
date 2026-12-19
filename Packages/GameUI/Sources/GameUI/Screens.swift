@@ -94,6 +94,10 @@ struct SettingsView: View {
                 Section("Feedback") {
                     Toggle("Haptics", isOn: $settings.values.hapticsEnabled).accessibilityIdentifier("hapticsToggle")
                 }
+                Section("About") {
+                    NavigationLink("Data licences") { DataLicencesView() }.accessibilityIdentifier("dataLicences")
+                    Text(CreditsContent.cameraNote).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
