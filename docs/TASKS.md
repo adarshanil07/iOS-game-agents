@@ -141,6 +141,7 @@ owner: gameplay-engineer · status: doing
 depends: T-020, T-023
 - Phase 1 (meshes + perf spike + DEBUG preview) in review. Phase 2 after T-023: RunSession, chase camera, effects, car and traffic models from WorldAssets (USDZ, not boxes), textures, tunnel/underpass ground and trench walls
 - Producer review of phase-1 screenshot: roads, buildings and roundabout read correctly but the roundabout is a distant flat ring and the flyovers aren't visible. The approval screenshot must frame Charlie Brown's Roundabout and its flyovers close-up, with the debug overlay and the RootView HUD hidden
+- Phase 1 review shoulds (do first in phase 2): wrap WorldPreviewView/WorldPreviewModel in #if DEBUG; parapet outer-face hint uses right*sign only (RouteGeometry.swift:245); duplicate building ids don't trap (RouteGeometry.swift:219); preview load uses .task {} not an uncancelled Task; assert worst-case visible triangles at the Charlie Brown's preset; lane-line z-fighting; RealityKit-side build test
 
 ## T-026 Scoring, Time Trial and economy
 owner: gameplay-engineer · status: todo
