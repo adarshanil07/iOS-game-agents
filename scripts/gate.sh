@@ -44,7 +44,8 @@ XC=$?
 
 # Every test target must run: each `.testTarget` in Packages/*/Package.swift plus the UI test bundle.
 # Per-bundle counts come from the result bundle (the log has no bundle names for Swift Testing runs).
-REQUIRED=$( { cat Packages/*/Package.swift 2>/dev/null | grep -oE '\.testTarget\(name: *"[^"]+"' | sed -E 's/.*"([^"]+)"/\1/';
+# Declarations may span lines: `.testTarget(` and `name: "X"` are matched across whitespace and newlines.
+REQUIRED=$( { cat Packages/*/Package.swift 2>/dev/null | perl -0777 -ne 'print "$1\n" while /\.testTarget\(\s*name:\s*"([^"]+)"/g';
               [[ -d UITests ]] && echo "${PROJ:+$(basename "$PROJ" .xcodeproj)}UITests"; } | sort -u)
 BUNDLES="no result bundle"; MISSING=""
 if [[ -d "$RESULT" ]] && xcrun xcresulttool get test-results tests --path "$RESULT" >build/logs/gate-tests.json 2>>"$LOG"; then
@@ -65,11 +66,23 @@ for n in data.get("testNodes", []): walk(n)
 print(" · ".join(f"{k} {p}/{t}" for k, (p, t) in sorted(counts.items())))
 missing = [r for r in os.environ["REQUIRED"].split() if counts.get(r, (0, 0))[1] == 0]
 print(" ".join(missing))
+print("GATE-SUMMARY-OK")
 ')
-  BUNDLES=$(echo "$SUMMARY" | sed -n 1p); MISSING=$(echo "$SUMMARY" | sed -n 2p)
+  PY=$?
+  # Fail closed: a crash, non-zero exit or missing end marker must never read as "nothing missing".
+  if [[ $PY -ne 0 || "$(echo "$SUMMARY" | sed -n 3p)" != "GATE-SUMMARY-OK" ]]; then
+    BUNDLES="unparsed"; MISSING="(could not parse $RESULT; python3 exit $PY)"
+  else
+    BUNDLES=$(echo "$SUMMARY" | sed -n 1p); MISSING=$(echo "$SUMMARY" | sed -n 2p)
+  fi
 else
   MISSING="(could not read $RESULT)"
 fi
+
+# Every `.testTarget(` must yield a name; a mismatch means a declaration form the scan cannot read.
+DECLARED=$(cat Packages/*/Package.swift 2>/dev/null | grep -o '\.testTarget(' | wc -l | tr -d ' ')
+PARSED=$(cat Packages/*/Package.swift 2>/dev/null | perl -0777 -ne '$n++ while /\.testTarget\(\s*name:\s*"[^"]+"/g; END { print $n+0 }')
+[[ "$DECLARED" != "$PARSED" ]] && MISSING="${MISSING:+$MISSING }(parsed $PARSED of $DECLARED .testTarget declarations; put name: first)"
 
 ERRORS=$(grep -E '(^|: )error: ' "$LOG" | sort -u)
 WARNINGS=$(grep -E ': warning: ' "$LOG" | sort -u)
