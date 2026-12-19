@@ -5,8 +5,11 @@ import XCTest
 final class SliceFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    /// Holds the screen still for a moment so an outside `simctl io screenshot` can capture it.
-    private func hold() { Thread.sleep(forTimeInterval: 6) }
+    /// Holds the screen still so an outside `simctl io screenshot` can capture it. Only when the runner is started
+    /// with TEST_RUNNER_SLICE_HOLD=1, so the normal gate run does not pause.
+    private func hold() {
+        if ProcessInfo.processInfo.environment["SLICE_HOLD"] == "1" { Thread.sleep(forTimeInterval: 6) }
+    }
 
     @MainActor
     func testFirstRunToResultsThenRelaunchKeepsProgress() throws {
