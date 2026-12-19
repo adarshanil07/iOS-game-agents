@@ -30,20 +30,28 @@ struct PauseView: View {
     let model: RunViewModel
     var onRestart: () -> Void
     @State private var confirmQuit = false
+    private var panel: some View {
+        VStack(spacing: 14) {
+            Text("Paused").font(.largeTitle.bold()).foregroundStyle(.white)
+            PanelButton("Resume", icon: "play.fill", id: "resume") { model.resume() }
+            PanelButton("Restart", icon: "arrow.clockwise", id: "restart") { onRestart() }
+            PanelButton("Reset car", icon: "arrow.counterclockwise", id: "resetCar") { model.resume(); model.tapReset() }
+            PanelButton("Settings", icon: "gearshape.fill", id: "settings") { model.showSettings = true }
+            PanelButton("Quit", icon: "xmark.circle.fill", id: "quit", role: .destructive) { confirmQuit = true }
+        }
+        .padding(24)
+        .background(.regularMaterial, in: .rect(cornerRadius: 24))
+    }
     var body: some View {
         ZStack {
             Color.black.opacity(0.6).ignoresSafeArea()
-            VStack(spacing: 14) {
-                Text("Paused").font(.largeTitle.bold()).foregroundStyle(.white)
-                PanelButton("Resume", icon: "play.fill", id: "resume") { model.resume() }
-                PanelButton("Restart", icon: "arrow.clockwise", id: "restart") { onRestart() }
-                PanelButton("Reset car", icon: "arrow.counterclockwise", id: "resetCar") { model.resume(); model.tapReset() }
-                PanelButton("Settings", icon: "gearshape.fill", id: "settings") { model.showSettings = true }
-                PanelButton("Quit", icon: "xmark.circle.fill", id: "quit", role: .destructive) { confirmQuit = true }
+            // Landscape phones are short: the panel scrolls when it does not fit (or at large text sizes).
+            ViewThatFits(in: .vertical) {
+                panel
+                ScrollView { panel }.scrollBounceBehavior(.basedOnSize)
             }
-            .padding(24)
             .frame(maxWidth: 360)
-            .background(.regularMaterial, in: .rect(cornerRadius: 24))
+            .padding(.vertical, 8)
         }
         .confirmationDialog("Quit this run? Nothing is paid.", isPresented: $confirmQuit, titleVisibility: .visible) {
             Button("Quit run", role: .destructive) { model.quit() }

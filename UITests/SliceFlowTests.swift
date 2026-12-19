@@ -5,10 +5,12 @@ import XCTest
 final class SliceFlowTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    /// Holds the screen still so an outside `simctl io screenshot` can capture it. Only when the runner is started
-    /// with TEST_RUNNER_SLICE_HOLD=1, so the normal gate run does not pause.
-    private func hold() {
-        if ProcessInfo.processInfo.environment["SLICE_HOLD"] == "1" { Thread.sleep(forTimeInterval: 6) }
+    /// Saves a screenshot to $SLICE_SHOTS_DIR/<name>.png when that variable is set (TEST_RUNNER_SLICE_SHOTS_DIR on the
+    /// command line); a no-op in the normal gate run.
+    private func shot(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["SLICE_SHOTS_DIR"] else { return }
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
     @MainActor
@@ -23,11 +25,17 @@ final class SliceFlowTests: XCTestCase {
         // Found by label: the container's "controls" identifier overrides the pedals' own identifiers.
         XCTAssertTrue(app.buttons["Gas pedal"].waitForExistence(timeout: 30), "gas pedal is not an accessible button")
         XCTAssertTrue(app.buttons["Brake pedal"].exists, "brake pedal is not an accessible button")
-        if app.descendants(matching: .any)["tutorialPrompt"].waitForExistence(timeout: 60) { hold() }
+        // The first prompt shows with the countdown; let it settle for the screenshot.
+        _ = app.staticTexts["Hold to drive"].waitForExistence(timeout: 10)
+        shot("T-031-tutorial")
         // Pause and resume work mid-run.
+        if ProcessInfo.processInfo.environment["SLICE_SHOTS_DIR"] != nil { Thread.sleep(forTimeInterval: 25) }
+        shot("T-031-driving")
         app.buttons["Pause"].tap()
         XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 30), "pause menu did not open")
-        hold()
+        XCTAssertTrue(app.buttons["Resume"].isHittable, "Resume is clipped off screen")
+        XCTAssertTrue(app.buttons["Quit"].exists)
+        shot("T-031-pause")
         app.buttons["Resume"].tap()
 
         // The DEBUG autopilot drives r1s1 to a real finish (about 285 simulated seconds, no penalties).
@@ -35,7 +43,7 @@ final class SliceFlowTests: XCTestCase {
         XCTAssertTrue(results.waitForExistence(timeout: 400), "run never reached results")
         XCTAssertFalse(app.staticTexts["Out of time"].exists, "the autopilot ran out of time instead of finishing")
         XCTAssertTrue(app.staticTexts["Finished"].waitForExistence(timeout: 10), "results do not show a finished run")
-        hold()
+        shot("T-031-results")
         app.buttons["Next"].tap()
         let coins = app.descendants(matching: .any)["menuCoins"]
         XCTAssertTrue(coins.waitForExistence(timeout: 20))
@@ -44,7 +52,7 @@ final class SliceFlowTests: XCTestCase {
         XCTAssertNotEqual(coinsLabel, "Coins 0", "the run's Coins were not saved")
         XCTAssertTrue(bestLabel.hasPrefix("Best time "),
                        "a finished run must leave a best time: \(bestLabel)")
-        hold()
+        shot("T-031-menu")
 
         app.terminate()
         let again = XCUIApplication()
