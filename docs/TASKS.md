@@ -113,7 +113,7 @@ acceptance:
 - As in the architect report T-029, plus ARCHITECTURE §9 binding rules (backup restore re-signs without a tamper message; failed Keychain read never creates a new key or overwrites the save)
 
 ## T-023 Driving and contact
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Math/**, Packages/GameCore/Sources/GameCore/Tuning/**, Packages/GameCore/Sources/GameCore/Simulation.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, Packages/GameCore/Sources/Enforcement/** (review shoulds only)
 depends: T-022, T-024, T-025
 spec: GDD §4.1, §4.2; cars.json, world.json, controls.json reverse
@@ -149,8 +149,9 @@ depends: T-023, T-025
 acceptance:
 - As in the architect report T-026
 - Clean Licence limits derive from the unrounded limit time (242.6 s), not estimatedLimitTimeSeconds 243 (T-037 review)
+- Do not re-add Time Trial crash/wreck/reset penalties: T-023 Simulation already records them
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; pass Simulation(firstRun:) for the first-launch run; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
@@ -368,6 +369,35 @@ acceptance:
 - Tests: remove the tautology and vacuous expect; stacked-road locate test proving y disambiguation; routePosition(start).routeYaw == startPose.yaw; locate perf bound ≈20 µs
 - findOpposing constants move to data (designer adds them) or are documented
 
+## T-040 Coasting deceleration in cars.json
+owner: game-designer · status: todo
+paths: data/tuning/cars.json, docs/GDD.md
+depends: T-023
+spec: docs/reports/T-023-gameplay-engineer.md note 2
+acceptance:
+- cars.json gains coastDecelMps2 (engine braking when no pedal) per car, with the reason in GDD §4.1; JSON valid
+
+## T-023b Driving review follow-ups (per-tick cost, tests)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Simulation.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, Packages/GameCore/Sources/Enforcement/CameraEnforcer.swift
+depends: T-023
+spec: T-023 code review shoulds 2-5 (producer summary below)
+acceptance:
+- No per-tick allocation for the vehicle list (kept merged buffer, no re-sort each tick); vehicles farther than ≈10 m skipped before building footprint boxes; a benchmark test
+- verticalFovDegreesAtTopSpeed vs half-angle: fixed or commented as intended
+- Off-road re-entry within the active radius: comment + test for the kept pass state
+- surfaceHeight test: the car stays on its own deck on a flyover/underpass of r1s1
+
+## T-041 Cross-machine determinism: DMath in CoreContracts; traffic tags behind the contract
+owner: technical-architect · status: todo
+paths: Packages/GameCore/Sources/CoreContracts/**, docs/ARCHITECTURE.md
+depends: T-023
+spec: T-023 code review shoulds 1 and 6
+acceptance:
+- DMath (sin/cos/atan2) lives in CoreContracts; ARCHITECTURE states the rule "no Foundation trig on simulation paths"; follow-up task lists the call sites to switch (EnforcementGeometry, TrafficDirector+Spawning, RoadGraphBuilder)
+- Traffic tags reachable through RoadQuerying (no `as? RoadGraph` cast in Simulation)
+- Replay digest test documented as same-machine until the switch lands
+
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo
 paths: tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Tests/MapPipelineCoreTests/**
@@ -378,6 +408,7 @@ acceptance:
 - Underpass cover zones: rt17 is missing while rt16 and rt18 are covered; check and fix (T-022 note)
 - Pipeline sets CameraData.placement and uses CameraType(levelType:)
 - Pipeline writes Provenance.osmAttribution (SECURITY rule 5 string) instead of the short credit (LevelInput.swift:158), then rebuild; a test that every bundled route file's attributions contain Provenance.osmAttribution; r1s1 length test points at 5289.78 m
+- Two r1s1 through-streets are side roads from both ends so the 200 m block never applies (sd184799116_209249_b + sd22560443_450555145_f; sd38197307_450555153_b + sd456803103_12091914708_f): fix classification (T-023 report)
 - Rebuild r1s1 after the designer moves r1s1_van4 atM to ≈4979 (side-road mouth, T-037 report); check vans still sit correctly
 - Security sign-off should: a fixed camera with no enforcesPlayerRoute flag fails the build (no `?? true`); camera carriageway checked against route direction
 

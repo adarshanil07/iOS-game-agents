@@ -1,6 +1,8 @@
 // Owner: gameplay-engineer. Starter from T-003: only the fields the stub Simulation reads.
 // Add each file's fields here as tasks need them (names match the JSON keys).
 import CoreContracts
+import Enforcement
+import TrafficAI
 
 /// `data/tuning/world.json`.
 public struct WorldTuning: TuningFile {
@@ -11,6 +13,25 @@ public struct WorldTuning: TuningFile {
     public var mphToMps: Double
     public var simulation: SimulationBlock
     public var gameClock: GameClockBlock
+    public var wrongWay: WrongWay
+    public var stuck: Stuck
+    public var kerbs: Kerbs
+    public var sideRoads: SideRoads
+
+    public struct WrongWay: Decodable, Sendable {
+        public var headingErrorDegrees: Double
+        public var promptAfterSeconds: Double
+        public var autoResetAfterSeconds: Double
+    }
+    public struct Stuck: Decodable, Sendable {
+        public var maxSpeedMps: Double
+        public var secondsBeforeResetOffer: Double
+    }
+    public struct Kerbs: Decodable, Sendable { public var pavementDrivable: Bool }
+    public struct SideRoads: Decodable, Sendable {
+        public var drivableLengthMetres: Double
+        public var minDrivableLengthMetres: Double
+    }
 }
 
 /// `data/tuning/modes.json`.
@@ -28,10 +49,39 @@ public struct CarsTuning: TuningFile {
         public var lengthM: Double
         public var widthM: Double
         public var heightM: Double
+        public var topSpeedMps: Double
+        public var accelMps2: Double
+        public var brakeMps2: Double
+        public var gripG: Double
+        public var steerMaxDegLow: Double
+        public var rankedAllowed: Bool
+        /// Optional engine braking when no pedal is held. Not in `cars.json` yet: 0 means the car keeps its
+        /// speed until braked (producer note in docs/reports/T-023-gameplay-engineer.md).
+        public var coastDecelMps2: Double?
         /// Bounding box in the `VehicleState.size` order: length, width, height.
         public var size: Vec3 { Vec3(lengthM, widthM, heightM) }
     }
     public var cars: [Car]
+    public var contact: Contact
+    public var rankedTuning: RankedTuning
+
+    /// `cars.json: contact` (R-DRV-2...4).
+    public struct Contact: Decodable, Sendable {
+        public var scrapeMaxRelativeSpeedMps: Double
+        public var wreckMinRelativeSpeedMps: Double
+        public var crashSpeedRetainedFraction: Double
+        public var crashSpinSeconds: Double
+        public var wreckRespawnDelaySeconds: Double
+        public var wreckRespawnSpeedFraction: Double
+    }
+    /// `cars.json: rankedTuning`: replaces the car's stats in ranked runs.
+    public struct RankedTuning: Decodable, Sendable {
+        public var topSpeedMps: Double
+        public var accelMps2: Double
+        public var brakeMps2: Double
+        public var gripG: Double
+        public var steerMaxDegLow: Double
+    }
 
     public func car(_ id: CarID) throws -> Car {
         guard let car = cars.first(where: { $0.id == id }) else {
@@ -41,19 +91,75 @@ public struct CarsTuning: TuningFile {
     }
 }
 
+/// `data/tuning/controls.json` (driving physics only; GameUI reads the input parts).
+public struct ControlsTuning: TuningFile {
+    public static let fileName = "controls.json"
+    public struct Reverse: Decodable, Sendable {
+        public var holdBrakeWhenStoppedSeconds: Double
+        public var maxReverseSpeedMps: Double
+    }
+    public struct Steering: Decodable, Sendable {
+        public var maxSteerDegreesAtStandstill: Double
+        public var maxSteerDegreesAtTopSpeed: Double
+        public var steerRateDegreesPerSecond: Double
+    }
+    public var reverse: Reverse
+    public var steering: Steering
+}
+
+/// `data/tuning/scoring.json: penalties` (time penalties for contact and resets).
+public struct ScoringTuning: TuningFile {
+    public static let fileName = "scoring.json"
+    public struct Penalties: Decodable, Sendable {
+        public var crashTimePenaltySeconds: Double
+        public var wreckTimePenaltySeconds: Double
+        public var resetTimePenaltySeconds: Double
+    }
+    public var penalties: Penalties
+}
+
+/// `data/tuning/tutorial.json: firstRun` (the first-launch run).
+public struct TutorialTuning: TuningFile {
+    public static let fileName = "tutorial.json"
+    public struct FirstRun: Decodable, Sendable {
+        public var ticketsFineCoins: Bool
+        public var trafficDensityFactor: Double
+        public var mobileVanCandidateId: String
+    }
+    public var firstRun: FirstRun
+}
+
+/// `data/tuning/view_camera.json` (only what the simulation needs to keep traffic out of view).
+public struct ViewTuning: TuningFile {
+    public static let fileName = "view_camera.json"
+    public struct Chase: Decodable, Sendable { public var verticalFovDegreesAtTopSpeed: Double }
+    public var chase: Chase
+}
+
 /// Every tuning file GameCore reads, loaded once per run.
 public struct CoreTuning: Sendable {
     public var world: WorldTuning
     public var modes: ModesTuning
     public var cars: CarsTuning
+    public var controls: ControlsTuning
+    public var scoring: ScoringTuning
+    public var traffic: TrafficTuning
+    public var enforcement: EnforcementTuning
+    public var tutorial: TutorialTuning
+    public var view: ViewTuning
 
-    public init(world: WorldTuning, modes: ModesTuning, cars: CarsTuning) {
-        self.world = world; self.modes = modes; self.cars = cars
+    public init(world: WorldTuning, modes: ModesTuning, cars: CarsTuning, controls: ControlsTuning, scoring: ScoringTuning,
+                traffic: TrafficTuning, enforcement: EnforcementTuning, tutorial: TutorialTuning, view: ViewTuning) {
+        self.world = world; self.modes = modes; self.cars = cars; self.controls = controls; self.scoring = scoring
+        self.traffic = traffic; self.enforcement = enforcement; self.tutorial = tutorial; self.view = view
     }
 
     public static func load(_ loader: TuningLoader) throws -> CoreTuning {
         CoreTuning(world: try loader.load(WorldTuning.self), modes: try loader.load(ModesTuning.self),
-                   cars: try loader.load(CarsTuning.self))
+                   cars: try loader.load(CarsTuning.self), controls: try loader.load(ControlsTuning.self),
+                   scoring: try loader.load(ScoringTuning.self), traffic: try loader.load(TrafficTuning.self),
+                   enforcement: try loader.load(EnforcementTuning.self), tutorial: try loader.load(TutorialTuning.self),
+                   view: try loader.load(ViewTuning.self))
     }
 
     public var tickRate: TickRate { TickRate(hz: world.simulation.fixedTickHz) }
