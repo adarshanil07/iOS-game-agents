@@ -42,7 +42,38 @@ private func surfaceCount(_ geo: RouteGeometry, _ p: Vec3, margin: Double) -> In
     geo.clipper.surfaces.filter { JunctionClipper.onSurface($0, x: p.x, z: p.z, y: p.y, margin: margin) }.count
 }
 
+/// Vertex count, index count and an order-independent hash of every tile mesh (positions, normals, uvs, indices).
+private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: Int, hash: UInt64) {
+    var verts = 0, idx = 0, hash: UInt64 = 0
+    func mix(_ h: inout UInt64, _ v: UInt64) { h = (h ^ v) &* 0x100000001b3 }
+    for (key, batches) in geo.sink.tiles {
+        for (kind, b) in batches {
+            verts += b.positions.count; idx += b.indices.count
+            var h: UInt64 = 0xcbf29ce484222325
+            for c in "\(key.x),\(key.z),\(kind)".utf8 { mix(&h, UInt64(c)) }
+            for p in b.positions { mix(&h, UInt64(p.x.bitPattern)); mix(&h, UInt64(p.y.bitPattern)); mix(&h, UInt64(p.z.bitPattern)) }
+            for n in b.normals { mix(&h, UInt64(n.x.bitPattern)); mix(&h, UInt64(n.y.bitPattern)); mix(&h, UInt64(n.z.bitPattern)) }
+            for u in b.uvs { mix(&h, UInt64(u.x.bitPattern)); mix(&h, UInt64(u.y.bitPattern)) }
+            for i in b.indices { mix(&h, UInt64(i)) }
+            hash &+= h // tiles and kinds come out of dictionaries in any order
+        }
+    }
+    return (verts, idx, hash)
+}
+
 @Suite struct JunctionSurfaceTests {
+    @Test("prints the r1s1 mesh fingerprint and geometry build time")
+    func printsBuildMetrics() throws {
+        let route = try loadRoute()
+        var best = Double.infinity, geo = RouteGeometry(route: route)
+        for _ in 0..<3 {
+            let t = ContinuousClock().measure { geo = RouteGeometry(route: route) }
+            best = min(best, Double(t.components.seconds) + Double(t.components.attoseconds) * 1e-18)
+        }
+        let f = meshFingerprint(geo)
+        print("METRICS vertices=\(f.vertices) indices=\(f.indices) hash=\(String(f.hash, radix: 16)) build_s=\(best) segmentTests=\(geo.clipper.segmentTests)")
+    }
+
     @Test("no kerb lies on the drivable surface of another road on r1s1")
     func r1s1NothingOnSurface() throws {
         let geo = RouteGeometry(route: try loadRoute())
@@ -107,6 +138,35 @@ private func surfaceCount(_ geo: RouteGeometry, _ p: Vec3, margin: Double) -> In
         // Reversed twins are not joined.
         let twin = makeRoad("t", .ground, [Vec3(0, 0, -50), Vec3(0, 0, 0)], lanes: 1)
         #expect(RouteGeometry.joinedRibbons([a, twin])[0]?.right[1].x == 1)
+    }
+
+    @Test("two roads ending at one start: the first keeps it, the later one is not half-mitred")
+    func chainingIsOneToOne() throws {
+        let a1 = makeRoad("a1", .ground, [Vec3(0, 0, 0), Vec3(0, 0, -50)], lanes: 1)
+        let a2 = makeRoad("a2", .ground, [Vec3(-30, 0, -20), Vec3(0, 0, -50)], lanes: 1)
+        let b = makeRoad("b", .ground, [Vec3(0, 0, -50), Vec3(0, 0, -100)], lanes: 1)
+        let ribbons = RouteGeometry.joinedRibbons([a1, a2, b])
+        let r1 = try #require(ribbons[0]), r2 = try #require(ribbons[1]), rb = try #require(ribbons[2])
+        #expect(simd_length(r1.edge(1, 1.8) - rb.edge(0, 1.8)) < 1e-6)
+        // a2 lost the claim: it ends square on its own direction, exactly as if it stood alone.
+        let alone = try #require(RoadRibbon(centreline: a2.centreline))
+        #expect(simd_length(r2.edge(1, 1.8) - alone.edge(1, 1.8)) < 1e-9)
+        #expect(simd_length(r2.edge(1, -1.8) - alone.edge(1, -1.8)) < 1e-9)
+    }
+
+    @Test("clipping r1s1 makes a bounded number of point-to-segment tests")
+    func clippingWorkIsBounded() throws {
+        let geo = RouteGeometry(route: try loadRoute())
+        // 445,621 today; the bound leaves headroom but would catch a return to whole-road scans.
+        #expect(geo.clipper.segmentTests > 0)
+        #expect(geo.clipper.segmentTests < 600_000, "segment tests: \(geo.clipper.segmentTests)")
+    }
+
+    @Test("a strip far from every other road is accepted without any segment test")
+    func farStripIsFree() throws {
+        let main = makeRoad("m", .ground, (0...25).map { Vec3(0, 0, -4 * Double($0)) })
+        let far = makeRoad("f", .ground, (0...25).map { Vec3(500, 0, -4 * Double($0)) })
+        #expect(try synthetic([main, far]).clipper.segmentTests == 0)
     }
 
     @Test("Charlie Brown's ring roads are mitred into each other")

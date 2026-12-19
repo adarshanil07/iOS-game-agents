@@ -14,3 +14,19 @@ Screenshots: T-043-charlie-browns.png, T-043-charlie-browns-close.png, T-043-mer
 - Lane lines still stop short or overlap oddly in places inside junctions (lines are dropped, not re-routed through the junction).
 - The merge view is on the main carriageway beside a parallel slip road; it shows no kerb across the road, but is not a head-on merge.
 - Geometry build time in the Debug test run was 6.5 to 10 s in two runs; not compared against a pre-change baseline.
+
+## Fix round 1 (clipper cost, chaining, cancellation)
+
+- JunctionClipper: per-segment uniform grid (16 m cells, segment boxes padded by half width); strips that touch no
+  other segment return the whole interval without sampling; touched strips gather their candidate segments once.
+- Output identical on real r1s1: 372,147 vertices, 372,147 indices, hash a83e2aa03f10c682, before and after.
+- Geometry build of r1s1 (best of 3, iPhone 17e simulator host, Release with DEBUG flag only so tests compile):
+
+| Build | No clipping | Before fix | After fix |
+|---|---|---|---|
+| Release | 0.021 s | 0.068 s | 0.023-0.025 s (about +10-15% over none, within run noise) |
+| Debug | 0.231 s | 5.73 s | 0.54 s |
+
+- Work bound test: segment tests on r1s1 = 445,621 (limit 600,000); a far-apart pair costs 0.
+- Chaining is one-to-one (a claimed next road is skipped); RunWorldView onChange now tracks parameter OR system setting;
+  RouteGeometry checks Task.isCancelled per road and returns a partial result, RunSession.load's next checkCancellation surfaces it.

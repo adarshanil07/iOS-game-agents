@@ -55,10 +55,15 @@ struct RouteGeometry: Sendable {
     init(route: RouteSectionData) {
         let ribbons = Self.joinedRibbons(route.roads)
         for (i, road) in route.roads.enumerated() {
+            if Task.isCancelled { return }
             guard let ribbon = ribbons[i], !road.lanes.isEmpty, Self.isLowSurface(road) else { continue }
             clipper.add(owner: i, priority: Self.priority(road, index: i), ribbon: ribbon, halfWidth: road.lanes.reduce(0) { $0 + $1.widthMetres } / 2)
         }
-        for (i, road) in route.roads.enumerated() { addRoad(road, index: i, ribbon: ribbons[i]) }
+        for (i, road) in route.roads.enumerated() {
+            // A cancelled load stops here with a partial result; RunSession.load checks cancellation right after the build.
+            if Task.isCancelled { return }
+            addRoad(road, index: i, ribbon: ribbons[i])
+        }
         for b in route.buildings { addBuilding(b) }
         // Duplicate building ids in the data keep the first; they must never trap.
         let byBuilding = Dictionary(route.buildings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -103,7 +108,7 @@ struct RouteGeometry: Sendable {
         for a in roads.indices {
             guard let ra = plain[a], isLowSurface(roads[a]) else { continue }
             var best = 0.3, pick: Int?
-            for b in roads.indices where b != a {
+            for b in roads.indices where b != a && previous[b] == nil { // one-to-one: a road already claimed keeps its first predecessor
                 guard let rb = plain[b], isLowSurface(roads[b]), abs(width(roads[a]) - width(roads[b])) < 0.5,
                       let e = ra.points.last, let s = rb.points.first,
                       simd_length(Vec2(e.x - s.x, e.z - s.z)) < 0.5, abs(e.y - s.y) < 0.5 else { continue }
