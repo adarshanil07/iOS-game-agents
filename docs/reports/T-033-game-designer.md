@@ -44,3 +44,12 @@ Spacing 1320 / 1200 / 1512 m (≥ 800). All ≥ 400 m from the start. Sources: o
 - art-audio: van model and fictional livery (GDD 4.6.1); security-compliance checks the livery.
 - security-compliance: approve the van wording in GDD 4.6.1 and the level file `mobileVanRules`.
 - playtester-balancer: medal check from the T-021 review (bronze 220 s vs limit time 242 s) is unchanged; the van adds a possible +5 s penalty.
+
+## Fix round 1 (security must 1, producer decision: per-run van seed in Time Trial)
+
+- `enforcement.json`: `mobileVan.vanSeedSource` = { timeTrial: perRun, cleanLicence: runSeed, firstRun: firstRunCandidateId }; `_seedNote` uses the security wording (fresh UInt64 at run start, saved with run result and ghost, generator seed = vanSeed XOR placementSeedSalt); `cameraSources.mobileVan` "runSeed" -> "vanSeed" and `_mobileVanRule` points at `vanSeedSource` (no code reads either key today; grep of Packages found none).
+- `r1_a406_westbound.json` `pickRule`: seed = vanSeed XOR salt; Time Trial text replaced with the exact §3 wording.
+- GDD: §4.6.1 "Which spot" and §4.11 replaced with the §3 wording; D-33 rationale replaced; for consistency also 4.6 van bullet, §9.1 item 5 and D-34 now say van seed instead of run seed. Rule 8 unchanged; traffic still uses `trafficSeed`.
+- `r4_m11_southbound.json` :23 description and :33 `shopsNote` say "Charlie Brown's Roundabout" in full; the :23 `osm` note no longer quotes the shortened OSM junction name (it says any sign text must use the full name or none).
+- gameplay-engineer later: pass vanSeed into GameCore (no global RNG), store it in the run result and ghost; test that two Time Trial runs with different van seeds have identical traffic.
+- Not checked with json.tool (no shell): producer please lint `data/tuning/enforcement.json`, `data/levels/r1_a406_westbound.json`, `data/levels/r4_m11_southbound.json`.
