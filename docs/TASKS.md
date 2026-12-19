@@ -360,6 +360,17 @@ acceptance:
 - Camera-position note from GDD (illustrative cameras) in About
 - UI test finds the exact Provenance.osmAttribution text; screenshot of the About screen; security-compliance approves
 
+## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
+depends: T-027
+spec: docs/GDD.md §9.1 (Charlie Brown's Roundabout), docs/reports/T-027-code-reviewer.md
+acceptance:
+- Roads that meet at a junction share a continuous surface: no gaps, squared-off ends or overlapping edges visible at Charlie Brown's
+- No kerb or lane line crosses the drivable surface inside a junction; a test on the real r1s1 route proves it
+- Rendering only: route data, driving and contact behaviour unchanged; triangle and draw budgets still met
+- New close-up Charlie Brown's screenshot, compared with T-027-charlie-browns.png
+
 ## T-022b Road network review follow-ups
 owner: gameplay-engineer · status: todo
 paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**
