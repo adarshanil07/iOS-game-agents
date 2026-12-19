@@ -22,7 +22,7 @@ acceptance:
 - As in the architect report T-024
 
 ## T-028 GameUI shell, controls and HUD
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/**, Packages/GameUI/Tests/GameUITests/**, App/** (not App/Competitive/**)
 depends: T-003
 spec: docs/GDD.md §3.3, §3.5, §3b, §4.8, §9.1 items 3, 7, 8, 11
@@ -31,10 +31,11 @@ acceptance:
 
 ## T-021 Map-data verification for r1s1
 owner: game-designer · status: todo
-paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, docs/reports/T-021-game-designer.md
+paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, data/tuning/hud.json, docs/reports/T-021-game-designer.md
 depends: none
 acceptance:
 - As in the architect report T-021
+- hud.json gains the tritanopia warning/ok colour pair (from T-028 review) so GameUI reads it from data
 
 ## T-030 Slice art
 owner: art-audio · status: todo
@@ -43,7 +44,7 @@ depends: T-003
 acceptance:
 - As in the architect report T-030; £0 budget; security-compliance reviews every asset
 
-## T-020b Bundle route files (+ ARCHITECTURE "M&S" example → "A&Z")
+## T-020b Bundle route files; ARCHITECTURE "M&S" example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
 owner: technical-architect · status: todo
 paths: LondonDrive.xcodeproj, docs/ARCHITECTURE.md
 depends: T-020
@@ -80,7 +81,7 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
