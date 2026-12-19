@@ -132,7 +132,7 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore, see T-029 report)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load, see T-029 report)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
