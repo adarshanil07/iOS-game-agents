@@ -430,7 +430,7 @@ acceptance:
 - Head and tail lamps no longer share a plane with the body on any vehicle; nothing else in the models changes
 
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: review
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
 depends: T-027
 spec: docs/GDD.md §9.1 (Charlie Brown's Roundabout), docs/reports/T-027-code-reviewer.md
@@ -449,6 +449,14 @@ acceptance:
 - A fixed-camera crossing on a tick with no located road still reports the pass and its ticket (CameraEnforcer.swift:100)
 - Stagger test checks the director, not its own arithmetic (TrafficFollowUpTests)
 - Test: modes.json trafficSeedBySection equals trafficSeed in data/levels
+
+## T-053 Junction gap filling (T-043 follow-up, not in the slice)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/**
+depends: T-043
+acceptance:
+- No green notches or square road ends where roads meet at an angle; kerbs end neatly at gore points; lane lines continue through merges (seen in T-043 screenshots)
+- Re-scoped out of T-043 by the producer: the player passes Charlie Brown's on the flyover, and kerbs no longer cross any road
 
 ## T-022b Road network review follow-ups
 owner: gameplay-engineer · status: todo
