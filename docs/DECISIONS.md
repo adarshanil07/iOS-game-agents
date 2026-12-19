@@ -57,3 +57,12 @@ The user chose to keep github.com/adarshanil07/ios-game-agents public and to pus
 ## 2026-12-19 · D-P01 User delegates checkpoint approvals overnight (producer)
 The user asked the producer to approve all checkpoints using the recommended defaults, log each decision here, and not stop to ask. Scope: GDD, MONETIZATION, GROWTH, ARCHITECTURE, police and car designs, shop list, Charlie Brown's screenshot. Not covered: any App Store / TestFlight upload or submission, purchases, account sign-ups, trade mark filings, changing repo visibility. Every decision below marked "(delegated)" can be reopened by the user.
 
+
+## 2026-12-19 · D-P07 Disk cleared; producer may clear build caches (user)
+The disk filled overnight and stopped all builds. With the user's go-ahead the producer deleted Xcode DerivedData, the repo's and worktrees' `build/` and `.build/` folders, and unavailable simulators (3 GB → 17 GB free). From now on the producer may clear Xcode build caches and finished tasks' build folders without asking. Other apps' caches (Spotify, VS Code, CocoaPods, pip) are left alone.
+
+## 2026-12-19 · D-P08 r1s1 speed cameras: westbound with a mobile camera van (user, option A)
+T-021 found that both real fixed cameras on r1s1 (OSM nodes 256248047, 1430128087) enforce eastbound only. The user chose to keep r1 westbound from Charlie Brown's Roundabout. The two real cameras stay in the data on the eastbound carriageway and flash AI traffic only. The slice's player-facing enforcement is a **mobile speed-camera van**: a parked, clearly marked van that game design places in r1s1. It is a game element, not a claim about a real fixed camera, so SECURITY rule 8 (no made-up fixed cameras) is not broken. security-compliance confirms this wording in T-033's review. GDD §6.1 (r1s1 ≈ 5.3 km) and §9.1 item 5 are updated in T-033.
+
+## 2026-12-19 · D-P09 Repo stays public; commit 76d4eeb history left as is (user)
+The user accepted the remaining risk in D-P05: the repo stays public and the pushed commit that holds real shop names is not rewritten.
