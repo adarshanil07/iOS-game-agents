@@ -10,7 +10,7 @@ extension Simulation {
         let rules = tuning.scoringRules
         let dt = tickRate.dt
         var events: [GameEvent] = []
-        var contacted = false
+        var contacted = contactThisTick
         var reset = false
         var legalPasses = 0
         for event in tickEvents {
@@ -27,6 +27,8 @@ extension Simulation {
         if scorer.previousMetres == nil { scorer.previousMetres = metres }
         if reset {
             scorer.rebase(to: metres)
+            // A reset or teleport that jumps forward pays no distance for the jump.
+            if let furthest = scorer.furthestMetres, metres > furthest { scorer.furthestMetres = metres }
             breakChain(&events)
             state.score.cleanStretchMetres = 0
         }
@@ -61,8 +63,7 @@ extension Simulation {
         }
 
         // Speed bonus (Time Trial and Shake the Tail).
-        let bonusMode = rules.speedBonus.modes.contains(state.setup.mode.rawValue)
-        let fast = bonusMode && state.player.speedMps > rules.speedBonus.thresholdMps
+        let fast = speedBonusMode && state.player.speedMps > rules.speedBonus.thresholdMps
         if fast {
             scorer.total += rules.speedBonus.pointsPerSecond * dt
             if !scorer.speedBonusActive { events.append(.speedBonusStarted) }
@@ -78,7 +79,7 @@ extension Simulation {
         return events
     }
 
-    mutating func updatePoints() { state.score.points = Int((scorer.total + 1e-9).rounded(.down)) }
+    mutating func updatePoints() { state.score.points = Economy.safeFloor(scorer.total) }
 
     /// Near miss: the longitudinal overlap with a vehicle ends with a closest gap in range and no contact (R-NM-1).
     private mutating func scoreNearMisses(contactEvents: [GameEvent], rules: ScoringRules, events: inout [GameEvent]) {

@@ -2,6 +2,7 @@
 import Foundation
 import Testing
 import CoreContracts
+import CoreTestSupport
 @testable import GameCore
 
 @Suite struct EconomyTests {
@@ -47,7 +48,8 @@ import CoreContracts
     }
 
     func apply(_ r: RunResult, to save: SaveGame) -> SaveGame {
-        Economy.apply(r, to: save, economy: tuning.economy, progression: tuning.progression)
+        Economy.apply(r, to: save, economy: tuning.economy, progression: tuning.progression,
+                      modeRules: tuning.modeRules)
     }
 
     @Test func apply_adds_coins_xp_and_the_first_time_medal_coins_cumulatively() {
@@ -101,5 +103,75 @@ import CoreContracts
         let out = apply(result(medal: .gold, sections: ["r1s1", "r1s2"]), to: .fresh(starterCar: "nippy"))
         #expect(out.bests.isEmpty)
         #expect(out.coins == 500)
+    }
+
+    // MARK: T-026 fix round 1 (security M1, S3; review shoulds)
+
+    @Test func a_finished_run_below_the_physical_minimum_pays_the_run_but_sets_no_best_or_medal() {
+        let minimum = tuning.modeRules.saveLimits.minPhysicalSeconds["r1s1"] ?? .nan
+        let fast = result(medal: .gold, seconds: minimum - 1)
+        #expect(!RunPlausibility.passes(fast, rules: tuning.modeRules))
+        let out = apply(fast, to: .fresh(starterCar: "nippy"))
+        #expect(out.bests.isEmpty)
+        #expect(out.coins == 500)                                   // run payout only, no medal Coins
+        #expect(RunPlausibility.passes(result(medal: .gold, seconds: minimum), rules: tuning.modeRules))
+    }
+
+    @Test func the_plausibility_check_uses_driven_time_not_final_time() {
+        let minimum = tuning.modeRules.saveLimits.minPhysicalSeconds["r1s1"] ?? .nan
+        var r = result(medal: .gold, seconds: 150)
+        r.drivenSeconds = minimum - 1                                // penalties pushed final time up
+        #expect(!RunPlausibility.passes(r, rules: tuning.modeRules))
+    }
+
+    @Test func a_section_missing_from_the_minimum_table_fails_closed() {
+        let r = result(medal: .gold, sections: ["zz9s9"])
+        #expect(!RunPlausibility.passes(r, rules: tuning.modeRules))
+        #expect(apply(r, to: .fresh(starterCar: "nippy")).bests.isEmpty)
+    }
+
+    @Test func a_non_finite_or_negative_payout_rate_fails_the_tuning_load() throws {
+        var bad = tuning
+        bad.economy.runPayout.coinsPerPoint = .nan
+        #expect(throws: DataError.self) { try bad.validatePayoutAndScoring() }
+        bad = tuning
+        bad.progression.xp.xpPerPoint = -1
+        #expect(throws: DataError.self) { try bad.validatePayoutAndScoring() }
+        bad = tuning
+        bad.scoringRules.distancePointsPerMetre = .infinity
+        #expect(throws: DataError.self) { try bad.validatePayoutAndScoring() }
+        try tuning.validatePayoutAndScoring()
+    }
+
+    @Test func points_to_int_conversion_never_traps() {
+        #expect(Economy.safeFloor(.nan) == 0 && Economy.safeFloor(-5) == 0)
+        #expect(Economy.safeFloor(.infinity) == 0 || Economy.safeFloor(.infinity) <= Int.max / 2)
+        #expect(Economy.safeFloor(1e30) == Int.max / 2)
+        #expect(Economy.safeFloor(12.9) == 12)
+    }
+
+    @Test func free_roam_does_not_append_an_empty_best() {
+        let setup = RunSetup(mode: .freeRoam, sections: [SectionID("r1s1")], car: "nippy", ranked: false, seed: 1,
+                             gameClock: driveGameClock)
+        let r = RunResult(setup: setup, outcome: .offence, drivenSeconds: 100, finalSeconds: 100, penalties: [], points: 50,
+                          coinsEarned: 5, xpEarned: 5, medal: nil, stats: RunStats())
+        #expect(apply(r, to: .fresh(starterCar: "nippy")).bests.isEmpty)
+    }
+
+    @Test func a_full_time_trial_simulation_ends_finished_with_a_medal_that_apply_stores() throws {
+        var t = try emptyRoadTuning()
+        t.modeRules.medals.timeTrial["t1s1"] = .init(gold: 100, silver: 200, bronze: 300, timeCap: 400)
+        t.modeRules.saveLimits.minPhysicalSeconds["t1s1"] = 1
+        var sim = try runningSim(road: StraightRoad(lengthMetres: 500), tuning: t)
+        sim.placePlayer(Pose(position: Vec3(0, 0, -450), yaw: 0), speedMps: 30)
+        var events: [GameEvent] = []
+        for _ in 0..<600 where sim.state.phase == .running { events += sim.tick(fullThrottle) }
+        let r = try #require(events.compactMap { if case .ended(let r) = $0 { r } else { nil } }.first)
+        #expect(r.outcome == .finished && r.medal == .gold)
+        let out = Economy.apply(r, to: .fresh(starterCar: "nippy"), economy: t.economy, progression: t.progression,
+                                modeRules: t.modeRules)
+        #expect(out.bests.first?.bestMedal == .gold && out.bests.first?.bestFinalSeconds == r.finalSeconds)
+        #expect(out.coins == r.coinsEarned + t.economy.medalFirstTimeCoins.bronze + t.economy.medalFirstTimeCoins.silver
+                + t.economy.medalFirstTimeCoins.gold)
     }
 }

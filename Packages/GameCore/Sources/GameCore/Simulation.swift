@@ -32,6 +32,10 @@ public struct Simulation: GameSimulation {
     let medalThresholds: ModeRules.TimeTrialMedals?
     /// Unrounded time to drive the section at exactly each posted limit (Clean Licence medals); nil if unknown.
     let limitTimeSeconds: Double?
+    /// Whether this run's mode earns the speed bonus (`scoring.json: speedBonus.modes`).
+    let speedBonusMode: Bool
+    /// A contact happened in the tick `stepRunning` just simulated (the same signal that resets the clean stretch).
+    var contactThisTick = false
 
     /// Throws `DataError.invalid` if `setup.car` is not in `cars.json`, the countdown is negative or not finite,
     /// or the tuning or route data cannot support traffic and cameras.
@@ -49,6 +53,7 @@ public struct Simulation: GameSimulation {
         trafficRNG = .stream(.traffic, seed: setup.seed)
         policeRNG = .stream(.police, seed: setup.seed)
         enforcementRNG = .stream(.enforcement, seed: setup.seed)
+        speedBonusMode = tuning.scoringRules.speedBonus.modes.contains(setup.mode.rawValue)
         medalThresholds = Self.timeTrialThresholds(for: setup.sections, rules: tuning.modeRules)
         limitTimeSeconds = (road as? RoadGraph).flatMap {
             RouteLimitTime.seconds(roads: $0.sections.flatMap(\.roads), mphToMps: tuning.world.mphToMps)

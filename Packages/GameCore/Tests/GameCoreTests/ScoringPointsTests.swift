@@ -154,4 +154,19 @@ import CoreTestSupport
         guard case .ended(let result)? = events.first else { Issue.record("no result"); return }
         #expect(result.outcome == .quit && result.points == 0 && result.coinsEarned == 0 && result.xpEarned == 0)
     }
+
+    @Test func a_reset_that_jumps_forward_pays_no_distance_for_the_jump() throws {
+        var sim = try runningSim(tuning: tuning)
+        _ = advance(&sim, metres: 10)
+        let paid = sim.state.score.points
+        _ = advance(&sim, metres: 500, events: [.playerReset(.wrongWay)])
+        #expect(sim.state.score.points == paid)
+    }
+
+    @Test func a_contact_this_tick_blocks_clean_stretch_progress() throws {
+        var sim = try runningSim(tuning: tuning)
+        sim.contactThisTick = true
+        _ = advance(&sim, metres: 50)
+        #expect(sim.state.score.cleanStretchMetres == 0)
+    }
 }

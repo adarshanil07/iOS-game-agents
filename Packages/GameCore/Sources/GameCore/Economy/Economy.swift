@@ -9,14 +9,21 @@ public enum Economy {
         guard outcome != .quit else { return (0, 0) }
         let finished = outcome == .finished || outcome == .madeIt
         let earned = Double(max(0, points))
-        var coins = Int((earned * economy.runPayout.coinsPerPoint + 1e-9).rounded(.down))
-        var xp = Int((earned * progression.xp.xpPerPoint + 1e-9).rounded(.down))
+        var coins = safeFloor(earned * economy.runPayout.coinsPerPoint)
+        var xp = safeFloor(earned * progression.xp.xpPerPoint)
         if finished {
             coins += economy.runPayout.finishCoinBonus
             xp += progression.xp.xpForFinishingSection
         }
         let fines = penalties.reduce(0) { $0 + max(0, $1.coinFine) }
         return (max(0, coins - fines), xp)
+    }
+
+    /// Floor to Int that cannot trap: NaN, infinity and negatives become 0, huge values clamp to Int.max / 2.
+    static func safeFloor(_ value: Double) -> Int {
+        let v = value + 1e-9
+        guard v.isFinite, v > 0 else { return 0 }
+        return v >= Double(Int.max / 2) ? Int.max / 2 : Int(v.rounded(.down))
     }
 
     /// First-time medal Coins: every tier above the best medal already held, up to `medal` (cumulative).
@@ -35,13 +42,15 @@ public enum Economy {
 
     /// Applies a finished run to the save: Coins and XP (with first-time medal Coins), personal bests, best medal.
     /// Quit runs change nothing. Totals stay within `0...maxCoins` and `0...maxXP`. Multi-section (full-route)
-    /// runs update Coins and XP but not the per-section bests.
+    /// runs update Coins and XP but not the per-section bests. A run shorter than the section's physical minimum
+    /// (`RunPlausibility`) still pays its run payout but sets no best, no medal and pays no medal Coins.
+    /// `SectionBest.bestPoints` is display only and must never feed a leaderboard (SECURITY.md).
     public static func apply(_ result: RunResult, to save: SaveGame, economy: EconomyTuning,
-                             progression: ProgressionTuning) -> SaveGame {
+                             progression: ProgressionTuning, modeRules: ModeRules) -> SaveGame {
         guard result.outcome != .quit else { return save }
         var out = save
         var coins = result.coinsEarned
-        if result.setup.sections.count == 1, let section = result.setup.sections.first {
+        if result.setup.sections.count == 1, RunPlausibility.passes(result, rules: modeRules), let section = result.setup.sections.first {
             let mode = result.setup.mode, ranked = result.setup.ranked
             let index = out.bests.firstIndex { $0.section == section && $0.mode == mode && $0.ranked == ranked }
             var best = index.map { out.bests[$0] }
@@ -53,7 +62,8 @@ public enum Economy {
                 best.bestFinalSeconds = min(best.bestFinalSeconds ?? .infinity, result.finalSeconds)
             }
             if mode != .timeTrial, mode != .freeRoam { best.bestPoints = max(best.bestPoints ?? 0, result.points) }
-            if let index { out.bests[index] = best } else {
+            let empty = best.bestFinalSeconds == nil && best.bestPoints == nil && best.bestMedal == nil
+            if let index { out.bests[index] = best } else if !empty {
                 out.bests.append(best)
                 out.bests.sort { ($0.section.rawValue, $0.mode.rawValue, $0.ranked ? 1 : 0) < ($1.section.rawValue, $1.mode.rawValue, $1.ranked ? 1 : 0) }
             }

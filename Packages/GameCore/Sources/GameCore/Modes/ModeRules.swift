@@ -24,5 +24,10 @@ public struct ModeRules: TuningFile {
         public var shakeTheTailScore: ShakeTheTailScore
         public var cleanLicence: CleanLicenceMedals
     }
+    /// `modes.json: saveLimits`: the fastest a section can physically be driven (seconds), per section or route id.
+    public struct SaveLimits: Decodable, Sendable {
+        public var minPhysicalSeconds: [String: Double]
+    }
     public var medals: MedalRules
+    public var saveLimits: SaveLimits
 }

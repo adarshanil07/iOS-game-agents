@@ -33,6 +33,7 @@ extension Simulation {
         state.penalties += fx.penalties
         stats.crashes += fx.crashes
         stats.wrecks += fx.wrecks
+        contactThisTick = fx.contactHappened
         if fx.contactHappened {
             breakChain(&events)
             state.score.cleanStretchMetres = 0
