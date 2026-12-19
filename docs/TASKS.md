@@ -340,6 +340,16 @@ acceptance:
 - Test targets found across multi-line .testTarget( declarations, or the single-line rule written in ARCHITECTURE §14
 - D-A entries for the T-020b contract changes in docs/DECISIONS.md
 
+## T-039 In-app credits and data licences
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/**, Packages/GameUI/Tests/GameUITests/**, App/** (not App/Competitive/**)
+depends: T-020b
+spec: docs/SECURITY.md rule 5; docs/reports/T-020b-security-compliance.md blocker 1; docs/CREDITS.md
+acceptance:
+- Splash credits shown at least 5 s or until dismissed; Settings > About > Data licences lists Provenance.attributions plus the static rule 5 lines (OSM, Crown copyright/OGL, fonts)
+- Camera-position note from GDD (illustrative cameras) in About
+- UI test finds the exact Provenance.osmAttribution text; screenshot of the About screen; security-compliance approves
+
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo
 paths: tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Tests/MapPipelineCoreTests/**
@@ -349,7 +359,7 @@ acceptance:
 - Shoulds 1-2 and the follow-ups fixed, each with a test; r1s1 output unchanged (byte-identical)
 - Underpass cover zones: rt17 is missing while rt16 and rt18 are covered; check and fix (T-022 note)
 - Pipeline sets CameraData.placement and uses CameraType(levelType:)
-- Pipeline writes Provenance.osmAttribution (SECURITY rule 5 string) instead of the short credit (LevelInput.swift:158), then rebuild; r1s1 length test points at 5289.78 m
+- Pipeline writes Provenance.osmAttribution (SECURITY rule 5 string) instead of the short credit (LevelInput.swift:158), then rebuild; a test that every bundled route file's attributions contain Provenance.osmAttribution; r1s1 length test points at 5289.78 m
 - Rebuild r1s1 after the designer moves r1s1_van4 atM to ≈4979 (side-road mouth, T-037 report); check vans still sit correctly
 - Security sign-off should: a fixed camera with no enforcesPlayerRoute flag fails the build (no `?? true`); camera carriageway checked against route direction
 
