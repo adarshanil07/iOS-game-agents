@@ -2,13 +2,14 @@
   "_owner": "game-designer",
   "_doc": "docs/GDD.md#3b-first-60-seconds",
   "firstLaunchGoesStraightToRun": true,
-  "firstRun": { "section": "r1s1", "mode": "timeTrial", "car": "nippy", "ranked": false, "ticketsFineCoins": false, "trafficDensityFactor": 0.6 },
+  "firstRun": { "section": "r1s1", "mode": "timeTrial", "car": "nippy", "ranked": false, "ticketsFineCoins": false, "trafficDensityFactor": 0.6, "mobileVanCandidateId": "r1s1_van1",
+    "_mobileVanNote": "The first run never draws the van: it always uses this candidate (930 m) so step 4 fires about 30 s in. Must equal data/levels r1_a406_westbound.json section r1s1 mobileVanRules.firstRunCandidateId (enforcement.json mobileVan.vanSeedSource.firstRun); a test checks the two match. Replaying the tutorial from Settings uses the same spot." },
   "skipButtonVisible": true,
   "steps": [
     { "id": "gas",       "trigger": "countdownEnds",                         "prompt": "Hold to drive",                    "highlight": "gasPedal",     "doneWhen": "speedAboveMps",          "doneValue": 10,  "timeoutSeconds": 0 },
     { "id": "steer",     "trigger": "stepDone:gas + delaySeconds",           "triggerValue": 2, "prompt": "Drag to steer", "highlight": "steerZone",    "doneWhen": "steerInputAbsAboveForSeconds", "doneValue": 0.5, "doneValue2": 0.5, "timeoutSeconds": 15 },
     { "id": "nearMiss",  "trigger": "trafficAheadWithinMetres",              "triggerValue": 60, "prompt": "Pass close for points", "highlight": "nearestTrafficCar", "doneWhen": "nearMissCount", "doneValue": 1, "timeoutSeconds": 20 },
-    { "id": "camera",    "trigger": "speedCameraAheadWithinMetres",          "triggerValue": 300, "prompt": "Speed camera! Slow down to the limit", "highlight": "speedLimitSign", "doneWhen": "passedCamera", "doneValue": 1, "timeoutSeconds": 0 },
+    { "id": "camera",    "trigger": "playerCarriagewayCameraAheadWithinMetres", "triggerValue": 300, "_triggerNote": "First camera that enforces the player's carriageway (enforcesPlayerRoute true; fixed, average-speed or mobile van) within triggerValue metres of route distance ahead. Cameras with enforcesPlayerRoute false (r1s1_cam1, r1s1_cam2, eastbound) never trigger it. On the first run this is the van r1s1_van1, so the step fires at route distance 630 m.", "prompt": "Speed camera! Slow down to the limit", "highlight": "speedLimitSign", "doneWhen": "passedCamera", "doneValue": 1, "timeoutSeconds": 0 },
     { "id": "brake",     "trigger": "stepActive:camera and speedOverToleranceAtDistanceMetres", "triggerValue": 120, "prompt": "Tap to brake", "highlight": "brakePedal", "doneWhen": "brakePressed", "doneValue": 1, "timeoutSeconds": 0 }
   ],
   "promptMaxWords": 7,

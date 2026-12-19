@@ -58,7 +58,7 @@ Real names, OSM object ids and the real-to-spin-off mapping: secrets/shop-names.
 | spinOffId | Shop type | Slot |
 |---|---|---|
 | so_i_r1_01 | supermarket (independent) | r1s1_shop07 |
-| so_i_r1_02 | restaurant (pizza) | r1s1_shop09 |
+| so_i_r1_02 | Turkish-style takeaway (T-033/T-035; matches routes.json) | r1s1_shop09 |
 | so_i_r1_03 | bar | r1s1_shop06 |
 | so_i_r1_04 | fish and chips | r1s1_shop11 |
 | so_i_r1_05 | pub (may belong to a pub group; security-compliance to check) | r1s1_shop10 |
