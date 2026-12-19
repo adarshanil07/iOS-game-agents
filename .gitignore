@@ -11,3 +11,4 @@ xcuserdata/
 .claude/settings.local.json
 secrets/
 *.local.xcconfig
+.claude/worktrees/
