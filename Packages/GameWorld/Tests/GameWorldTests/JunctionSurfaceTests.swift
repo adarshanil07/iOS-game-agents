@@ -62,16 +62,97 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
 }
 
 @Suite struct JunctionSurfaceTests {
-    @Test("prints the r1s1 mesh fingerprint and geometry build time")
-    func printsBuildMetrics() throws {
+    @Test("without its lane-drop tapers r1s1 builds the T-043 mesh exactly")
+    func roadsWithoutTaperGiveTheSameMesh() throws {
+        var route = try loadRoute()
+        #expect(route.roads.contains { $0.startTaper != nil }, "r1s1 should carry tapers on rt09 and rt15")
+        for i in route.roads.indices { route.roads[i].startTaper = nil }
+        let f = meshFingerprint(RouteGeometry(route: route))
+        #expect(f.vertices == 372_147, "vertices \(f.vertices)")
+        #expect(String(f.hash, radix: 16) == "a83e2aa03f10c682", "hash \(String(f.hash, radix: 16))")
+    }
+
+    @Test("the tapers add geometry only on the two drops")
+    func taperChangesOnlyTheDrops() throws {
         let route = try loadRoute()
-        var best = Double.infinity, geo = RouteGeometry(route: route)
-        for _ in 0..<3 {
-            let t = ContinuousClock().measure { geo = RouteGeometry(route: route) }
-            best = min(best, Double(t.components.seconds) + Double(t.components.attoseconds) * 1e-18)
+        var plain = route
+        for i in plain.roads.indices { plain.roads[i].startTaper = nil }
+        let withTaper = meshFingerprint(RouteGeometry(route: route)), without = meshFingerprint(RouteGeometry(route: plain))
+        #expect(withTaper.vertices > without.vertices)
+        #expect(withTaper.vertices - without.vertices < 2_000)
+    }
+
+    @Test("rendered kerbs and tarmac follow drivableEdges within 0.1 m on both r1s1 drops")
+    func kerbsFollowDrivableEdges() throws {
+        var route = try loadRoute()
+        let drops = route.roads.filter { $0.startTaper != nil }
+        #expect(drops.map(\.id.rawValue) == ["rt09", "rt15"])
+        route.roads = drops; route.buildings = []; route.shopSlots = []; route.signs = []; route.cameras = []; route.props = []
+        let geo = RouteGeometry(route: route)
+        for road in drops {
+            let line = road.centreline.map { Vec2($0.x, $0.z) }
+            var cum = [0.0]
+            for i in 1..<line.count { cum.append(cum[i - 1] + simd_length(line[i] - line[i - 1])) }
+            /// (distance along, signed lateral offset, right-positive) of a point from the plan centreline.
+            func locate(_ p: Vec3) -> (Double, Double) {
+                var best = (Double.infinity, 0.0, 0.0)
+                for i in 0..<(line.count - 1) {
+                    let d = line[i + 1] - line[i], len2 = simd_dot(d, d), q = Vec2(p.x, p.z) - line[i]
+                    let t = min(max(simd_dot(q, d) / len2, 0), 1), off = q - d * t
+                    let dist = simd_length(off)
+                    if dist < best.0 { best = (dist, cum[i] + t * simd_length(d), simd_dot(off, Vec2(-d.y, d.x) / simd_length(d))) }
+                }
+                return (best.1, best.2)
+            }
+            let taper = try #require(road.startTaper)
+            var inner = 0, tarmacChecked = 0
+            for c in centroids(geo, .kerb) {
+                let (d, lat) = locate(c)
+                guard d > 1, d < taper.lengthMetres - 1 else { continue }
+                let e = road.drivableEdges(atDistance: d)
+                let edge = lat < 0 ? e.left : e.right, sign = lat < 0 ? -1.0 : 1.0
+                // A kerb triangle sits on the drivable edge, mid-kerb or on the outer face (0, w/2 or w beyond it).
+                let off = (lat - edge) * sign
+                let near = [0, RouteGeometry.kerbWidth / 2, RouteGeometry.kerbWidth].contains { abs(off - $0) < 0.1 }
+                #expect(near, "\(road.id.rawValue) kerb at \(d) m is \(off) m beyond the drivable edge")
+                if abs(off) < 0.1 { inner += 1 }
+            }
+            // Every tarmac corner sits on one of the two drivable edges (the quads are long, so check corners).
+            for (key, batches) in geo.sink.tiles {
+                guard let b = batches[.asphalt] else { continue }
+                for position in b.positions {
+                    let p = Vec3(position) + TileSink.origin(of: key)
+                    let (d, lat) = locate(p)
+                    guard abs(lat) < 15, d > -0.1 else { continue } // the other drop road's tarmac
+                    let e = road.drivableEdges(atDistance: d)
+                    let gap = min(abs(lat - e.left), abs(lat - e.right))
+                    #expect(gap < 0.1, "\(road.id.rawValue) tarmac corner at \(d) m is \(gap) m off the edge")
+                    if d < taper.lengthMetres - 1 { tarmacChecked += 1 }
+                }
+            }
+            #expect(inner > 20, "\(road.id.rawValue): inner kerb faces checked \(inner)")
+            #expect(tarmacChecked >= 2)
         }
-        let f = meshFingerprint(geo)
-        print("METRICS vertices=\(f.vertices) indices=\(f.indices) hash=\(String(f.hash, radix: 16)) build_s=\(best) segmentTests=\(geo.clipper.segmentTests)")
+    }
+
+    @Test("a lane drop's two ribbons share one mitred edge at both joints of r1s1")
+    func dropJointsAreMitred() throws {
+        let route = try loadRoute()
+        let ribbons = RouteGeometry.joinedRibbons(route.roads)
+        for (a, b) in [("rt08", "rt09"), ("rt14", "rt15")] {
+            let ia = try #require(route.roads.firstIndex { $0.id.rawValue == a }), ib = try #require(route.roads.firstIndex { $0.id.rawValue == b })
+            let ra = try #require(ribbons[ia]), rb = try #require(ribbons[ib])
+            let last = ra.points.count - 1
+            // No gap and no wedge: both outer edges meet, and the centre does too.
+            #expect(simd_length(ra.edge(last, ra.leftOffset[last]) - rb.edge(0, rb.leftOffset[0])) < 1e-6, "\(a) left")
+            #expect(simd_length(ra.edge(last, ra.rightOffset[last]) - rb.edge(0, rb.rightOffset[0])) < 1e-6, "\(a) right")
+            #expect(simd_length(ra.points[last] - rb.points[0]) < 1e-6)
+            #expect(rb.hasTaper)
+            // The taper ends on a ribbon point, with the normal edges there.
+            let end = try #require(route.roads[ib].startTaper).lengthMetres
+            let k = try #require(rb.arc.firstIndex { abs($0 - end) < 0.2 })
+            #expect(abs(rb.rightOffset[k] - route.roads[ib].laneWidthMetres / 2) < 0.01)
+        }
     }
 
     @Test("no kerb lies on the drivable surface of another road on r1s1")
