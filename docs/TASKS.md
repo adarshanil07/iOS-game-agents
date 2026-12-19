@@ -38,11 +38,22 @@ acceptance:
 - hud.json gains the tritanopia warning/ok colour pair (from T-028 review) so GameUI reads it from data
 
 ## T-030 Slice art
-owner: art-audio · status: todo
+owner: art-audio · status: doing
 paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
 depends: T-003
 acceptance:
 - As in the architect report T-030; £0 budget; security-compliance reviews every asset
+
+## T-020c Map pipeline hardening and r1s1 rebuild from verified data
+owner: gameplay-engineer · status: todo
+paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
+depends: T-020, T-021, T-033
+spec: docs/reports/T-020-code-reviewer.md shoulds 1-3
+acceptance:
+- `build` audits its own output and deletes it and fails on any banned-name hit; a test proves it
+- Fetch never caches an empty or error Overpass answer; a test proves it
+- failsClosedWithoutBannedList uses a valid temp repo and asserts the banned-list error
+- r1s1.route.json rebuilt from the T-021/T-033 level data (length ≈5273 m, start node 256243573, van placed); audit 0 hits; deterministic
 
 ## T-020b Bundle route files; ARCHITECTURE "M&S" example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
 owner: technical-architect · status: todo
@@ -69,7 +80,7 @@ acceptance:
 
 ## T-033 Camera van design, traffic sizes, r1s1 text fixes
 owner: game-designer · status: todo
-paths: docs/GDD.md, data/levels/r1_a406_westbound.json, data/tuning/traffic.json, data/tuning/enforcement.json, docs/reports/T-033-game-designer.md
+paths: docs/GDD.md, data/levels/r1_a406_westbound.json, data/levels/routes.json, data/tuning/traffic.json, data/tuning/enforcement.json, data/tuning/hud.json, docs/reports/T-021-game-designer.md, docs/reports/T-033-game-designer.md
 depends: T-021
 spec: DECISIONS D-P08; T-021 report "next task"
 acceptance:
@@ -78,9 +89,10 @@ acceptance:
 - traffic.json gains sizesMetres for every vehicle type, accelMps2 and laneOwnershipThreshold
 - Section names never shorten "Charlie Brown's Roundabout"
 - All JSON valid; security-compliance approves the van wording
+- T-021 review shoulds 1-4 and the routes.json so_i_r1_02 fix (docs/reports/T-021-code-reviewer.md)
 
 ## T-029 Saves and feel
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 paths: Packages/GameServices/Sources/GameServices/**, Packages/GameServices/Tests/GameServicesTests/**
 depends: T-003
 acceptance:
@@ -110,7 +122,7 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
