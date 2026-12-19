@@ -10,11 +10,7 @@ public struct GameWorldView: View {
 
     public var body: some View {
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "worldPreview"), let source = Self.bundledRouteSource() {
-            WorldPreviewView(routeSource: source, initialPreset: UserDefaults.standard.string(forKey: "worldPreviewPreset"))
-        } else {
-            placeholder
-        }
+        debugBody
         #else
         placeholder
         #endif
@@ -25,6 +21,32 @@ public struct GameWorldView: View {
     private static func bundledRouteSource() -> DataSource? {
         guard let dir = Bundle.main.url(forResource: "routes", withExtension: nil) else { return nil }
         return DataSource.directory(dir)
+    }
+    #endif
+
+    #if DEBUG
+    @ViewBuilder private var debugView: some View {
+        if DebugLaunch.drive {
+            DriveDebugView()
+        } else if DebugLaunch.preview, let source = Self.bundledRouteSource() {
+            WorldPreviewView(routeSource: source, initialPreset: UserDefaults.standard.string(forKey: "worldPreviewPreset"))
+        }
+    }
+
+    @ViewBuilder private var debugBody: some View {
+        if DebugLaunch.drive || DebugLaunch.preview {
+            #if canImport(UIKit)
+            if DebugLaunch.fullscreen {
+                Color.clear.task { DebugFullscreenWindow.present(debugView) }
+            } else {
+                debugView
+            }
+            #else
+            debugView
+            #endif
+        } else {
+            placeholder
+        }
     }
     #endif
 

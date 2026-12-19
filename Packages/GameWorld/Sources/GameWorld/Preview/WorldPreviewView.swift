@@ -5,9 +5,12 @@ import Foundation
 import RealityKit
 import SwiftUI
 
+#if DEBUG
+
 public struct WorldPreviewView: View {
     @State private var model = WorldPreviewModel()
     @State private var updateSub: EventSubscription?
+    @State private var holder = Entity()
     private let routeSource: DataSource
     private let initialPreset: String?
 
@@ -34,15 +37,15 @@ public struct WorldPreviewView: View {
                 updateSub = content.subscribe(to: SceneEvents.Update.self) { event in
                     model.frame(deltaTime: Float(event.deltaTime))
                 }
-                if let preset = WorldPreviewModel.presets.first(where: { $0.id == initialPreset }) ?? WorldPreviewModel.presets.first {
+                if let preset = WorldView.presets.first(where: { $0.id == initialPreset }) ?? WorldView.presets.first {
                     model.apply(preset)
                 }
-                let holder = Entity()
                 content.add(holder)
-                Task {
-                    await model.load(routeSource: routeSource)
-                    if let world = model.world { holder.addChild(world.root) }
-                }
+            }
+            .task {
+                // Cancelled with the view; the geometry build runs off the main actor inside `load`.
+                await model.load(routeSource: routeSource)
+                if let world = model.world, !Task.isCancelled { holder.addChild(world.root) }
             }
             .gesture(DragGesture().onChanged { v in
                 model.look(deltaX: Float(v.translation.width) * 0.12, deltaY: Float(v.translation.height) * 0.12)
@@ -50,6 +53,7 @@ public struct WorldPreviewView: View {
             .ignoresSafeArea()
             .accessibilityIdentifier("worldPreview")
 
+            if !UserDefaults.standard.bool(forKey: "worldPreviewHideUI") {
             VStack(alignment: .leading, spacing: 6) {
                 if !model.status.isEmpty { Text(model.status) }
                 Text(model.stats).font(.caption.monospaced())
@@ -69,6 +73,9 @@ public struct WorldPreviewView: View {
             .padding(8)
             .foregroundStyle(.white)
             .shadow(radius: 2)
+            }
         }
     }
 }
+
+#endif
