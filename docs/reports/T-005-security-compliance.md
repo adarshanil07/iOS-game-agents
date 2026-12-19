@@ -129,7 +129,7 @@ gov.uk says the sign images may be reproduced free and without permission if the
 **Specials.**
 - **Black cab:** the classic FX4/TX shape trade marks were invalidated in 2017. A rounded, upright London-style cab is fine. Do not copy the LEVC TX front (grille, round lamps with wraparound, LEVC badge) and do not use "LEVC", "TX", "Fairway", "Hackney Carriage" badges or the TfL roundel/licence plate design.
 - **Bus:** a generic red double-decker is fine. **No TfL roundel, no "Transport for London"/"London Buses" wording, no "Routemaster" name, no copy of the New Routemaster's asymmetric swept glazing, no operator logos (Arriva, Go-Ahead, Stagecoach, Metroline, First), no Johnston typeface** (TfL owns it).
-- **Delivery vans and traffic liveries:** no Royal Mail red-plus-cypher, Amazon, DPD, Evri, DHL, UPS, Tesco, Ocado, Openreach, British Gas or other real liveries. Use fictional companies (see the chain rules, §7b).
+- **Delivery vans and traffic liveries:** no Royal Mail red-plus-cypher, Amazon, DPD, Evri, DHL, UPS, supermarket home-delivery, Openreach, British Gas or other real liveries. Use fictional companies (see the chain rules, §7b).
 
 **Per-car review checklist** (art-audio fills it in, I review, then the user approves):
 1. Concept sheet with front, side, rear and three-quarter views.
@@ -205,13 +205,12 @@ gov.uk says the sign images may be reproduced free and without permission if the
 
 **Sources:** Trade Marks Act 1994 s.10(2)-(3) (similar marks; marks with a reputation) · passing off · Apple 5.2.1.
 
-Big chains have registered word marks, logo marks and often **colour marks and get-up** (e.g. Cadbury purple disputes, Tesco and Sainsbury's colour schemes), and they enforce them. Lookalikes are a well-known trope (GTA), but our brief's realism goal pushes toward "close enough to recognise". That is exactly the zone where s.10(3) (taking unfair advantage of a reputation) bites.
+Big chains have registered word marks, logo marks and often **colour marks and get-up** (e.g. the Cadbury purple disputes; UK supermarkets defend their colour schemes too), and they enforce them. Lookalikes are a well-known trope (GTA), but our brief's realism goal pushes toward "close enough to recognise". That is exactly the zone where s.10(3) (taking unfair advantage of a reputation) bites.
 
 **Rules:**
-1. The name is original, and not a pun, misspelling or sound-alike of the real one (no "Tesko", "Greg's", "Macdonalds", "Costa-lot", "Sainsbury's"-style). Search it on UK IPO for classes 35, 43 and 9/28.
+1. The name is original, and not a pun, misspelling or sound-alike of the real one (no one-letter swaps, added apostrophes, joined words or "-lot"-style puns on a real name). Search it on UK IPO for classes 35, 43 and 9/28.
 2. Change **at least two of three** from the real brand: primary colour, logo shape, typeface. Never keep the real combination of colour + logo shape together.
-   - Examples to avoid: blue-and-yellow box (IKEA), red-and-yellow arches (McDonald's), orange (Sainsbury's), blue/red stripes (Tesco), yellow-on-blue circle (Lidl/Aldi), maroon cup (Costa), green siren roundel (Starbucks), blue-and-yellow bakery (Greggs), green/yellow shell (Shell, BP).
-   - The A406 at Meridian Water/Tottenham passes the large IKEA store: render it as a big box in **different** colours with a fictional furniture brand.
+   - Examples to avoid: any real chain's signature colour + emblem pair (a coloured box, arches, a roundel, a stripe pattern, a cup or shell emblem in the brand's colours). The per-brand list and the route-specific high-risk store are kept in the git-ignored `secrets/security-shop-notes.md` (R-19).
 3. No real slogans, mascots, product names or packaging designs.
 4. No disparaging parody (e.g. "Greedy Burger" with a copied look). Neutral, cheerful fictional brands only.
 5. Petrol stations, banks, supermarkets and fast food are the highest-enforcement categories, so be most careful there.
