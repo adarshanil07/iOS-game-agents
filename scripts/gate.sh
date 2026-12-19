@@ -42,10 +42,17 @@ xcodebuild test "${CONTAINER_FLAG[@]}" -scheme "$SCHEME" -configuration "$CONFIG
   >>"$LOG" 2>&1
 XC=$?
 
-# Every test target must run: each `.testTarget` in Packages/*/Package.swift plus the UI test bundle.
+# Every test target must run: each `.testTarget` in Packages/*/Package.swift plus the UI test bundle(s).
 # Per-bundle counts come from the result bundle (the log has no bundle names for Swift Testing runs).
-REQUIRED=$( { cat Packages/*/Package.swift 2>/dev/null | grep -oE '\.testTarget\(name: *"[^"]+"' | sed -E 's/.*"([^"]+)"/\1/';
-              [[ -d UITests ]] && echo "${PROJ:+$(basename "$PROJ" .xcodeproj)}UITests"; } | sort -u)
+# Manifests are read with // and /* */ comments stripped (string literals kept intact), and declarations may
+# span lines: `.testTarget` `(` `name: "X"` are matched across whitespace and newlines.
+# UI bundles are the `<Name>UITests.xctest` products in the .xcodeproj (here LondonDriveUITests).
+STRIPPED=$(cat Packages/*/Package.swift 2>/dev/null | perl -0777 -pe 's{("(?:\\.|[^"\\\n])*")|//[^\n]*|/\*.*?\*/}{defined $1 ? $1 : ""}gse')
+UI_BUNDLES=""
+[[ -n "$PROJ" && -d UITests ]] && UI_BUNDLES=$(grep -oE '[A-Za-z0-9_]+UITests\.xctest' "$PROJ/project.pbxproj" 2>/dev/null | sed 's/\.xctest$//' | sort -u)
+[[ -d UITests && -z "$UI_BUNDLES" ]] && UI_BUNDLES="(no-UITests-product-in-project)"
+REQUIRED=$( { echo "$STRIPPED" | perl -0777 -ne 'print "$1\n" while /\.testTarget\s*\(\s*name:\s*"([^"]+)"/g';
+              [[ -n "$UI_BUNDLES" ]] && echo "$UI_BUNDLES"; } | sort -u)
 BUNDLES="no result bundle"; MISSING=""
 if [[ -d "$RESULT" ]] && xcrun xcresulttool get test-results tests --path "$RESULT" >build/logs/gate-tests.json 2>>"$LOG"; then
   SUMMARY=$(REQUIRED="$REQUIRED" python3 -I -c '
@@ -64,12 +71,27 @@ def walk(n):
 for n in data.get("testNodes", []): walk(n)
 print(" · ".join(f"{k} {p}/{t}" for k, (p, t) in sorted(counts.items())))
 missing = [r for r in os.environ["REQUIRED"].split() if counts.get(r, (0, 0))[1] == 0]
+# No bundles or zero tests in total is never a pass, even if nothing was required.
+if not counts or sum(t for _, t in counts.values()) == 0:
+    missing.append("(result bundle lists no tests)")
 print(" ".join(missing))
+print("GATE-SUMMARY-OK")
 ')
-  BUNDLES=$(echo "$SUMMARY" | sed -n 1p); MISSING=$(echo "$SUMMARY" | sed -n 2p)
+  PY=$?
+  # Fail closed: a crash, non-zero exit or missing end marker must never read as "nothing missing".
+  if [[ $PY -ne 0 || "$(echo "$SUMMARY" | sed -n 3p)" != "GATE-SUMMARY-OK" ]]; then
+    BUNDLES="unparsed"; MISSING="(could not parse $RESULT; python3 exit $PY)"
+  else
+    BUNDLES=$(echo "$SUMMARY" | sed -n 1p); MISSING=$(echo "$SUMMARY" | sed -n 2p)
+  fi
 else
   MISSING="(could not read $RESULT)"
 fi
+
+# Every `.testTarget(` must yield a name; a mismatch means a declaration form the scan cannot read.
+DECLARED=$(echo "$STRIPPED" | perl -0777 -ne '$n++ while /\.testTarget\s*\(/g; END { print $n+0 }')
+PARSED=$(echo "$STRIPPED" | perl -0777 -ne '$n++ while /\.testTarget\s*\(\s*name:\s*"[^"]+"/g; END { print $n+0 }')
+[[ "$DECLARED" != "$PARSED" ]] && MISSING="${MISSING:+$MISSING }(parsed $PARSED of $DECLARED .testTarget declarations; put name: first)"
 
 ERRORS=$(grep -E '(^|: )error: ' "$LOG" | sort -u)
 WARNINGS=$(grep -E ': warning: ' "$LOG" | sort -u)
@@ -82,7 +104,7 @@ if [[ -n "$ERRORS" ]]; then echo "ERRORS ($(echo "$ERRORS" | wc -l | tr -d ' '))
 if [[ -n "$WARNINGS" ]]; then echo "WARNINGS ($(echo "$WARNINGS" | wc -l | tr -d ' ')), first 10:"; echo "$WARNINGS" | head -10; fi
 if [[ -n "$FAILED_TESTS" ]]; then echo "FAILED TESTS, first 15:"; echo "$FAILED_TESTS" | head -15; fi
 
-if [[ $XC -eq 0 && "$CORE_STATUS" != "FAIL" && -z "$WARNINGS" && -z "$MISSING" ]]; then
+if [[ $XC -eq 0 && "$CORE_STATUS" != "FAIL" && -z "$WARNINGS" && -z "$MISSING" && -n "$BUNDLES" ]]; then
   echo "GATE: PASS · log $LOG"; exit 0
 else
   echo "GATE: FAIL (xcodebuild exit $XC) · log $LOG"; exit 1
