@@ -147,19 +147,55 @@ public struct CoreTuning: Sendable {
     public var enforcement: EnforcementTuning
     public var tutorial: TutorialTuning
     public var view: ViewTuning
+    /// T-026: full scoring, medal and payout rules (same files as `scoring` and `modes`, more keys).
+    public var scoringRules: ScoringRules
+    public var modeRules: ModeRules
+    public var economy: EconomyTuning
+    public var progression: ProgressionTuning
 
     public init(world: WorldTuning, modes: ModesTuning, cars: CarsTuning, controls: ControlsTuning, scoring: ScoringTuning,
-                traffic: TrafficTuning, enforcement: EnforcementTuning, tutorial: TutorialTuning, view: ViewTuning) {
+                traffic: TrafficTuning, enforcement: EnforcementTuning, tutorial: TutorialTuning, view: ViewTuning,
+                scoringRules: ScoringRules, modeRules: ModeRules, economy: EconomyTuning, progression: ProgressionTuning) {
         self.world = world; self.modes = modes; self.cars = cars; self.controls = controls; self.scoring = scoring
         self.traffic = traffic; self.enforcement = enforcement; self.tutorial = tutorial; self.view = view
+        self.scoringRules = scoringRules; self.modeRules = modeRules; self.economy = economy; self.progression = progression
     }
 
     public static func load(_ loader: TuningLoader) throws -> CoreTuning {
-        CoreTuning(world: try loader.load(WorldTuning.self), modes: try loader.load(ModesTuning.self),
+        let tuning = CoreTuning(world: try loader.load(WorldTuning.self), modes: try loader.load(ModesTuning.self),
                    cars: try loader.load(CarsTuning.self), controls: try loader.load(ControlsTuning.self),
                    scoring: try loader.load(ScoringTuning.self), traffic: try loader.load(TrafficTuning.self),
                    enforcement: try loader.load(EnforcementTuning.self), tutorial: try loader.load(TutorialTuning.self),
-                   view: try loader.load(ViewTuning.self))
+                   view: try loader.load(ViewTuning.self),
+                   scoringRules: try loader.load(ScoringRules.self), modeRules: try loader.load(ModeRules.self),
+                   economy: try loader.load(EconomyTuning.self), progression: try loader.load(ProgressionTuning.self))
+        try tuning.validatePayoutAndScoring()
+        return tuning
+    }
+
+    /// Payout and scoring rates must be finite and >= 0, and every physical minimum finite and > 0
+    /// (T-026 security S3): a bad number fails the load, never a trap or a free payout later.
+    func validatePayoutAndScoring() throws {
+        func check(_ file: String, _ values: [(String, Double)], positive: Bool = false) throws {
+            for (name, v) in values where !(v.isFinite && (positive ? v > 0 : v >= 0)) {
+                throw DataError.invalid(file: file, reason: "\(name) must be finite and \(positive ? "> 0" : ">= 0")")
+            }
+        }
+        let s = scoringRules
+        try check(ScoringRules.fileName, [
+            ("distancePointsPerMetre", s.distancePointsPerMetre), ("nearMiss.basePoints", s.nearMiss.basePoints),
+            ("speedBonus.pointsPerSecond", s.speedBonus.pointsPerSecond),
+            ("cleanLicence.distancePointsPerMetre", s.cleanLicence.distancePointsPerMetre),
+            ("nearMiss.policeCarMultiplier", s.nearMiss.policeCarMultiplier),
+            ("nearMiss.busOrLorryMultiplier", s.nearMiss.busOrLorryMultiplier),
+            ("chain.multiplierStep", s.chain.multiplierStep), ("chain.multiplierMax", s.chain.multiplierMax)])
+        try check(EconomyTuning.fileName, [("runPayout.coinsPerPoint", economy.runPayout.coinsPerPoint)])
+        try check(ProgressionTuning.fileName, [("xp.xpPerPoint", progression.xp.xpPerPoint)])
+        try check(ModeRules.fileName, modeRules.saveLimits.minPhysicalSeconds.map { ("minPhysicalSeconds.\($0.key)", $0.value) },
+                  positive: true)
+        for section in modeRules.medals.timeTrial.keys where modeRules.saveLimits.minPhysicalSeconds[section] == nil {
+            throw DataError.invalid(file: ModeRules.fileName, reason: "minPhysicalSeconds is missing section \(section)")
+        }
     }
 
     public var tickRate: TickRate { TickRate(hz: world.simulation.fixedTickHz) }

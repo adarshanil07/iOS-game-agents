@@ -33,6 +33,7 @@ extension Simulation {
         state.penalties += fx.penalties
         stats.crashes += fx.crashes
         stats.wrecks += fx.wrecks
+        contactThisTick = fx.contactHappened
         if fx.contactHappened {
             breakChain(&events)
             state.score.cleanStretchMetres = 0
@@ -76,7 +77,7 @@ extension Simulation {
         stats.topSpeedMps = max(stats.topSpeedMps, player.speedMps)
         if runEnds {
             state.phase = .ended(.offence)
-            events.append(.ended(makeResult(.offence, coins: 0)))
+            events.append(.ended(makeResult(.offence)))
         }
         return events
     }
@@ -106,14 +107,6 @@ extension Simulation {
         state.score.chain = 0
         state.score.chainMultiplier = 1
         state.score.chainSecondsLeft = 0
-    }
-
-    func makeResult(_ outcome: RunOutcome, coins: Int) -> RunResult {
-        let penaltySeconds = state.penalties.reduce(0) { $0 + $1.timeSeconds }
-        return RunResult(setup: state.setup, outcome: outcome, drivenSeconds: state.drivenSeconds,
-                         finalSeconds: state.drivenSeconds + penaltySeconds, penalties: state.penalties,
-                         points: outcome == .quit ? 0 : state.score.points, coinsEarned: coins, xpEarned: 0, medal: nil,
-                         stats: stats)
     }
 
     /// Test seam: puts the player on a pose at a speed (a respawn-like teleport, no penalty).
