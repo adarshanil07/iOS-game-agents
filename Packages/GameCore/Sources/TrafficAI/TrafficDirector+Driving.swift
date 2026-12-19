@@ -65,19 +65,38 @@ extension TrafficDirector {
         }
     }
 
-    /// Bumper-to-line gap when the car has to stop for its signal, else nil. Red and red-amber stop; amber stops only
-    /// if the car can do it at the comfortable brake rate; a car that cannot stop even at the hard brake rate goes on.
-    func gapToRedSignal(of car: TrafficCar, _ world: WorldTick, config: Config) -> Double? {
+    /// A signal the car has to stop for: the bumper-to-line gap, the brake rate the stop may use and where the signal sits in `WorldTick.signals`.
+    struct SignalStop: Sendable {
+        var gap: Double
+        var brakeMps2: Double
+        var signalIndex: Int
+    }
+
+    /// The stop the car has to make for its signal, else nil. Red and red-amber stop; amber stops only if the car can do it at
+    /// the comfortable brake rate (and then brakes no harder than that, GDD "comfortable"); a car that cannot stop even at the
+    /// hard brake rate goes on. `desiredSpeed` lets far lines be skipped: a line that far away cannot slow the car this tick.
+    func gapToRedSignal(of car: TrafficCar, _ world: WorldTick, config: Config, desiredSpeed: Double = .infinity) -> SignalStop? {
         guard let id = car.stopSignal else { return nil }
         let gap = car.stopLineDistance - (car.distance + car.length / 2)
         guard gap > 0 else { return nil }
-        var aspect = SignalState.Aspect.green
-        for s in world.signals where s.id == id { aspect = s.aspect; break }
+        let f = config.tuning.following
         let v = car.state.speedMps
+        // The stop target is (gap - minGap - v*headway) / headway; it only binds below the desired speed.
+        if gap >= f.minGapMetres + (v + desiredSpeed) * f.timeHeadwaySeconds { return nil }
+        var aspect = SignalState.Aspect.green
+        var index = car.signalIndex
+        if world.signals.indices.contains(index), world.signals[index].id == id {
+            aspect = world.signals[index].aspect
+        } else {
+            index = -1
+            for k in world.signals.indices where world.signals[k].id == id { aspect = world.signals[k].aspect; index = k; break }
+        }
         switch aspect {
         case .green: return nil
-        case .amber: return gap >= v * v / (2 * config.tuning.following.comfortableBrakeMps2) ? gap : nil
-        case .red, .redAmber: return gap >= v * v / (2 * config.tuning.following.maxBrakeMps2) ? gap : nil
+        case .amber:
+            return gap >= v * v / (2 * f.comfortableBrakeMps2) ? SignalStop(gap: gap, brakeMps2: f.comfortableBrakeMps2, signalIndex: index) : nil
+        case .red, .redAmber:
+            return gap >= v * v / (2 * f.maxBrakeMps2) ? SignalStop(gap: gap, brakeMps2: f.maxBrakeMps2, signalIndex: index) : nil
         }
     }
 
@@ -88,7 +107,9 @@ extension TrafficDirector {
         fillScratch()
         for i in cars.indices {
             let car = cars[i]
-            var target = car.isSpinning ? 0 : desiredSpeed(of: car, world, config: config)
+            let desired = car.isSpinning ? 0 : desiredSpeed(of: car, world, config: config)
+            var target = desired
+            var brake = f.maxBrakeMps2
             if !car.isSpinning {
                 var lead = leader(ofCar: i, in: car.lane)
                 if let target2 = car.movingTarget, let l2 = leader(ofCar: i, in: target2), l2.gap < (lead?.gap ?? .infinity) { lead = l2 }
@@ -97,14 +118,17 @@ extension TrafficDirector {
                     let wanted = f.minGapMetres + car.state.speedMps * f.timeHeadwaySeconds
                     target = min(target, max(0, lead.speed + (lead.gap - wanted) / f.timeHeadwaySeconds))
                 }
-                if let gap = gapToRedSignal(of: car, world, config: config) {
+                if let stop = gapToRedSignal(of: car, world, config: config, desiredSpeed: desired) {
+                    cars[i].signalIndex = stop.signalIndex
                     // A stop line is a parked leader: hold `minGap + v * headway` short of it.
                     let wanted = f.minGapMetres + car.state.speedMps * f.timeHeadwaySeconds
-                    target = min(target, max(0, (gap - wanted) / f.timeHeadwaySeconds))
+                    let forSignal = max(0, (stop.gap - wanted) / f.timeHeadwaySeconds)
+                    // On amber the stop is a choice, so it never uses more than the comfortable brake.
+                    if forSignal < target { target = forSignal; brake = stop.brakeMps2 }
                 }
             }
             let v = car.state.speedMps
-            let dv = min(max(target - v, -f.maxBrakeMps2 * dt), f.accelMps2 * dt)
+            let dv = min(max(target - v, -brake * dt), f.accelMps2 * dt)
             newSpeeds.append(max(0, v + dv))
         }
     }

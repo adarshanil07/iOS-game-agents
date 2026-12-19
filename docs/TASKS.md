@@ -137,7 +137,7 @@ acceptance:
 - Vehicle sizes read from traffic.json once the designer adds them
 
 ## T-027 World rendering and RunSession (perf spike first; Charlie Brown's screenshot)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 depends: T-020, T-023
 - Phase 1 (meshes + perf spike + DEBUG preview) merged (gate PASS, 219 tests). Phase 2 after T-023: RunSession, chase camera, effects, car and traffic models from WorldAssets (USDZ, not boxes), textures, tunnel/underpass ground and trench walls
 - Producer review of phase-1 screenshot: roads, buildings and roundabout read correctly but the roundabout is a distant flat ring and the flyovers aren't visible. The approval screenshot must frame Charlie Brown's Roundabout and its flyovers close-up, with the debug overlay and the RootView HUD hidden
@@ -155,7 +155,7 @@ acceptance:
 - Simulation passes RoadGraph.opposingRoads into TrafficRoadTags(opposing:) so oncoming traffic appears (T-024b); an r1s1 test proves oncoming vehicles exist
 
 ## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; credits: decode route attributions per file and show loadFailed on the splash; unit tests for a failing folder and a malformed route file (T-039 reviews); SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; pass Simulation(firstRun:) for the first-launch run; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 depends: T-026, T-027, T-028, T-029
 
 ## T-032 Slice QA
@@ -361,7 +361,7 @@ acceptance:
 - UI test finds the exact Provenance.osmAttribution text; screenshot of the About screen; security-compliance approves
 
 ## T-044 Integration contracts: camera-passed event, bestPoints comment, app icon setting
-owner: technical-architect · status: review
+owner: technical-architect · status: done
 paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, Config/App.xcconfig, docs/ARCHITECTURE.md, docs/DECISIONS.md, plus any exhaustive `switch` over GameEvent that must gain the new case to compile
 depends: T-026
 spec: docs/GDD.md D-42 (tutorial step 4 completes after an unseen van pass), docs/reports/T-026-security-compliance.md
@@ -371,7 +371,7 @@ acceptance:
 - ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon set; gate passes before and after the icon lands
 
 ## T-045 App icon
-owner: art-audio · status: review
+owner: art-audio · status: done
 paths: App/Assets.xcassets/**, Assets/icon/**, docs/CREDITS.md, docs/reports/T-045-art-audio.md, docs/reports/screens/T-045-*
 depends: -
 spec: docs/GDD.md (look, player car), docs/SECURITY.md (names, marks)
@@ -380,7 +380,7 @@ acceptance:
 - Reads clearly at 60 px; asset catalog compiles with no warnings; security-compliance approves
 
 ## T-046 Emit cameraPassed; Time Trial traffic seed in tuning; traffic despawn and T-024c
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/{Enforcement,TrafficAI}/**, Packages/GameCore/Sources/GameCore/Tuning/**, Packages/GameCore/Tests/{EnforcementTests,TrafficAITests,GameCoreTests}/**, docs/reports/T-046-gameplay-engineer.md
 depends: T-044, T-047
 spec: docs/reports/T-044-technical-architect.md, docs/TASKS.md#T-024c
@@ -390,15 +390,47 @@ acceptance:
 - All T-024c acceptance bullets
 
 ## T-047 Time Trial traffic seed in modes.json; GDD van-pass wording
-owner: game-designer · status: doing
+owner: game-designer · status: done
 paths: data/tuning/modes.json, docs/GDD.md, docs/reports/T-047-game-designer.md
 depends: T-044
 acceptance:
 - modes.json gains seeds.trafficSeedBySection with the values from data/levels, same numbers
 - GDD 4.6.1 wording matches the T-044 rule for when a van pass ends
 
+## T-048 Route heights are continuous (0.8 m step rt02 -> rt03)
+owner: gameplay-engineer · status: done
+paths: tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-048-gameplay-engineer.md
+depends: T-020
+spec: docs/reports/T-027-gameplay-engineer.md (follow-ups), docs/ARCHITECTURE.md (map pipeline)
+acceptance:
+- Linked road ends on every carriageway of r1s1 meet within 0.05 m in height; the pipeline guarantees it and a test on the shipped file proves it
+- Plan positions, ids, lengths in plan, cameras, vans, signals and attribution unchanged; name audit still passes; gradients stay drivable (12% or less)
+
+## T-051 Side-road bridges must clear the carriageway
+owner: gameplay-engineer · status: done
+paths: tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-051-gameplay-engineer.md
+depends: T-048
+acceptance:
+- No road surface crosses the player's or the opposing carriageway with a height gap between 0.3 m and 5 m; a test on the shipped route proves it (found: sd23124794_450555149_b 1.30 m and sd556736878_34966128_f 1.51 m over rt14; 2.06 m and 0.65 m over op130751517)
+- The player's route, medal distances, cameras, vans and signals are unchanged; cut side roads end in a closure the player can see
+
+## T-052 DEBUG autopilot reaches the finish
+owner: gameplay-engineer · status: doing
+paths: Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift, Packages/GameWorld/Tests/GameWorldTests/**, docs/reports/T-052-gameplay-engineer.md
+depends: T-027
+acceptance:
+- With the DEBUG autopilot a full r1s1 run through RunSession ends .finished within the time cap; a headless test proves it
+- It stays on the route (no closed slip roads) and yields to traffic and red lights; nothing of it is in a Release build
+
+## T-049 Vehicle lamps sit proud of the body (flicker)
+owner: art-audio · status: done
+paths: Assets/Source/gen_assets.py, Packages/WorldAssets/Sources/**/*.usdz, docs/reports/T-049-art-audio.md
+depends: T-030
+acceptance:
+- Head and tail lamps no longer share a plane with the body on any vehicle; nothing else in the models changes
+
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
 depends: T-027
 spec: docs/GDD.md §9.1 (Charlie Brown's Roundabout), docs/reports/T-027-code-reviewer.md
@@ -407,6 +439,16 @@ acceptance:
 - No kerb or lane line crosses the drivable surface inside a junction; a test on the real r1s1 route proves it
 - Rendering only: route data, driving and contact behaviour unchanged; triangle and draw budgets still met
 - New close-up Charlie Brown's screenshot, compared with T-027-charlie-browns.png
+
+## T-050 Camera pass and traffic review follow-ups (T-046 review)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/{EnforcementTests,TrafficAITests,GameCoreTests}/**
+depends: T-046
+acceptance:
+- A legal van pass after a detour off the carriageway still sends cameraPassedLegally (markPassed keyed on lastRouteDistance, CameraEnforcer.swift:129)
+- A fixed-camera crossing on a tick with no located road still reports the pass and its ticket (CameraEnforcer.swift:100)
+- Stagger test checks the director, not its own arithmetic (TrafficFollowUpTests)
+- Test: modes.json trafficSeedBySection equals trafficSeed in data/levels
 
 ## T-022b Road network review follow-ups
 owner: gameplay-engineer · status: todo
@@ -459,7 +501,7 @@ acceptance:
 - testSplashShowsOSMAttributionAndDismisses no longer races the 5 s auto-dismiss (tolerant tap like test 2, then assert the root title, or a launch argument that disables auto-close in UI tests); exact OSM text still asserted; passes 5 runs in a row
 
 ## T-024c Traffic review follow-ups (signals, per-tick cost)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
 depends: T-024b
 spec: T-024b code review shoulds 1-3, 5 and benchmark note

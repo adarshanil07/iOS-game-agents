@@ -9,7 +9,16 @@
     "driveTogether": "Drive Together"
   },
   "seeds": {
-    "timeTrial": "section.trafficSeed from data/levels (fixed per section, same for every player)",
+    "timeTrial": "trafficSeedBySection[section id] below (fixed per section, same for every player). Each value must equal that section's trafficSeed in data/levels; change both together.",
+    "trafficSeedBySection": {
+      "r1s1": 1406001,
+      "r1s2": 1406002,
+      "r2s1": 1212001,
+      "r2s2": 1212002,
+      "r2s3": 1212003,
+      "r3s1": 1313001,
+      "r4s1": 1111001
+    },
     "shakeTheTail": "runSeed: UInt64 from SystemRandomNumberGenerator at run start, stored with the run record",
     "cleanLicence": "runSeed: UInt64 from SystemRandomNumberGenerator at run start, stored with the run record",
     "freeRoam": "runSeed: UInt64 from SystemRandomNumberGenerator at session start",

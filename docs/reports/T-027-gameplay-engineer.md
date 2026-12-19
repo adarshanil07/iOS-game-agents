@@ -67,3 +67,26 @@ Findings
 9. Fixed. No static shared state; each test loads its own session.
 10. Not implemented. The GDD asks the camera to move in when a wall or pillar is between camera and car, never closer than `collisionPushInMinDistanceMetres`. It needs an occlusion query against the world mesh (RealityKit scene raycast or a spatial lookup over the route geometry), which is not small. The slice screenshots show no clipping on the chase route. Recommend a follow-up task; the field is still decoded.
 Not verified: on-device frame rate and real draw-call counts (no counter in RealityKit; the estimate counts mesh parts), the roundabout/junction look (T-043).
+
+## Fix round 2: missing wheels (ramp, not the merge)
+
+- Cause: the car is drawn flat (yaw only) while the road under it is a 4.5 degree ramp (rt02, y 0 to 6.2 over 78 m). The road swallows the wheels on the ramp (about 9 to 11 % of the section). Proof: with `MaterialMerge` bypassed the wheels vanish at the same spot (screens kept in the scratchpad); with the merge they are present on the flat (8 %, 19 %, 31 %). The instances hypothesis is false: every vehicle USDZ has one identity-transform instance per model and the merged geometry matches the original vertex for vertex.
+- Fix: `VehicleSync.pitch` tilts each vehicle to the climb of its last tick (clamped 0.35 rad). `MaterialMerge` now also honours mesh instances and their transforms (no effect on today's assets, protects future ones). One draw per vehicle kept.
+- Tests: `VehicleMergeTests` (bounds and triangle count with instances for all six vehicle assets, tyre geometry at the four wheel corners of car_nippy, ramp pitch). The merge tests do not fail on the old merge code because the old merge was correct for these assets; they do fail when wheels are dropped (checked by mutation).
+- `charlieBrownsBudget` comment says what is counted (player + 40 traffic) and what is not (police: outside the traffic cap, one saloon draw each; helicopter: no model).
+- Speed lines (28 draws) not batched: they move per frame, so one mesh would need a per-frame mesh rewrite, which is not small. Follow-up.
+- Follow-ups: hard-coded streaming radii, glass and lamp emission, police allowance in the draw estimate, bridge rt02 ends at y 6.2 but rt03 starts at 7 (route data step of 0.8 m).
+- Screens: T-027-driving.png (25 vehicles, 60 fps, 16.7 ms avg, simulator, debug) and T-027-driving-traffic.png (20 vehicles, a van and lorry close ahead with wheels).
+
+## Fix round 3: vehicle pitch
+- `VehicleSync.nextPitch` replaces the per-tick `pitch(a, b)`. Slope = climb over distance travelled along the vehicle's heading (so reversing up a ramp gives the same nose-up tilt), held while less than 3 mm per tick is travelled, eased with a 0.12 s time constant and capped at 1 rad/s, clamped to 20 degrees. Uses the fixed tick `dt` (passed from `RunSession`), so it does not depend on frame rate. The 0.8 m step at rt02 to rt03 now moves the tilt by about 2.5 degrees in a tick instead of snapping to the clamp.
+- State is two Doubles per vehicle inside `Tracked` (player: one pair), interpolated with the pose; it goes away with the entry on despawn, and is zeroed on a teleport (jump over 8 m) or when an id is reused after despawn. `removeAll` resets the player's.
+- Screenshot T-027-ramp.png: the Nippy climbing the r1s1 flyover approach at 9% of the route, body nose-up with wheels on the surface.
+- Correction to the screenshots note: the orange object in T-027-driving-traffic.png is not a camera gantry; it is a road-closed barrier on a side road.
+
+
+## Fix round 4
+- `MaterialMerge.placedModels` now throws `badMesh(name)` for a dangling instance (pure helper `resolve`, tested). Merged shadowed `matrix` renamed `entityMatrix`. Triangle counts pinned per asset (all six vehicle assets are 120 triangles) so a loss on both sides cannot pass.
+- VehicleMergeTests: first-tick tilt must be <= maxPitchRate/60 (the rate clamp is now tested); new `playerPitchNow` accessor with a test for player tilt reset on teleport and removeAll; id-reuse test asserts a non-zero tilt before despawn.
+- Merged task/T-049-lamps. The tyre-corner test passed unchanged (no new tolerance needed).
+- Screenshot T-027-driving.png retaken with the new models: player rear (tail lights, wheels) at 49 mph, no flicker; traffic only far ahead at that moment. No van close-up: the van is only placed when the run picks it and there is no preset for it (ViewPresets is outside my paths), so T-049-van.png was not made.
