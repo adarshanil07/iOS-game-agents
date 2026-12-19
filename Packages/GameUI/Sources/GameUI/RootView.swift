@@ -184,10 +184,14 @@ struct GameView: View {
             } else {
                 Color.black.ignoresSafeArea()   // scripted preview sessions have no 3D scene
             }
-            ControlsView(model: model)
-            HUDView(model: model)
+            // Run-only controls leave the tree once the run has ended, so they cannot show through the results
+            // panel and VoiceOver cannot reach them.
+            if model.result == nil {
+                ControlsView(model: model)
+                HUDView(model: model)
+                CountdownView(model: model)
+            }
             BuildLabel()
-            CountdownView(model: model)
             if model.isPaused && model.result == nil { PauseView(model: model, onRestart: onRestart) }
             if let result = model.result, result.outcome != .quit {
                 ResultsView(result: result, summary: model.summary, palette: model.palette, onNext: onExit, onAgain: onAgain)
@@ -279,7 +283,7 @@ private struct BuildLabel: View {
     var body: some View {
         VStack { HStack {
             Text("Slip Away · internal build").font(.caption2).foregroundStyle(.white.opacity(0.55))
-                .padding(.leading, 150).padding(.top, 2).accessibilityIdentifier("rootTitle")
+                .padding(.leading, 12).padding(.top, 70).accessibilityIdentifier("rootTitle")
             Spacer()
         }; Spacer() }
         .allowsHitTesting(false)

@@ -141,7 +141,10 @@ public final class SynthFeelAudio: FeelAudioOutput {
     // box, which is safe because nothing else touches them after init.
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
 
-    public init() {
+    private let mix: FeelTuning.SynthMix
+
+    public init(mix: FeelTuning.SynthMix) {
+        self.mix = mix
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.handleEngineReset() }
@@ -234,9 +237,11 @@ public final class SynthFeelAudio: FeelAudioOutput {
         guard ensureRunning() else { return }
         if !loopsStarted { engineLoop.play(); windLoop.play(); loopsStarted = true; loopsNeedRestart = false }
         // Engine pitch follows speed (cents), wind fades in at high speed. Placeholder mix values.
-        enginePitch.pitch = Float(speedFraction * 1_200)
-        engineLoop.volume = Float(0.3 + 0.5 * speedFraction)
-        windLoop.volume = highSpeed ? Float(0.2 + 0.6 * speedFraction) : 0
+        // The mix comes from feel.json placeholderSynthMix.
+        let e = mix.engine, w = mix.wind
+        enginePitch.pitch = Float(speedFraction * e.pitchRangeCents)
+        engineLoop.volume = Float(e.volumeAtRest + e.volumeGainAtFullSpeed * speedFraction)
+        windLoop.volume = (highSpeed || !w.onlyAtHighSpeed) ? Float(w.volumeAtRest + w.volumeGainAtFullSpeed * speedFraction) : 0
     }
 
     public func setEffectsVolume(_ volume: Double) {
@@ -264,7 +269,7 @@ extension FeelPlayer {
         #else
         let system: @MainActor () -> Bool = { false }
         #endif
-        return FeelPlayer(tuning: tuning, mphPerMps: mphPerMps, haptics: CoreHapticsOutput(), audio: SynthFeelAudio(),
+        return FeelPlayer(tuning: tuning, mphPerMps: mphPerMps, haptics: CoreHapticsOutput(), audio: SynthFeelAudio(mix: tuning.placeholderSynthMix),
                           systemReduceMotion: system)
     }
 }
