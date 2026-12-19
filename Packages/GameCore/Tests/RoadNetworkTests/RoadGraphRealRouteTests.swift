@@ -1,0 +1,130 @@
+// Owner: gameplay-engineer (T-022). The shipped r1s1 route file through the real loader and graph.
+import Foundation
+import Testing
+import CoreContracts
+@testable import RoadNetwork
+
+/// Loads `data/routes/r1s1.route.json` from the repository (fail closed: a missing file is an error).
+func loadR1S1() throws -> RoadGraph {
+    var url = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { url.deleteLastPathComponent() }     // <repo>/Packages/GameCore/Tests/RoadNetworkTests/<file> -> <repo>
+    let file = url.appendingPathComponent("data/routes/r1s1.route.json")
+    return try RoadGraph(routeFile: try Data(contentsOf: file))
+}
+
+@Suite struct RoadGraphRealRouteTests {
+    let graph: RoadGraph
+
+    init() throws { graph = try loadR1S1() }
+
+    @Test func routeLengthAndStartPoseMatchTheFile() {
+        #expect(abs(graph.routeLengthMetres - 5289.78) < 0.01)
+        #expect(graph.startPose.position == Vec3(0, 0, 0))
+        #expect(abs(graph.startPose.yaw - 0.38351) < 1e-9)
+    }
+
+    @Test func routeRoadsChainToTheRouteLength() throws {
+        let section = try #require(graph.sections.first)
+        let last = try #require(section.routePath.roads.last)
+        let end = try #require(graph.routeOffset(of: last)) + graph.geometricLength(of: last)
+        #expect(abs(end - graph.routeLengthMetres) < 0.1)
+    }
+
+    @Test func laneCountsAtKnownDistances() throws {
+        func lanes(atRoute d: Double) throws -> Int {
+            let section = try #require(graph.sections.first)
+            for id in section.routePath.roads.reversed() {
+                if let off = graph.routeOffset(of: id), off <= d { return graph.lanes(of: id).count }
+            }
+            return 0
+        }
+        #expect(try lanes(atRoute: 100) == 2)
+        #expect(try lanes(atRoute: 1100) == 3)      // rt06
+        #expect(try lanes(atRoute: 1320) == 5)      // rt07
+        #expect(try lanes(atRoute: 3000) == 3)      // rt14
+        #expect(try lanes(atRoute: 5000) == 3)      // rt20
+        #expect(try lanes(atRoute: 4000) == 2)      // rt15
+    }
+
+    @Test func speedLimitsAtKnownDistances() {
+        #expect(graph.speedLimitMph(on: "rt01", atDistance: 100) == 50)
+        #expect(graph.speedLimitMph(on: "rt02", atDistance: 40) == 40)      // the bridge
+        #expect(graph.speedLimitMph(on: "rt14", atDistance: 600) == 50)
+    }
+
+    @Test func locateFindsTheRightRoadAtTheStartAndMidRoute() throws {
+        let start = try #require(graph.locate(graph.startPose.position, maxDistance: 3))
+        #expect(start.lane.road == "rt01")
+        #expect(start.distance < 0.5)
+        let ref = LaneRef(road: "rt14", lane: 1)
+        let pose = try #require(graph.pose(on: ref, atDistance: 700))
+        let back = try #require(graph.locate(pose.position, maxDistance: 2))
+        #expect(back.lane == ref)
+        #expect(abs(back.distance - 700) < 0.05)
+    }
+
+    @Test func routePositionAlongTheWholeRouteIsMonotonicAndOnCarriageway() throws {
+        var last = -1.0
+        var d = 5.0
+        while d < graph.routeLengthMetres - 5 {
+            let section = try #require(graph.sections.first)
+            let id = try #require(section.routePath.roads.last { (graph.routeOffset(of: $0) ?? .infinity) <= d })
+            let off = try #require(graph.routeOffset(of: id))
+            let pose = try #require(graph.pose(on: LaneRef(road: id, lane: 0), atDistance: d - off))
+            let rp = try #require(graph.routePosition(of: pose.position))
+            #expect(rp.onRouteCarriageway)
+            #expect(abs(rp.distanceAlongMetres - d) < 2.0)    // lane-0 offsets on curves move the projection a little
+            #expect(rp.distanceAlongMetres > last - 2.0)
+            last = rp.distanceAlongMetres
+            d += 50
+        }
+    }
+
+    @Test func everyRoadLeavingThroughAJunctionHasSuccessorsForItsLinkedLanes() {
+        var linked = 0
+        for j in graph.junctions {
+            for link in j.links where graph.length(of: link.from.road) >= graph.geometricLength(of: link.from.road) - 1e-6 {
+                linked += 1
+                #expect(graph.successors(of: link.from).contains(link.to))
+            }
+        }
+        #expect(linked > 20)
+    }
+
+    @Test func routeCarriagewayIsConnectedEndToEnd() throws {
+        let section = try #require(graph.sections.first)
+        let roads = section.routePath.roads
+        for (a, b) in zip(roads, roads.dropFirst()) {
+            let reach = (0..<graph.lanes(of: a).count).flatMap { graph.successors(of: LaneRef(road: a, lane: $0)) }
+            #expect(reach.contains { $0.road == b }, "no link from \(a) to \(b)")
+        }
+    }
+
+    @Test func camerasAndVansAreLoadedAsData() {
+        #expect(graph.cameras.count == 6)
+        #expect(graph.cameras.filter { $0.type == .mobileVan }.count == 4)
+        #expect(graph.cameras.filter { $0.type == .fixedSpeed }.map(\.id) == ["r1s1_cam1", "r1s1_cam2"])
+        #expect(graph.signals.count == 7)
+        #expect(graph.signal(controlling: LaneRef(road: "rt18", lane: 0))?.id == "sg1499717949")   // nearest of its two stop lines
+    }
+
+    @Test func opposingCarriagewaysArePairedWithRouteRoads() {
+        #expect(graph.opposingRoads(of: "rt14").contains("op130751517") || !graph.opposingRoads(of: "rt14").isEmpty)
+        #expect(graph.role(of: "op130751517") == .opposing)
+    }
+
+    @Test func undergroundSectionIsUnderCoverAndOpenRoadIsNot() throws {
+        let tunnelPose = try #require(graph.pose(on: LaneRef(road: "rt16", lane: 0), atDistance: 60))
+        #expect(graph.isUnderCover(tunnelPose.position))
+        #expect(!graph.isUnderCover(graph.startPose.position))
+        let above = Vec3(tunnelPose.position.x, 80, tunnelPose.position.z)
+        #expect(!graph.lineOfSight(from: above, to: tunnelPose.position))
+    }
+
+    @Test func bridgeDeckIsToldApartFromTheRoadUnderIt() throws {
+        let deck = try #require(graph.pose(on: LaneRef(road: "rt03", lane: 0), atDistance: 100))
+        let there = try #require(graph.locate(deck.position, maxDistance: 2))
+        #expect(there.lane.road == "rt03")
+        #expect(deck.position.y > 5)
+    }
+}

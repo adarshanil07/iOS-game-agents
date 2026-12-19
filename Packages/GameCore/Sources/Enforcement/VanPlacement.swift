@@ -20,11 +20,9 @@ public struct VanRunInfo: Sendable, Hashable {
 enum VanPlacement {
     /// Number of vans this run gets (enforcement.json: mobileVan).
     static func count(_ run: VanRunInfo, _ tuning: EnforcementTuning.MobileVan) -> Int {
-        if tuning.modes.contains(run.mode.rawValue) { return tuning.vansPerSection }
-        if run.mode == .timeTrial, run.sections.contains(where: { tuning.timeTrialSections.contains($0.rawValue) }) {
-            return tuning.timeTrialVansPerSection
-        }
-        return 0
+        guard tuning.modes.contains(run.mode.rawValue) else { return 0 }
+        guard run.mode == .timeTrial else { return tuning.vansPerSection }
+        return run.sections.contains(where: { tuning.timeTrialSections.contains($0.rawValue) }) ? tuning.timeTrialVansPerSection : 0
     }
 
     /// Indices into `candidates` (in level-data order). `routeDistances[i]` is candidate i's route distance.
