@@ -102,7 +102,7 @@ acceptance:
 - T-021 review shoulds 1-4 and the routes.json so_i_r1_02 fix (docs/reports/T-021-code-reviewer.md)
 
 ## T-029 Saves and feel
-owner: platform-ui-engineer · status: review
+owner: platform-ui-engineer · status: done
 paths: Packages/GameServices/Sources/GameServices/**, Packages/GameServices/Tests/GameServicesTests/**
 depends: T-003
 acceptance:
@@ -132,7 +132,7 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; neutral wording for repaired save fields; settings live in the save, not UserDefaults; see T-029 reports)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
@@ -286,7 +286,7 @@ acceptance:
 - ev_a12_showdown cardText is "Time trial on the A12, Redbridge to Mile End."
 
 ## T-035 Save limits in tuning; T-033 review shoulds; tutorial van step
-owner: game-designer · status: todo
+owner: game-designer · status: doing
 paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json, data/tuning/enforcement.json, data/tuning/tutorial.json, docs/reports/T-007-game-designer.md, docs/GDD.md
 depends: none
 spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1; T-033 code review shoulds (below)
