@@ -64,6 +64,7 @@ paths: LondonDrive.xcodeproj, Config/**, scripts/gate.sh, docs/ARCHITECTURE.md, 
 depends: T-020
 acceptance:
 - Route files bundled; HUDSnapshot nearest traffic ahead (m)
+- ARCHITECTURE.md:178 and Provenance.attributions emit the SECURITY rule 5 OSM string word for word (docs/reports/T-030-security-compliance.md)
 - Signing: optional git-ignored Config/Signing.local.xcconfig sets DEVELOPMENT_TEAM from secrets/apple-team-id.txt; simulator gate still passes without it (D-P12)
 - scripts/gate.sh runs every package's tests (GameServices tests were skipped in T-029); GameServices depends on WorldAssets (sounds)
 - Contracts: FeelPlaying gains setReduceMotion and setEffectsVolume
