@@ -174,7 +174,7 @@ public enum RouteBuilder {
             signs: signs, markings: [], buildings: built.buildings, shopSlots: built.slots, coverZones: cover,
             props: props.sorted { ($0.kind, $0.pose.position.x, $0.pose.position.z) < ($1.kind, $1.pose.position.x, $1.pose.position.z) },
             areas: [], bounds: bounds)
-        return (route, report)
+        return (try BridgeClearance.apply(route), report)
     }
 
     // MARK: - Roads

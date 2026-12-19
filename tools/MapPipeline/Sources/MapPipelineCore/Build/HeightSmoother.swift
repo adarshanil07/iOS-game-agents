@@ -45,8 +45,21 @@ public enum HeightSmoother {
             .sorted { ($0[0].road, $0[0].atStart ? 0 : 1) < ($1[0].road, $1[0].atStart ? 0 : 1) }
     }
 
+    /// Rejects what the smoother cannot work on: two roads with one id (links would be ambiguous) and heights that
+    /// are not finite (a NaN never equals its target, so the levelling loop would not end).
+    public static func validate(_ route: RouteSectionData) throws {
+        var seen: Set<RoadID> = []
+        for r in route.roads {
+            guard seen.insert(r.id).inserted else { throw PipelineError.build("duplicate road id \(r.id)") }
+            for p in r.centreline where !(p.x.isFinite && p.y.isFinite && p.z.isFinite) {
+                throw PipelineError.build("road \(r.id) has a non-finite centreline value")
+            }
+        }
+    }
+
     /// Height differences larger than `tolerance` between ends of one joint.
-    public static func steps(in route: RouteSectionData, tolerance: Double = 0.05) -> [Step] {
+    public static func steps(in route: RouteSectionData, tolerance: Double = 0.05) throws -> [Step] {
+        try validate(route)
         var out: [Step] = []
         for g in joints(route) {
             let hs = g.map { e -> Double in let c = route.roads[e.road].centreline; return e.atStart ? c[0].y : c[c.count - 1].y }
@@ -58,7 +71,8 @@ public enum HeightSmoother {
     }
 
     /// Lowers heights (by magnitude) until every joint is level and no segment is steeper than the ramp limit.
-    public static func smooth(_ route: RouteSectionData) -> RouteSectionData {
+    public static func smooth(_ route: RouteSectionData) throws -> RouteSectionData {
+        try validate(route)
         var out = route
         let groups = joints(route)
         var changed = true
