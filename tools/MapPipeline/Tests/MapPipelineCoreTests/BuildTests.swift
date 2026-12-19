@@ -1,0 +1,265 @@
+// Owner: map-data task (gameplay-engineer). Tests the route builder on a small invented map (no network, no cache)
+// and checks the committed r1s1 file. All names here are made up.
+import CoreContracts
+import Foundation
+import Testing
+@testable import MapPipelineCore
+
+/// A tiny invented OSM extract: a westbound dual carriageway "A999" with side roads, a slip, a flyover, a shop.
+private enum Fixture {
+    static let origin = GeoPoint(lat: 51.6, lon: 0.0)
+    static let projection = LocalProjection(origin: origin)
+
+    struct Builder {
+        var elements: [String] = []
+        var nextNode: Int64 = 1000
+        var nextWay: Int64 = 500
+
+        /// Adds a way through metre points (x east, z south); returns its id and node ids.
+        mutating func way(_ pts: [(Double, Double)], tags: [String: String], nodeIDs: [Int64]? = nil) -> (id: Int64, nodes: [Int64]) {
+            let id = nextWay; nextWay += 1
+            let nodes = nodeIDs ?? pts.map { _ in defer { nextNode += 1 }; return nextNode }
+            let geo = pts.map { p -> String in
+                let g = Fixture.projection.unproject(Vec3(p.0, 0, p.1))
+                return "{\"lat\":\(g.lat),\"lon\":\(g.lon)}"
+            }
+            let t = tags.sorted { $0.key < $1.key }.map { "\"\($0.key)\":\"\($0.value)\"" }.joined(separator: ",")
+            elements.append("{\"type\":\"way\",\"id\":\(id),\"nodes\":[\(nodes.map(String.init).joined(separator: ","))],\"geometry\":[\(geo.joined(separator: ","))],\"tags\":{\(t)}}")
+            return (id, nodes)
+        }
+
+        mutating func node(_ p: (Double, Double), tags: [String: String]) -> Int64 {
+            let id = nextNode; nextNode += 1
+            let g = Fixture.projection.unproject(Vec3(p.0, 0, p.1))
+            let t = tags.sorted { $0.key < $1.key }.map { "\"\($0.key)\":\"\($0.value)\"" }.joined(separator: ",")
+            elements.append("{\"type\":\"node\",\"id\":\(id),\"lat\":\(g.lat),\"lon\":\(g.lon),\"tags\":{\(t)}}")
+            return id
+        }
+
+        var json: Data {
+            Data("{\"osm3s\":{\"timestamp_osm_base\":\"2026-01-02T03:04:05Z\"},\"elements\":[\(elements.joined(separator: ","))]}".utf8)
+        }
+    }
+
+    static func osm() throws -> OSMData {
+        var b = Builder()
+        let line = stride(from: 0.0, through: 2000, by: 100).map { (-$0, 0.0) }
+        let trunk = b.way(line, tags: ["highway": "trunk", "ref": "A999", "name": "Test Road", "oneway": "yes", "lanes": "2", "maxspeed": "50 mph"])
+        _ = b.way(line.reversed().map { ($0.0, -15.0) }, tags: ["highway": "trunk", "ref": "A999", "oneway": "yes", "lanes": "2", "maxspeed": "50 mph"])
+        func node(at x: Double) -> Int64 { trunk.nodes[Int(-x / 100)] }
+        // 1. Long side road south of the route: must be cut at 200 m.
+        _ = b.way([(-500, 0)] + (1...6).map { (-500, Double($0) * 100) }, tags: ["highway": "residential"], nodeIDs: [node(at: -500)] + (0..<6).map { _ in defer { b.nextNode += 1 }; return b.nextNode })
+        // 2. Side road with a T junction 80 m out: cut before the junction.
+        let tNode = b.nextNode; b.nextNode += 1
+        _ = b.way([(-1000, 0), (-1000, -40), (-1000, -80)], tags: ["highway": "residential"], nodeIDs: [node(at: -1000), b.nextNode, tNode]); b.nextNode += 1
+        _ = b.way([(-1000, -80), (-1300, -80)], tags: ["highway": "residential"], nodeIDs: [tNode, b.nextNode]); b.nextNode += 1
+        _ = b.way([(-1000, -80), (-700, -80)], tags: ["highway": "residential"], nodeIDs: [tNode, b.nextNode]); b.nextNode += 1
+        // 3. Dead end 100 m long.
+        _ = b.way([(-1500, 0), (-1500, 50), (-1500, 100)], tags: ["highway": "residential"], nodeIDs: [node(at: -1500), b.nextNode, b.nextNode + 1]); b.nextNode += 2
+        // 4. A slip that leaves the route and runs 500 m.
+        _ = b.way([(-1200, 0), (-1250, 100), (-1300, 300), (-1350, 500)], tags: ["highway": "primary_link", "oneway": "yes", "lanes": "1"],
+                  nodeIDs: [node(at: -1200), b.nextNode, b.nextNode + 1, b.nextNode + 2]); b.nextNode += 3
+        // A flyover crossing the route at x = -300 (own nodes, layer 1).
+        _ = b.way([(-300, -200), (-300, -100), (-300, 0), (-300, 100), (-300, 200)], tags: ["highway": "motorway", "ref": "M9", "oneway": "yes", "bridge": "yes", "layer": "1", "lanes": "2"])
+        // A building beside the route tagged as a shop with a made-up name, plus a camera and a signal.
+        _ = b.way([(-800, 40), (-780, 40), (-780, 60), (-800, 60), (-800, 40)],
+                  tags: ["building": "retail", "building:levels": "3", "shop": "supermarket", "name": "Acme Mart", "brand": "Acme"])
+        _ = b.node((-900, 0), tags: ["highway": "speed_camera", "maxspeed": "50 mph"])
+        _ = b.node((-1400, 0), tags: ["highway": "traffic_signals"])
+        return try OSMData(json: b.json)
+    }
+
+    static let level: LevelSection = {
+        let json = """
+        {"id":"tsec","name":"Test section","scope":"slice","lanesVerified":false,"trafficSeed":1,
+         "start":{"lat":\(origin.lat),"lon":\(origin.lon),"verified":false},
+         "finish":{"lat":\(projection.unproject(Vec3(-1800, 0, 0)).lat),"lon":\(projection.unproject(Vec3(-1800, 0, 0)).lon),"verified":false},
+         "boundsLatLon":{"south":51.59,"west":-0.04,"north":51.61,"east":0.01},
+         "cameras":[{"id":"tsec_cam1","type":"fixedSpeed","source":"osm","illustrative":false,"scope":"slice","osmNode":1,
+                     "lat":\(projection.unproject(Vec3(-900, 0, 0)).lat),"lon":\(projection.unproject(Vec3(-900, 0, 0)).lon),
+                     "limitMph":50,"facing":"unknown","verified":false},
+                    {"id":"tsec_rl1","type":"redLight","source":"design","illustrative":true,"scope":"v1","verified":false}],
+         "shops":[{"slotId":"tsec_shop01","spinOffId":"so_test","type":"supermarket (large)",
+                   "lat":\(projection.unproject(Vec3(-790, 0, 50)).lat),"lon":\(projection.unproject(Vec3(-790, 0, 50)).lon)}]}
+        """
+        // swiftlint:disable:next force_try
+        return try! JSONDecoder().decode(LevelSection.self, from: Data(json.utf8))
+    }()
+
+    static let tuning: BuildTuning = {
+        let world = """
+        {"defaultLaneWidthMetres":3.65,"defaultSlipLaneWidthMetres":3.5,
+         "sideRoads":{"drivableLengthMetres":200,"minDrivableLengthMetres":30,"blockKinds":["roadworks","roadClosedBarrier","bollards"],"sceneryBeyondBlockMetres":60}}
+        """
+        let enforcement = #"{"signals":{"greenSeconds":20,"amberSeconds":3,"redSeconds":25,"redAmberSeconds":2}}"#
+        // swiftlint:disable:next force_try
+        return try! BuildTuning(world: Data(world.utf8), enforcement: Data(enforcement.utf8))
+    }()
+
+    static func build() throws -> RouteSectionData {
+        let banned = try BannedNames(names: ["Acme"])
+        return try RouteBuilder.build(BuildInputs(routeID: "t", roadRef: "A999", level: level, osm: osm(), tuning: tuning, banned: banned)).route
+    }
+}
+
+@Suite("RouteBuilder on an invented map")
+struct BuildFixtureTests {
+    @Test("the same inputs give byte-identical output")
+    func deterministic() throws {
+        let a = try RouteWriter.encode(Fixture.build())
+        let b = try RouteWriter.encode(Fixture.build())
+        #expect(a == b)
+        #expect(a.count > 1000)
+    }
+
+    @Test("the file decodes with TuningLoader.loadRoute")
+    func decodesWithLoader() throws {
+        let data = try RouteWriter.encode(Fixture.build())
+        let loaded = try TuningLoader(source: .inMemory(["tsec.route.json": data])).loadRoute(SectionID("tsec"))
+        #expect(loaded.section == SectionID("tsec"))
+        #expect(loaded.routePath.roads.count == 1)
+        #expect(abs(loaded.routePath.lengthMetres - 1800) < 5)
+    }
+
+    @Test("every side road and slip is cut at 200 m, or before the next junction (min 30 m), with a block kind")
+    func sideRoadsAreCut() throws {
+        let route = try Fixture.build()
+        let side = route.roads.filter { $0.role == .sideRoad }
+        #expect(side.count == 4)
+        for r in side {
+            let drivable = try #require(r.drivableLengthMetres, "side road \(r.id) has no drivable length")
+            let total = Polyline(r.centreline).total
+            #expect(drivable <= 200.001, "\(r.id) drivable \(drivable)")
+            #expect(drivable >= 30 || abs(drivable - total) < 0.02, "\(r.id) drivable \(drivable) of \(total)")
+            #expect(r.blockKind != nil, "\(r.id) has no block")
+            #expect(["roadworks", "roadClosedBarrier", "bollards"].contains(r.blockKind ?? ""))
+        }
+        func drivable(_ prefix: String) -> Double? { side.first { $0.source.first?.id == prefix }?.drivableLengthMetres }
+        // Way ids follow creation order in the fixture: 502 long road, 503 T road, 506 dead end, 507 slip.
+        #expect(abs((drivable("502") ?? 0) - 200) < 0.02)
+        let t = try #require(drivable("503"))
+        #expect(t > 60 && t < 80, "T-junction road cut at \(t)")
+        #expect(abs((drivable("506") ?? 0) - 100) < 0.02)
+        #expect(abs((drivable("507") ?? 0) - 200) < 0.02)
+        // A block prop sits at every cut.
+        #expect(route.props.filter { $0.kind.hasPrefix("block.") }.count == side.count)
+    }
+
+    @Test("the route carriageway has lanes, a limit and the level's two points define its length")
+    func routeRoad() throws {
+        let route = try Fixture.build()
+        let road = try #require(route.roads.first { $0.role == .route })
+        #expect(road.lanes.count == 2)
+        #expect(road.lanes[0].widthMetres == 3.65)
+        #expect(road.speedLimits.first?.mph == 50)
+        #expect(road.ref == "A999")
+        #expect(route.roads.contains { $0.role == .opposing })
+    }
+
+    @Test("only slice fixed-speed cameras are built, with origin osm and unverified facing")
+    func cameras() throws {
+        let route = try Fixture.build()
+        #expect(route.cameras.map(\.id.rawValue) == ["tsec_cam1"])
+        let cam = try #require(route.cameras.first)
+        #expect(cam.origin == .osm)
+        #expect(cam.facingVerified == false)
+        #expect(cam.limitMph == 50)
+        #expect(abs(cam.triggerDistance - 900) < 5)
+        #expect(cam.enforcesRoad == route.routePath.roads[0])
+    }
+
+    @Test("signals come from OSM signal nodes on the route")
+    func signals() throws {
+        let route = try Fixture.build()
+        let s = try #require(route.signals.first)
+        #expect(route.signals.count == 1)
+        #expect(s.cycleSeconds == 50 && s.greenSeconds == 20)
+        #expect(abs(s.stopLines[0].distance - 1400) < 5)
+    }
+
+    @Test("a flyover over the route becomes a cover zone with the deck height")
+    func coverZone() throws {
+        let route = try Fixture.build()
+        let zone = try #require(route.coverZones.first)
+        #expect(zone.kind == .flyover)
+        #expect(zone.deckHeight == 7)
+        #expect(zone.clearanceHeight < zone.deckHeight)
+    }
+
+    @Test("shop slots keep only the spin-off id and a category; no OSM shop name reaches the file")
+    func shopsHaveNoNames() throws {
+        let route = try Fixture.build()
+        let slot = try #require(route.shopSlots.first)
+        #expect(slot.spinOff == SpinOffID("so_test"))
+        #expect(slot.category == "supermarket")
+        #expect(slot.building != nil)
+        let b = try #require(route.buildings.first { $0.id == slot.building })
+        #expect(abs(b.heightMetres - 9.6) < 0.01)   // 3 levels x 3.2 m
+        #expect(areaNorthUp(b.footprint) > 0)       // counter-clockwise from above
+        #expect(b.shopSlot == slot.id)
+        let text = String(decoding: try RouteWriter.encode(route), as: UTF8.self)
+        #expect(!text.contains("Acme"))
+    }
+
+    @Test("a missing banned list stops the build (fail closed)")
+    func failsClosedWithoutBannedList() {
+        #expect(throws: (any Error).self) { try Commands.build(repoRoot: URL(filePath: "/nonexistent"), section: "tsec", bannedPath: "/nonexistent/banned.txt") { _ in } }
+    }
+}
+
+@Suite("Committed r1s1 route file")
+struct BuildR1S1Tests {
+    static let repoRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    static func load() throws -> RouteSectionData {
+        try TuningLoader(source: .directory(repoRoot.appending(path: "data/routes"))).loadRoute(SectionID("r1s1"))
+    }
+
+    @Test("r1s1.route.json decodes with TuningLoader.loadRoute and is under 4 MB")
+    func decodes() throws {
+        let route = try Self.load()
+        #expect(route.section == SectionID("r1s1"))
+        #expect(route.routePath.lengthMetres > 3000)
+        let url = Self.repoRoot.appending(path: "data/routes/r1s1.route.json")
+        let size = try #require(try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))[.size] as? Int)
+        #expect(size <= RouteWriter.maxBytes)
+        #expect(!route.routePath.roads.isEmpty)
+    }
+
+    @Test("both r1s1 fixed cameras are OSM-origin and enforce a route road")
+    func cameras() throws {
+        let route = try Self.load()
+        #expect(route.cameras.map(\.id.rawValue) == ["r1s1_cam1", "r1s1_cam2"])
+        for c in route.cameras {
+            #expect(c.origin == .osm)
+            #expect(c.type == .fixedSpeed)
+            #expect(route.routePath.roads.contains(c.enforcesRoad))
+        }
+    }
+
+    @Test("every r1s1 side road is cut at 200 m or before the next junction (min 30 m) and has a block kind")
+    func sideRoads() throws {
+        let route = try Self.load()
+        let side = route.roads.filter { $0.role == .sideRoad }
+        #expect(side.count > 5)
+        for r in side {
+            let drivable = try #require(r.drivableLengthMetres, "\(r.id)")
+            let total = Polyline(r.centreline).total
+            #expect(drivable <= 200.01, "\(r.id)")
+            #expect(drivable >= 30 || abs(drivable - total) < 0.05, "\(r.id) drivable \(drivable) of \(total)")
+            #expect(r.blockKind != nil, "\(r.id)")
+        }
+    }
+
+    @Test("r1s1 has buildings, shop slots without names, junction links, signals and flyover cover")
+    func content() throws {
+        let route = try Self.load()
+        #expect(route.buildings.count > 100)
+        #expect(!route.shopSlots.isEmpty)
+        #expect(route.shopSlots.allSatisfy { !$0.spinOff.rawValue.isEmpty && !$0.category.isEmpty })
+        #expect(route.junctions.contains { !$0.links.isEmpty })
+        #expect(route.coverZones.contains { $0.kind == .flyover })
+        #expect(route.provenance.attributions.contains { $0.contains("OpenStreetMap") })
+    }
+}

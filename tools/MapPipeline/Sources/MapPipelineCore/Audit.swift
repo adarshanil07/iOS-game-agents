@@ -27,7 +27,7 @@ public struct BannedNames: Sendable {
         self.names = cleaned
         self.spinOffs = Dictionary(spinOffs.map { ($0.key.lowercased(), $0.value) }, uniquingKeysWith: { a, _ in a })
         // One alternation, longest first, so "Acme Extra" wins over "Acme". Matches only when not inside a
-        // longer word: no letter or digit directly before or after (works for names like "M&S" too, where
+        // longer word: no letter or digit directly before or after (works for names like "A&Z" too, where
         // `\b` would fail next to "&").
         let alternation = cleaned.sorted { $0.count > $1.count }
             .map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")

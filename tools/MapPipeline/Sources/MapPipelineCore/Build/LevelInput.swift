@@ -1,0 +1,133 @@
+// Owner: map-data task (gameplay-engineer). Reads the designer's level file for one section, and the
+// tuning numbers the builder needs. Only the fields the pipeline uses are decoded.
+import CoreContracts
+import Foundation
+
+public struct LevelFile: Decodable, Sendable {
+    public var id: String
+    public var osmRef: String
+    public var sections: [LevelSection]
+
+    public func section(_ id: String) throws -> LevelSection {
+        guard let found = sections.first(where: { $0.id == id }) else { throw PipelineError.missing("section \(id) in level file") }
+        return found
+    }
+}
+
+public struct LevelSection: Decodable, Sendable {
+    public struct Point: Decodable, Sendable {
+        public var lat: Double
+        public var lon: Double
+        public var verified: Bool
+        public var geo: GeoPoint { GeoPoint(lat: lat, lon: lon) }
+    }
+    public struct Bounds: Decodable, Sendable { public var south: Double; public var west: Double; public var north: Double; public var east: Double }
+    public struct Camera: Decodable, Sendable {
+        public var id: String
+        public var type: String
+        public var source: String
+        public var illustrative: Bool
+        public var scope: String
+        public var osmNode: Int64?
+        public var lat: Double?
+        public var lon: Double?
+        public var limitMph: Int?
+        public var facing: String?
+        public var verified: Bool
+    }
+    public struct Shop: Decodable, Sendable {
+        public var slotId: String
+        public var spinOffId: String
+        public var type: String
+        public var lat: Double
+        public var lon: Double
+    }
+
+    public var id: String
+    public var name: String
+    public var scope: String
+    public var start: Point
+    public var finish: Point
+    public var lanesVerified: Bool?
+    public var trafficSeed: Int
+    public var boundsLatLon: Bounds
+    public var cameras: [Camera]
+    public var shops: [Shop]
+}
+
+/// Tuning numbers the pipeline reads straight from `data/tuning` (never typed into code).
+public struct BuildTuning: Sendable {
+    public var drivableLengthMetres: Double
+    public var minDrivableLengthMetres: Double
+    public var blockKinds: [String]
+    public var sceneryBeyondBlockMetres: Double
+    public var defaultLaneWidth: Double
+    public var defaultSlipLaneWidth: Double
+    public var signalGreen: Double
+    public var signalCycle: Double
+
+    private struct World: Decodable {
+        struct Side: Decodable { var drivableLengthMetres: Double; var minDrivableLengthMetres: Double; var blockKinds: [String]; var sceneryBeyondBlockMetres: Double }
+        var defaultLaneWidthMetres: Double
+        var defaultSlipLaneWidthMetres: Double
+        var sideRoads: Side
+    }
+    private struct Enforcement: Decodable {
+        struct Signals: Decodable { var greenSeconds: Double; var amberSeconds: Double; var redSeconds: Double; var redAmberSeconds: Double }
+        var signals: Signals
+    }
+
+    public init(world: Data, enforcement: Data) throws {
+        let w = try JSONDecoder().decode(World.self, from: world)
+        let e = try JSONDecoder().decode(Enforcement.self, from: enforcement)
+        drivableLengthMetres = w.sideRoads.drivableLengthMetres
+        minDrivableLengthMetres = w.sideRoads.minDrivableLengthMetres
+        blockKinds = w.sideRoads.blockKinds
+        sceneryBeyondBlockMetres = w.sideRoads.sceneryBeyondBlockMetres
+        defaultLaneWidth = w.defaultLaneWidthMetres
+        defaultSlipLaneWidth = w.defaultSlipLaneWidthMetres
+        signalGreen = e.signals.greenSeconds
+        signalCycle = e.signals.greenSeconds + e.signals.amberSeconds + e.signals.redSeconds + e.signals.redAmberSeconds
+        guard !blockKinds.isEmpty else { throw PipelineError.missing("world.json sideRoads.blockKinds is empty") }
+    }
+
+    public static func load(tuningDirectory: URL) throws -> BuildTuning {
+        try BuildTuning(world: Data(contentsOf: tuningDirectory.appending(path: "world.json")),
+                        enforcement: Data(contentsOf: tuningDirectory.appending(path: "enforcement.json")))
+    }
+}
+
+public enum PipelineError: Error, CustomStringConvertible, Equatable {
+    case missing(String)
+    case fetchFailed(String)
+    case build(String)
+    public var description: String {
+        switch self {
+        case .missing(let s): "missing: \(s)"
+        case .fetchFailed(let s): "fetch failed: \(s)"
+        case .build(let s): "build failed: \(s)"
+        }
+    }
+}
+
+/// Constants that are a modelling choice of the converter, not gameplay balance. Gameplay numbers (lane widths,
+/// side-road lengths, signal plans) come from `BuildTuning`.
+enum Defaults {
+    static let storeyMetres = 3.2             // ARCHITECTURE §8: height = levels x 3.2 m
+    static let defaultLevels = 2.0            // untagged building: two storeys
+    static let layerHeightMetres = 7.0        // deck height per OSM layer for flyovers and sunken roads
+    static let maxGrade = 0.08                // ramp slope into a flyover or underpass
+    static let deckThicknessMetres = 1.5      // flyover deck thickness: under-side = deck height minus this
+    static let underpassClearance = -1.5      // under-side of the road above a sunken road, relative to ground
+    static let blockSetbackMetres = 6.0       // block placed this far before a junction on a cut side road
+    static let minSideRoadMetres = 15.0       // shorter stubs are driveways, not roads
+    static let buildingCorridorMetres = 150.0 // buildings kept this near the route and its junctions
+    static let shopMaxFromRouteMetres = 450.0
+    static let shopMatchMetres = 40.0
+    static let cameraMatchMetres = 60.0
+    static let coverCorridorMetres = 250.0    // flyovers and underpasses kept this near the route
+    static let signalMatchMetres = 12.0
+    static let opposingMatchMetres = 150.0
+    static let pipelineVersion = "map-pipeline 0.1.0"
+    static let attribution = "© OpenStreetMap contributors, ODbL"
+}

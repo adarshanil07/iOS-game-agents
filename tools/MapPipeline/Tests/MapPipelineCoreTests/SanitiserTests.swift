@@ -82,7 +82,7 @@ import Testing
 }
 
 @Suite struct NameAuditTests {
-    let banned = try? BannedNames(names: ["Acme", "M&S", "Zed Store"])
+    let banned = try? BannedNames(names: ["Acme", "A&Z", "Zed Store"])
 
     func scratch() throws -> URL {
         let dir = FileManager.default.temporaryDirectory.appending(path: "audit-\(UUID().uuidString)")
@@ -94,7 +94,7 @@ import Testing
         let banned = try #require(banned)
         #expect(banned.matches(in: #"{"category":"supermarket","x":"ACME"}"#) == ["Acme"])
         #expect(banned.matches(in: "Acmeville and Macme") == [])          // inside a longer word: not a hit
-        #expect(banned.matches(in: "Fresh at M&S, today") == ["M&S"])      // punctuation in the name
+        #expect(banned.matches(in: "Fresh at A&Z, today") == ["A&Z"])      // punctuation in the name
         #expect(banned.matches(in: "the zed   store") == [])                // known limit: spacing variants
         #expect(banned.matches(in: "Akme") == [])                          // known limit: near-spellings
     }
@@ -146,11 +146,11 @@ import Testing
         var binary = Data([0xFF, 0xFE, 0x00, 0xC3, 0x28])                 // invalid UTF-8 around the name
         binary.append(Data("Acme".utf8)); binary.append(contentsOf: [0x00, 0xFF])
         try binary.write(to: dir.appending(path: "blob.bin"))
-        try #require("M&S".data(using: .utf16LittleEndian)).write(to: dir.appending(path: "le.strings"))
+        try #require("A&Z".data(using: .utf16LittleEndian)).write(to: dir.appending(path: "le.strings"))
         try #require("Zed Store".data(using: .utf16BigEndian)).write(to: dir.appending(path: "be.strings"))
         let report = try NameAudit.run(banned: banned, paths: [dir.path])
         #expect(report.filesScanned == 3)
-        #expect(Set(report.hits.map(\.name)) == ["Acme", "M&S", "Zed Store"])
+        #expect(Set(report.hits.map(\.name)) == ["Acme", "A&Z", "Zed Store"])
     }
 
     @Test func cleanFilesPass() throws {
