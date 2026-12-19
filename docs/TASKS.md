@@ -431,14 +431,25 @@ acceptance:
 - One shared, pure rule gives the drivable left and right edge of a road at any distance, including a taper after a lane drop; physics and rendering both use it
 - Old route files, saves and pinned digests still decode; roads without a drop are unchanged
 
-## T-058 Lane drops taper: driving, route data and rendering
-owner: gameplay-engineer · status: todo
-paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameWorld/Sources/GameWorld/Geometry/**, matching Tests/**, docs/reports/T-058-gameplay-engineer.md
-depends: T-057, T-043
+## T-058a Lane drops taper: driving and route data
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, Packages/GameCore/Tests/{RoadNetworkTests,GameCoreTests}/**, tools/MapPipeline/**, data/routes/r1s1.route.json, data/tuning/world.json (only the key laneDropTaperMetres = 80), docs/reports/T-058a-gameplay-engineer.md
+depends: T-057
+spec: docs/reports/T-057-technical-architect.md, call sites 1 to 3
 acceptance:
-- Holding any lane through every lane drop on r1s1 at 22 and 30 m/s on an empty road gives no wall contact when the driver merges within the taper; a car that never merges meets an angled kerb (a scrape), not a wall across the lane
-- The visible tarmac and kerbs match the drivable edge within 0.1 m; screenshots from the driver's seat at both drops
-- The T-052 lane scan covers the full length of every road, with no 2 m exception
+- Holding any lane straight on through both r1s1 lane drops at 22 and 30 m/s gives only scrapes, never a crash or wreck, and the car keeps moving; merging within the taper gives no contact
+- The lane scan covers the full length of every road except the end of the last one (rt20); there, a car in every lane finishes the run before it reaches the end of the road
+- Only rt09 and rt15 change in the route file
+
+## T-058b Lane drops taper: rendering
+owner: gameplay-engineer (second copy) · status: doing
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/**, docs/reports/T-058b-gameplay-engineer.md, docs/reports/screens/T-058-*
+depends: T-057, T-043; screenshots need T-058a's route file
+spec: docs/reports/T-057-technical-architect.md, call site 4
+acceptance:
+- The visible tarmac and kerbs match drivableEdges within 0.1 m; roads without a taper give the same mesh as before
+- Screenshots from the driver's seat at both drops; traffic there does not visibly jump sideways (report it if it does)
+- printsBuildMetrics is removed or made a real test
 
 ## T-055 Security audit before internal TestFlight
 owner: security-compliance · status: doing
