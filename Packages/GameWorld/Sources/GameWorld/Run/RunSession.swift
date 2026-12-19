@@ -1,0 +1,326 @@
+// Owner: gameplay-engineer. The live run: owns the Simulation, the fixed-step accumulator, the input log and the scene.
+import CoreContracts
+import Enforcement
+import Foundation
+import GameCore
+import Observation
+import RealityKit
+import RoadNetwork
+import TrafficAI
+import simd
+
+public enum RunSessionError: Error, Hashable, Sendable {
+    case noSection
+    case missingBundledData
+}
+
+/// GameWorld's `RunSessionDriving`. Per frame (see `RunWorldView`): sample `input`, run 0...n fixed ticks, tell the
+/// observers the events, move the entities to the interpolated poses, then the camera and effects.
+@MainActor
+@Observable
+public final class RunSession: RunSessionDriving {
+    public private(set) var hud: HUDSnapshot
+    public var input: PlayerInput = .neutral
+    public var isPaused = false {
+        didSet { if !isPaused { accumulator.reset() } }  // no catch-up burst after a pause
+    }
+    public private(set) var result: RunResult?
+    /// Reduce Motion (the view sets it from the environment): softer camera, no speed lines, gentle flash.
+    public var reduceMotion = false {
+        didSet { rig.reduceMotion = reduceMotion }
+    }
+
+    /// Everything to add to a `RealityView`.
+    @ObservationIgnored public let root = Entity()
+    /// Every input the run has used, tick by tick (replays and leaderboard checks).
+    @ObservationIgnored public private(set) var inputLog: InputLog
+    @ObservationIgnored public private(set) var frameCount = 0
+
+    @ObservationIgnored private var simulation: Simulation
+    @ObservationIgnored private var accumulator: FixedStepAccumulator
+    @ObservationIgnored private let setup: RunSetup
+    @ObservationIgnored private let tuning: CoreTuning
+    @ObservationIgnored private let road: RoadGraph
+    @ObservationIgnored private let firstRun: Bool
+    @ObservationIgnored private let fingerprint: UInt64
+    @ObservationIgnored private let mphPerMps: Double
+    @ObservationIgnored private let topSpeedMps: Double
+    @ObservationIgnored private let sync: VehicleSync
+    @ObservationIgnored private let camera = PerspectiveCamera()
+    @ObservationIgnored private var rig: ChaseCameraRig
+    @ObservationIgnored private let speedLines = SpeedLines()
+    @ObservationIgnored private let flash = CameraFlash()
+    @ObservationIgnored private var observers: [WeakObserver] = []
+    @ObservationIgnored private var pendingEvents: [GameEvent] = []
+    @ObservationIgnored private(set) var world: BuiltWorld
+    @ObservationIgnored let props: PropStreamer
+    /// Set when `restart()` could not build a fresh simulation. The old run stays on screen, frozen (paused), so the
+    /// UI can show the failure instead of a run that looks restarted but is not.
+    public private(set) var restartError: (any Error)?
+    /// How `restart()` makes its simulation. Tests replace it to prove a failure is reported.
+    @ObservationIgnored var simulationFactory: (RunSetup, CoreTuning, RoadGraph, Bool) throws -> Simulation = {
+        try Simulation(setup: $0, tuning: $1, road: $2, firstRun: $3)
+    }
+
+    #if DEBUG
+    /// DEBUG only: a lane-following bot replaces `input` (used for screenshots and perf runs).
+    @ObservationIgnored public var autopilot = false
+    /// Frame time summary refreshed about once a second, for the debug overlay and the perf report.
+    public private(set) var debugStats = ""
+    @ObservationIgnored private var debugFrameTimes: [Double] = []
+    @ObservationIgnored private var autopilotProgress = 0.0
+    #endif
+
+    private struct WeakObserver { weak var value: (any GameEventObserver)? }
+
+    // MARK: Loading
+
+    /// Reads tuning and the route, builds the world and loads the models. Heavy geometry work runs off the main actor.
+    public static func load(setup: RunSetup, tuningSource: DataSource, routeSource: DataSource,
+                            firstRun: Bool = false, reduceMotion: Bool = false) async throws -> RunSession {
+        guard let section = setup.sections.first else { throw RunSessionError.noSection }
+        let work = Task.detached(priority: .userInitiated) { () -> Loaded in
+            let loader = TuningLoader(source: tuningSource)
+            let tuning = try CoreTuning.load(loader)
+            let view = try loader.load(ChaseTuning.self)
+            try Task.checkCancellation()
+            let route = try TuningLoader(source: routeSource).loadRoute(section)
+            let graph = try RoadGraph(sections: [route])
+            try Task.checkCancellation()
+            let geometry = RouteWorldBuilder.geometry(for: route)
+            try Task.checkCancellation()
+            return Loaded(tuning: tuning, chase: view.chase, route: route, graph: graph, geometry: geometry,
+                          fingerprint: try Self.fingerprint(tuningSource, routeSource, section))
+        }
+        // A detached task does not inherit cancellation, so pass it on; then check again before any main-actor work.
+        let loaded = try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
+        try Task.checkCancellation()
+        let materials = try await SurfaceMaterials.textured()
+        try Task.checkCancellation()
+        let models = try await SceneModels.load()
+        try Task.checkCancellation()
+        let built = try RouteWorldBuilder.build(loaded.geometry, materials: materials)
+        return try RunSession(setup: setup, loaded: loaded, world: built, models: models, firstRun: firstRun,
+                              reduceMotion: reduceMotion)
+    }
+
+    /// `tuning` and `routes` folders in the app bundle (the app target copies `data/tuning` and `data/routes`).
+    public static func bundledSources(_ bundle: Bundle = .main) throws -> (tuning: DataSource, routes: DataSource) {
+        guard let tuning = bundle.url(forResource: "tuning", withExtension: nil),
+              let routes = bundle.url(forResource: "routes", withExtension: nil) else { throw RunSessionError.missingBundledData }
+        return (.directory(tuning), .directory(routes))
+    }
+
+    struct Loaded: Sendable {
+        var tuning: CoreTuning
+        var chase: ChaseTuning.Chase
+        var route: RouteSectionData
+        var graph: RoadGraph
+        var geometry: RouteGeometry
+        var fingerprint: UInt64
+    }
+
+    init(setup: RunSetup, loaded: Loaded, world: BuiltWorld, models: SceneModels, firstRun: Bool, reduceMotion: Bool) throws {
+        let simulation = try Simulation(setup: setup, tuning: loaded.tuning, road: loaded.graph, firstRun: firstRun)
+        self.setup = setup
+        self.tuning = loaded.tuning
+        self.road = loaded.graph
+        self.firstRun = firstRun
+        self.fingerprint = loaded.fingerprint
+        self.simulation = simulation
+        self.accumulator = FixedStepAccumulator(rate: simulation.tickRate)
+        self.mphPerMps = 1 / loaded.tuning.world.mphToMps
+        self.topSpeedMps = try loaded.tuning.cars.car(setup.car).topSpeedMps
+        self.world = world
+        self.sync = VehicleSync(models: models)
+        let vans = Set(try Self.activeVans(setup: setup, tuning: loaded.tuning, road: loaded.graph, firstRun: firstRun))
+        self.props = PropStreamer(models: models, slots: Self.propSlots(loaded.geometry.placements, activeVans: vans))
+        self.rig = ChaseCameraRig(tuning: loaded.chase, reduceMotion: reduceMotion)
+        self.reduceMotion = reduceMotion
+        self.hud = HUDSnapshot(state: simulation.state, mphPerMps: 1 / loaded.tuning.world.mphToMps)
+        self.inputLog = InputLog(setup: setup, tickRate: simulation.tickRate, dataFingerprint: loaded.fingerprint)
+
+        root.name = "runSession"
+        root.addChild(world.root)
+        root.addChild(sync.root)
+        root.addChild(props.root)
+        configureCamera()
+        root.addChild(camera)
+        let sun = DirectionalLight()
+        sun.light.intensity = 3500
+        sun.look(at: .zero, from: [-30, 80, 40], relativeTo: nil)
+        root.addChild(sun)
+        sync.record(simulation.state)
+        applyScene(alpha: 1, dt: 0)
+        props.update(player: RenderSpace.position(simulation.state.player.pose.position))
+    }
+
+    private func configureCamera() {
+        camera.camera.near = WorldView.nearMetres
+        camera.camera.far = WorldView.farMetres
+        camera.addChild(WorldView.makeSky())
+        camera.addChild(speedLines.root)
+        camera.addChild(flash.entity)
+    }
+
+    /// Slots for the signs, fixed cameras and the vans this run picked (the same pick the simulation makes).
+    static func propSlots(_ placements: [RouteGeometry.Placement], activeVans: Set<CameraID>) -> [PropStreamer.Slot] {
+        placements.compactMap { p in
+            if p.kind == .mobileVan, let id = p.camera, !activeVans.contains(id) { return nil }
+            return PropStreamer.Slot(asset: p.asset, position: RenderSpace.position(p.position),
+                                     orientation: RenderSpace.orientation(yaw: p.yaw), entity: nil)
+        }
+    }
+
+    /// Builds the same `CameraEnforcer` the simulation does (same inputs, so the same vans) to learn which vans exist.
+    /// Throws what the enforcer throws: a run must never enforce a van the player cannot see.
+    static func activeVans(setup: RunSetup, tuning: CoreTuning, road: RoadGraph, firstRun: Bool) throws -> [CameraID] {
+        let info = VanRunInfo(mode: setup.mode, sections: setup.sections, vanSeed: setup.vanSeed, firstRun: firstRun,
+                              firstRunCandidate: firstRun ? CameraID(tuning.tutorial.firstRun.mobileVanCandidateId) : nil)
+        return try CameraEnforcer(tuning: tuning.enforcement, mphToMps: tuning.world.mphToMps, road: road, run: info).activeVans
+    }
+
+    // MARK: RunSessionDriving
+
+    public func addObserver(_ observer: any GameEventObserver) {
+        observers.removeAll { $0.value == nil }
+        observers.append(WeakObserver(value: observer))
+    }
+
+    public func restart() {
+        let fresh: Simulation
+        do {
+            fresh = try simulationFactory(setup, tuning, road, firstRun)
+        } catch {
+            restartError = error
+            isPaused = true
+            return
+        }
+        restartError = nil
+        simulation = fresh
+        accumulator = FixedStepAccumulator(rate: fresh.tickRate)
+        inputLog = InputLog(setup: setup, tickRate: fresh.tickRate, dataFingerprint: fingerprint)
+        result = nil
+        isPaused = false
+        input = .neutral
+        pendingEvents.removeAll()
+        sync.removeAll()
+        sync.record(fresh.state)
+        rig.reset()
+        flash.reset()
+        hud = HUDSnapshot(state: fresh.state, mphPerMps: mphPerMps)
+        applyScene(alpha: 1, dt: 0)
+        props.update(player: RenderSpace.position(fresh.state.player.pose.position))
+    }
+
+    public func quit() {
+        guard result == nil else { return }
+        let events = simulation.quit()
+        deliver(events)
+    }
+
+    // MARK: Frame
+
+    /// One rendered frame. `deltaTime` is wall-clock seconds.
+    public func frame(deltaTime: Double) {
+        frameCount += 1
+        #if DEBUG
+        recordFrameTime(deltaTime)
+        #endif
+        guard !isPaused else { return }
+        var events: [GameEvent] = []
+        if result == nil {
+            let ticks = accumulator.advance(frameSeconds: deltaTime)
+            let dt = simulation.tickRate.dt
+            for _ in 0..<ticks {
+                #if DEBUG
+                if autopilot { input = autopilotInput() }
+                #endif
+                inputLog.append(input)
+                events += simulation.step(input: input, dt: dt)
+                sync.record(simulation.state)
+                if case .ended = simulation.state.phase { break }
+            }
+        }
+        applyScene(alpha: result == nil ? accumulator.alpha : 1, dt: min(max(deltaTime, 0), 0.1))
+        if frameCount % Self.propCheckEveryFrames == 0 { props.update(player: sync.playerRenderPosition(alpha: 1)) }
+        deliver(events)
+    }
+
+    private func deliver(_ events: [GameEvent]) {
+        let snapshot = HUDSnapshot(state: simulation.state, mphPerMps: mphPerMps)
+        if snapshot != hud { hud = snapshot }
+        guard !events.isEmpty else { return }
+        for event in events {
+            switch event {
+            case .ended(let r): result = r
+            case .cameraFlash: flash.trigger(reduceMotion: reduceMotion)
+            default: break
+            }
+        }
+        observers.removeAll { $0.value == nil }
+        for o in observers { o.value?.handle(events, hud: snapshot) }
+    }
+
+    /// Moves entities, the camera and the effects to the interpolated state.
+    private func applyScene(alpha: Double, dt: Double) {
+        sync.apply(alpha: alpha)
+        guard let pose = sync.playerPose(alpha: alpha) else { return }
+        let speed = simulation.state.player.speedMps
+        let fraction = topSpeedMps > 0 ? speed / topSpeedMps : 0
+        let out = rig.update(carPosition: pose.position, carYaw: pose.yaw, speedFraction: fraction, dt: dt)
+        camera.camera.fieldOfViewInDegrees = Float(out.fovDegrees)
+        camera.look(at: RenderSpace.position(out.lookAt), from: RenderSpace.position(out.position), relativeTo: nil)
+        let boosting = simulation.state.player.lights.contains(.boost)
+        speedLines.update(dt: Float(dt), speedFraction: Float(fraction), boosting: boosting,
+                          metresPerSecond: Float(speed), reduceMotion: reduceMotion)
+        flash.update(dt: Float(dt))
+    }
+
+    /// For tests and the perf report.
+    public var vehicleEntityCount: Int { sync.vehicleCount }
+    static let propCheckEveryFrames = 10
+    var state: RunState { simulation.state }
+
+    // MARK: Fingerprint
+
+    /// FNV-1a over the bytes of every tuning file GameCore reads plus the route file.
+    nonisolated static func fingerprint(_ tuning: DataSource, _ routes: DataSource, _ section: SectionID) throws -> UInt64 {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        func mix(_ data: Data) { for byte in data { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 } }
+        for name in [WorldTuning.fileName, ModesTuning.fileName, CarsTuning.fileName, ControlsTuning.fileName,
+                     ScoringTuning.fileName, TrafficTuning.fileName, EnforcementTuning.fileName, TutorialTuning.fileName,
+                     ViewTuning.fileName] {
+            mix(try tuning.read(name))
+        }
+        mix(try routes.read("\(section.rawValue).route.json"))
+        return hash
+    }
+
+    #if DEBUG
+    private func recordFrameTime(_ dt: Double) {
+        debugFrameTimes.append(dt)
+        guard debugFrameTimes.reduce(0, +) >= 1 else { return }
+        let sorted = debugFrameTimes.sorted()
+        let avg = debugFrameTimes.reduce(0, +) / Double(debugFrameTimes.count)
+        let p95 = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.95))]
+        debugStats = String(format: "%.1f ms avg  %.1f ms p95  %d fps | vehicles %d", avg * 1000, p95 * 1000,
+                            Int(1 / max(avg, 0.0001)), sync.vehicleCount)
+        debugFrameTimes.removeAll(keepingCapacity: true)
+    }
+
+    private func autopilotInput() -> PlayerInput {
+        let player = simulation.state.player
+        let cruise = 22.0
+        guard let here = road.locate(player.pose.position, maxDistance: 6) else {
+            return PlayerInput(steer: 0, throttle: 0, brake: 0.5)
+        }
+        autopilotProgress = here.distance
+        guard let target = road.pose(on: here.lane, atDistance: here.distance + 10) else { return .neutral }
+        let p = player.pose.position
+        let desired = atan2(-(target.position.x - p.x), -(target.position.z - p.z))
+        let error = ChaseCameraRig.wrap(desired - player.pose.yaw)
+        return PlayerInput(steer: max(-1, min(1, -error * 2)), throttle: player.speedMps < cruise ? 0.7 : 0, brake: 0)
+    }
+    #endif
+}

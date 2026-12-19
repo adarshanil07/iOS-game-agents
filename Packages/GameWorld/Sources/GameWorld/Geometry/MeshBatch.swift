@@ -5,6 +5,8 @@ import simd
 struct MeshBatch: Sendable {
     var positions: [SIMD3<Float>] = []
     var normals: [SIMD3<Float>] = []
+    /// Planar-projected coordinates in metres (the material's texture transform scales them to tiles).
+    var uvs: [SIMD2<Float>] = []
     var indices: [UInt32] = []
 
     var triangleCount: Int { indices.count / 3 }
@@ -21,7 +23,15 @@ struct MeshBatch: Sendable {
         let base = UInt32(positions.count)
         positions.append(contentsOf: [a, b, c])
         normals.append(contentsOf: [n, n, n])
+        uvs.append(contentsOf: [Self.planarUV(a, n), Self.planarUV(b, n), Self.planarUV(c, n)])
         indices.append(contentsOf: [base, base + 1, base + 2])
+    }
+
+    /// Projects along the dominant normal axis so floors, roofs and walls all get undistorted coordinates.
+    static func planarUV(_ p: SIMD3<Float>, _ n: SIMD3<Float>) -> SIMD2<Float> {
+        let ax = abs(n.x), ay = abs(n.y), az = abs(n.z)
+        if ay >= ax, ay >= az { return SIMD2(p.x, p.z) }
+        return ax >= az ? SIMD2(p.z, p.y) : SIMD2(p.x, p.y)
     }
 
     mutating func addQuad(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ d: SIMD3<Float>, facing: SIMD3<Float>) {
