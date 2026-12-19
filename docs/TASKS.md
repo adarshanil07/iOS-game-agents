@@ -407,7 +407,7 @@ acceptance:
 - Plan positions, ids, lengths in plan, cameras, vans, signals and attribution unchanged; name audit still passes; gradients stay drivable (12% or less)
 
 ## T-051 Side-road bridges must clear the carriageway
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-051-gameplay-engineer.md
 depends: T-048
 acceptance:
