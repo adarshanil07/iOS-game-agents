@@ -1,0 +1,14 @@
+# T-052 DEBUG autopilot reaches the finish
+- RunSession.autopilotInput now follows the route roads (RoadGraph.sections routePath.roads, lane 1), tracking progress along the lane like the GameCore RouteFollower, so it never takes a slip road.
+- Speed: 90 percent of the tightest posted limit over the next 40 m (cap 22 m/s), brakes if over; no camera flashes.
+- Stops for any vehicle in its lane inside the stopping distance and for non-green signals before the stop line.
+- All of it (autopilot, autopilotRoad, autopilotProgress and their reset in restart) is inside #if DEBUG, so it is compiled out of Release.
+- Test: RunSessionTests.autopilotFinishes, vanSeeds 11 and 987654, 20 ticks/s frames: both .finished at 282.45 s simulated (about 19 s wall). Only 2 crash penalties (kerb scrapes near tick 12094 and 12361); no camera or red-light fines.
+- UI test wait: allow about 285 s simulated after GO (plus the 3 s countdown); real time is the same, 1x speed.
+
+## Round 2: the two crashes (ticks 12094 and 12361)
+Reproduced headless in GameCore (DrivingR1S1AutopilotTests, a port of autopilotInput). Same ticks for both van seeds, because the cause is the ordinary traffic, not the vans.
+- Tick 12094 (crash, rt14 end / rt15 start, route 3809 m, 9 m/s): contact with a lorry (v79, 23 m/s) overtaking in the next lane. Not an edge, not a block prop. Cause: the autopilot always drove "lane 1"; rt14 has 3 lanes and rt15 has 2, so at the join the target jumped sideways across the lorry's lane.
+- Ticks 12309 (scrape) and 12361 (crash), rt15 d 30-35 m: the autopilot, already slowed by the 12094 hit, was stopped in a queue and a car behind (v1, v240) ran into it. Knock-on of the first crash; both vanish when the first is avoided.
+- Fix (autopilot weakness, RunSession.autopilotInput): drive the lane nearest the car on each road. Result: zero contacts and zero penalties for both seeds (GameCore port: finishes at tick 16612; GameWorld test now expects an empty penalty list).
+- Lane scan (test laneScanFindsNoOffRoadBox): a Nippy-sized box centred in every lane of every route road at 2 m steps is never judged off the road, except in the last 1 m of three roads (checked up to 2 m before the end): rt08 lanes 0 and 4 (d 410 of 411), rt14 lanes 0 and 2 (d 1314 of 1314.7), rt20 lanes 0, 1, 2 (d 538 of 539.2). These are the lane drops: the road piece ends and the next one has fewer lanes, so the nose of a car left in a dropped lane crosses the road end. Driving each lane at 22 and 30 m/s on an empty road (follower that jumps lane at the join): lanes 0, 2, 3, 4 wreck at rt08 end (route 1748 m) or rt14 end (route 3805 m); lane 1 is clean. So a player who stays in a dropped lane hits a hard wall (wreck) at the lane drop. Not fixed: it needs RoadNetwork/route data (taper the dropped lane or continue its surface/kerb ramp) and a rendering check that the tarmac visibly ends there. The old autopilot hit exactly this class of join, in the other direction.
