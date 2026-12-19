@@ -15,6 +15,6 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [producer] Agent worktrees can start from an old commit (T-035 started at the last pushed commit). Check `git merge-base` right after launch and merge main into the worktree before the agent edits shared files.
 - [all] Never write the banned-list words in docs (one is the common word for a command-line terminal; say "terminal"). The docs audit flags every use.
 - [producer] After merging main into a task branch, re-run the gate before merging back: two separately green branches can fail together (T-022 test-support change broke 8 T-025 tests).
-- [gameplay-engineer] Open your own screenshot and compare it with the previous one before reporting done: the T-027 material merge removed the car's wheels with every test green. Mesh rebuilds need a test against the original model.
+- [gameplay-engineer] Open your own screenshot and compare it with the previous one before reporting done: the T-027 car was drawn flat on a ramp and lost its wheels with every test green. Prove the cause before fixing (the producer's first guess was wrong).
 - [gameplay-engineer] Reward rules must cover every path: save, results screen and multi-section runs (T-026 paid Coins for an implausible finish).
 - [producer] Code review reads code only: look at every new screenshot yourself before merging a visual change.
