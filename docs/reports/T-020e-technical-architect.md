@@ -28,7 +28,7 @@ A temporary copy of gate.sh had `print("GATE-SUMMARY-OK")` replaced by `sys.exit
 ### Forced empty result (done once, not left in)
 Two temporary copies of gate.sh skipped `swift test` and `xcodebuild` (XC=0), reused the real `build/gate.xcresult` from the passing run, and passed `REQUIRED=""` to the summary, so only the new check could fail.
 - Control (real JSON): all 12 bundles listed, `GATE: PASS`.
-- Forced (`data = {"testNodes": []}`): `Bundles (passed/total):` empty, `TEST TARGETS THAT DID NOT RUN: (result bundle lists no tests)`, `GATE: FAIL (xcodebuild exit 0)`. Before this fix the same input printed PASS.
+- Forced (`data = {"testNodes": []}`): `Bundles (passed/total):` empty, `TEST TARGETS THAT DID NOT RUN: (result bundle lists no tests)`, `GATE: FAIL (xcodebuild exit 0)`. With the old script this input would have passed: nothing missing and no check on an empty bundle list (worked out from the code, not run).
 Both copies are deleted.
 
 ### Gate
