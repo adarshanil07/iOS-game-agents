@@ -210,7 +210,7 @@ Big chains have registered word marks, logo marks and often **colour marks and g
 **Rules:**
 1. The name is original, and not a pun, misspelling or sound-alike of the real one (no one-letter swaps, added apostrophes, joined words or "-lot"-style puns on a real name). Search it on UK IPO for classes 35, 43 and 9/28.
 2. Change **at least two of three** from the real brand: primary colour, logo shape, typeface. Never keep the real combination of colour + logo shape together.
-   - Examples to avoid: any real chain's signature colour + emblem pair (a coloured box, arches, a roundel, a stripe pattern, a cup or shell emblem in the brand's colours). The per-brand list and the route-specific high-risk store are kept in the git-ignored `secrets/security-shop-notes.md` (R-19).
+   - Examples to avoid: any real chain's signature colour + emblem pair (a coloured box, arches, a roundel, a stripe pattern, a cup or similar emblem in the brand's colours). The per-brand list and the route-specific high-risk store are kept in the git-ignored `secrets/security-shop-notes.md` (R-19).
 3. No real slogans, mascots, product names or packaging designs.
 4. No disparaging parody (e.g. "Greedy Burger" with a copied look). Neutral, cheerful fictional brands only.
 5. Petrol stations, banks, supermarkets and fast food are the highest-enforcement categories, so be most careful there.

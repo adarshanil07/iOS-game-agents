@@ -15,7 +15,7 @@ Owner: game-designer · Branch: worktree-agent-a542c63239cdab889
 - `ev_clean_licence` and `ev_escape_week` changed from `challenge` to `specialEvent` in both builds. Using one type for both builds keeps the App Store Connect setup the same for 13+ and 9+. The other types are already non-contest: majorUpdate, specialEvent, premiere.
 - Added an `appStoreEventTypes` block listing the contest types (competition, challenge) and the non-contest types, so QA can check that no event shown in the 9+ build uses a contest type.
 - Result: both builds have exactly one event in each of the 13 weeks. Card text has no forbidden words. The GDD 7b test still holds: D+14 shows `ev_clean_licence` only, and D+91 shows nothing.
-- JSON was checked by reading it: no comments, no trailing commas. I could not run a parser because no shell tool was available.
+- JSON was checked by reading it: no comments, no trailing commas. I could not run a parser because no terminal tool was available.
 
 ## 3. Follow-ups for the producer (I did not edit these files)
 - GDD §7b, line "Events with competeEntry true exist only with the competitive switch on; in the 9+ build ... that week has no event": change it to "... are replaced by the event that names them in `replaces` (same weeks, non-contest type, own-result reward)". Also add "In the 9+ build no In-App Event uses the Competition or Challenge type."

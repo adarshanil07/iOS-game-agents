@@ -53,7 +53,7 @@ acceptance:
 - Same seed → identical vehicle list after 10,000 ticks (digest test); draws only from the passed generator.
 - Step time for 40 vehicles < 0.5 ms on the Mac (benchmark test, logged).
 
-**T-028 GameUI shell, controls and HUD**: owner platform-ui-engineer · depends T-003
+**T-028 GameUI app frame, controls and HUD**: owner platform-ui-engineer · depends T-003
 paths: `Packages/GameUI/Sources/GameUI/**`, `Packages/GameUI/Tests/GameUITests/**`, `App/**`
 spec: GDD §3.3, §3.5, §3b, §4.8 Time Trial, §9.1 items 3, 7, 8, 11; `controls.json`, `hud.json`, `tutorial.json`
 acceptance:
@@ -114,7 +114,7 @@ acceptance: replay test (recorded input log → same final digest, twice and acr
 ### Parallel plan
 | Wave | GE-A | GE-B | platform-ui | non-code |
 |---|---|---|---|---|
-| 1 | T-020 map pipeline | T-024 traffic | T-028 UI shell | T-021 verification (designer), T-030 art |
+| 1 | T-020 map pipeline | T-024 traffic | T-028 UI app frame | T-021 verification (designer), T-030 art |
 | 2 | T-022 road network | T-025 cameras | T-029 saves + feel | T-020b (architect) |
 | 3 | T-023 driving | T-027 rendering | (T-028 polish) | security review of T-020/T-030 |
 | 4 | T-026 scoring/modes | (T-027 polish) | T-031 integration | T-032 QA |
@@ -132,7 +132,7 @@ acceptance: replay test (recorded input log → same final digest, twice and acr
 | CR7 | Simulation doc | fixed in both doc comments: `try Simulation(setup:tuning:road:)` (init now throws `DataError`) |
 | CR8 | D-A08 not true | fixed: `App/Competitive/` compile gate, `BuildFlags.leaderboards()`, `AppServices.slice` second guard + test; 9+ build verified to contain no `CompetitiveServices` symbols |
 | CR9 | decode validation | fixed: `TickRate` rejects hz <= 0; `PlayerInput` decodes through the clamp and rejects unknown button bits |
-| CR10 | NameAudit limits, accumulator | fixed: limits documented in code and ARCHITECTURE §8; tests for what it catches (case, whole word, "M&S", binary, UTF-16) and pinned misses; accumulator ignores NaN/inf/negative frames |
+| CR10 | NameAudit limits, accumulator | fixed: limits documented in code and ARCHITECTURE §8; tests for what it catches (case, whole word, "A&Z", binary, UTF-16) and pinned misses; accumulator ignores NaN/inf/negative frames |
 | SEC M2 | list in docs/reports | fixed: ARCHITECTURE §8 + D-A09; audit default `secrets/banned-names.txt`; hits printed as entry numbers, not names |
 | SEC M3 | destination tags, POIs | fixed: `TagFilter.classify` (POIs never `.highway`), `filter(.highway)` backstop, destinations rewritten to spin-offs or dropped (dropped without the list); POI-node test |
 | SEC M4 | save restore | documented as binding rule in ARCHITECTURE §9 (no save code yet) |
