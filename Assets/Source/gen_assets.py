@@ -1,5 +1,12 @@
+# Procedural placeholder art generator for Packages/WorldAssets (not bundled; outside every SwiftPM target).
+# Run: python3 -I Assets/Source/gen_assets.py <outdir> <workdir>
+# Requires: Pillow==10.4.0 (pinned: ImageFont.load_default(size=...) then loads the bundled Aileron Regular,
+#   CC0 1.0, Sora Sagano / Dot Colon; a different Pillow could switch fonts) and macOS `usdzip`.
+# No network calls, no third-party input files.
 import sys, os, json, random, subprocess, shutil, math
-from PIL import Image, ImageDraw, ImageFont
+import PIL
+from PIL import Image, ImageDraw, ImageFont, ImageChops
+assert PIL.__version__=='10.4.0', 'pin Pillow==10.4.0 so the sign font stays Aileron (see CREDITS)'
 out = sys.argv[1]; work = sys.argv[2]
 os.makedirs(out, exist_ok=True); os.makedirs(work, exist_ok=True)
 tris = {}
@@ -196,15 +203,22 @@ def sign_png(path, kind):
         n=kind.split('_')[1]
         d.ellipse((4,4,S-4,S-4),fill=(255,255,255,255)); d.ellipse((4,4,S-4,S-4),outline=(200,16,46,255),width=28)
         f=small(120); d.text((S/2,S/2),n,font=f,fill=(0,0,0,255),anchor='mm')
-    elif kind=='camera_ahead':
-        d.rectangle((0,0,S,S),fill=(255,255,255,255))
-        d.polygon([(S/2,10),(S-10,S-60),(10,S-60)],fill=(255,255,255,255),outline=(200,16,46,255),width=18)
-        d.rectangle((S/2-40,100,S/2+30,140),fill=(0,0,0,255)); d.ellipse((S/2+14,108,S/2+44,138),fill=(0,0,0,255))
-        d.rectangle((0,S-52,S,S),fill=(255,255,255,255),outline=(0,0,0,255),width=4)
-        d.text((S/2,S-26),'CAMERA',font=small(40),fill=(0,0,0,255),anchor='mm')
-    elif kind=='national_limit':  # white disc with black diagonal bar, regulation-style
-        d.ellipse((4,4,S-4,S-4),fill=(255,255,255,255),outline=(0,0,0,255),width=8)
-        d.line((50,S-50,S-50,50),fill=(0,0,0,255),width=14)
+    elif kind=='camera_ahead':  # TSRGD 2016 diagram 878: white rectangle, black camera symbol, no text
+        d.rectangle((0,0,S-1,S-1),fill=(255,255,255,255))
+        k=(0,0,0,255)
+        d.rounded_rectangle((34,92,S-34,184),radius=8,fill=k)      # camera body
+        d.polygon([(70,92),(88,66),(140,66),(158,92)],fill=k)        # viewfinder hump
+        d.rectangle((34,76,62,92),fill=k)                            # flash/side block
+        d.ellipse((S/2-38,100,S/2+38,176),fill=(255,255,255,255))   # lens ring
+        d.ellipse((S/2-24,114,S/2+24,162),fill=k)    # lens
+    elif kind=='national_limit':  # TSRGD diagram 671: white disc, no outer ring, broad black diagonal band top-right to bottom-left
+        disc=Image.new('L',(S,S),0); ImageDraw.Draw(disc).ellipse((4,4,S-4,S-4),fill=255)
+        band=Image.new('L',(S,S),0)
+        h=(S-8)/5/(2**0.5)   # horizontal offset so the perpendicular band width is 1/5 of the disc diameter
+        ImageDraw.Draw(band).polygon([(S-h,0),(S+h,0),(h,S),(-h,S)],fill=255)
+        im.paste((255,255,255,255),(0,0),disc)
+        black=Image.new('RGBA',(S,S),(0,0,0,255))
+        im.paste(black,(0,0),ImageChops.multiply(disc,band))
     im.save(path,optimize=True)
 
 def sign(name, kind):
