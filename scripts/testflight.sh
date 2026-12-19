@@ -153,7 +153,7 @@ mode_archive() {
   need_clean_tree
   local commit build dir archive export
   commit=$(git rev-parse HEAD)
-  build=$(( ( $(date -u +%s) - $(date -u -j -f %Y-%m-%d 2026-01-01 +%s 2>/dev/null || echo 1767225600) ) / 60 ))  # minutes since 2026-01-01 UTC: only goes up
+  build=$(( ( $(date -u +%s) - 1767225600 ) / 60 ))  # minutes since 2026-01-01 UTC: only goes up
   (( build > 0 )) || die "clock looks wrong (build number $build)"
   if asc_summary; then (( build > MAX_BUILD )) || die "build number $build is not above the highest uploaded ($MAX_BUILD)"; else warn "could not compare with App Store Connect builds; build number is a clock value and only goes up"; fi
   dir="$OUT/${commit:0:10}-$build"; archive="$dir/LondonDrive.xcarchive"; export="$dir/export"
