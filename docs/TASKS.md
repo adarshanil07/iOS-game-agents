@@ -139,6 +139,8 @@ acceptance:
 ## T-027 World rendering and RunSession (perf spike first; Charlie Brown's screenshot)
 owner: gameplay-engineer · status: doing
 depends: T-020, T-023
+- Phase 1 (meshes + perf spike + DEBUG preview) in review. Phase 2 after T-023: RunSession, chase camera, effects, car and traffic models from WorldAssets (USDZ, not boxes), textures, tunnel/underpass ground and trench walls
+- Producer review of phase-1 screenshot: roads, buildings and roundabout read correctly but the roundabout is a distant flat ring and the flyovers aren't visible. The approval screenshot must frame Charlie Brown's Roundabout and its flyovers close-up, with the debug overlay and the RootView HUD hidden
 
 ## T-026 Scoring, Time Trial and economy
 owner: gameplay-engineer · status: todo
