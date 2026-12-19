@@ -40,6 +40,8 @@ enum WorldView {
         .init(id: "Start", position: [0, 3.2, 12], yawDegrees: 22, pitchDegrees: -3),
         .init(id: "Charlie Brown's", position: [-80, 30, -380], yawDegrees: 50, pitchDegrees: -22),
         .init(id: "Flyovers", position: [60, 20, -300], yawDegrees: 75, pitchDegrees: -6),
+        .init(id: "Charlie close", position: [-140, 24, -380], yawDegrees: 0, pitchDegrees: -50),
+        .init(id: "Merge", position: [-2270, 2.2, -850], yawDegrees: 56, pitchDegrees: -5),
         .init(id: "Mid", position: [-2400, 8, -1000], yawDegrees: 70, pitchDegrees: -8),
     ]
 }
