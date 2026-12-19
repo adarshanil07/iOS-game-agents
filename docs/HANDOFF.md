@@ -45,3 +45,4 @@ Housekeeping: T-012 still shows `review` in TASKS but was committed long ago (1b
 
 ## Final status of in-flight tasks
 (appended below)
+- **T-026** (`worktree-agent-ab26ed12e853d3ea4`, 2660f4c): code review approved; security had 1 must (plausibility before bests/medals) — fixed in fix round 1 with RunPlausibility + tests; GameCore 100/100. Needs: quick security re-check of the must, architect adds "display-only" doc comment to SectionBest.bestPoints (CoreContracts), then merge (re-gate after merging main). Opposing-traffic wiring still pending T-024b.
