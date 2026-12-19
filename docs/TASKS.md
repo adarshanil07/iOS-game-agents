@@ -37,7 +37,7 @@ acceptance:
 - As in the architect report T-021
 - hud.json gains the tritanopia warning/ok colour pair (from T-028 review) so GameUI reads it from data
 
-## T-030 Slice art
+## T-030 Slice art (fix round 1: docs/reports/T-030-security-compliance.md)
 owner: art-audio · status: doing
 paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
 depends: T-003
@@ -46,7 +46,7 @@ acceptance:
 - docs/CREDITS.md has an OpenStreetMap (ODbL) row (security T-020 must 3)
 
 ## T-020c T-020 fix round: camera matching, hardening, r1s1 rebuild (done on the T-020 branch; T-020 merges after this)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
 depends: T-020, T-021, T-033
 spec: docs/reports/T-020-code-reviewer.md shoulds 1-3; docs/reports/T-020-T-021-security-compliance.md §1 musts 1-2
