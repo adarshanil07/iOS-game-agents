@@ -192,6 +192,25 @@ final class FakeKeys: SaveKeyStoring, @unchecked Sendable { // @unchecked: all a
         #expect(try Data(contentsOf: dir.appending(path: "save.json")) == newer)
     }
 
+    @Test func newerPrimaryWithReadableBackupIsStillNeverOverwritten() async throws {
+        let dir = tempDir()
+        try await store(dir).save(sample())
+        var second = sample(); second.coins = 2_000
+        try await store(dir).save(second)   // rotates a readable backup
+        let newer = Data(#"{"formatVersion":99,"payload":"{}","mac":""}"#.utf8)
+        let primary = dir.appending(path: "save.json")
+        try newer.write(to: primary)
+        // After load: backup content is shown, but saving is blocked.
+        let s = store(dir)
+        let loaded = await s.load(starterCar: Self.starter)
+        #expect(!loaded.wasFresh && loaded.save.coins == 1_250)
+        await #expect(throws: SaveError.unsupportedNewerFormat) { try await s.save(sample()) }
+        #expect(try Data(contentsOf: primary) == newer)
+        // Save without any load first (fresh actor) is also refused.
+        await #expect(throws: SaveError.unsupportedNewerFormat) { try await store(dir).save(sample()) }
+        #expect(try Data(contentsOf: primary) == newer)
+    }
+
     @Test func tamperedBlobWithBadNumbersIsRepairedNotWiped() async throws {
         let dir = tempDir()
         try await store(dir).save(sample())

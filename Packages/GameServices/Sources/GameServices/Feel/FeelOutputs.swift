@@ -12,6 +12,8 @@ import UIKit
 @MainActor
 public final class CoreHapticsOutput: FeelHapticOutput {
     private var engine: CHHapticEngine?
+    /// Cached so each play does not call `start()` on a running engine. Cleared by the stopped and reset handlers.
+    private(set) var engineRunning = false
     private let supported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
 
     public init() {}
@@ -27,21 +29,35 @@ public final class CoreHapticsOutput: FeelHapticOutput {
             do {
                 let engine = try ensureEngine()
                 let player = try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: []))
-                try engine.start()
+                if !engineRunning { try engine.start(); engineRunning = true }
                 try player.start(atTime: CHHapticTimeImmediate)
                 return
             } catch {
-                engine?.stop(); engine = nil   // rebuild once after a stopped or reset engine
+                discardEngine()   // rebuild once after a stopped or reset engine
                 if attempt == 1 { return }
             }
         }
+    }
+
+    /// Called when the system stops the engine (audio interruption, idle shutdown, app switch).
+    func handleStopped() { engineRunning = false }
+
+    /// Called after a server-side reset: the engine object is still valid but must be started again.
+    func handleReset() { engineRunning = false }
+
+    private func discardEngine() {
+        engine?.stop(); engine = nil; engineRunning = false
     }
 
     private func ensureEngine() throws -> CHHapticEngine {
         if let engine { return engine }
         let made = try CHHapticEngine()
         made.isAutoShutdownEnabled = true
+        // Handlers run on an arbitrary queue; hop to the main actor. Weak: the engine holds these closures.
+        made.stoppedHandler = { [weak self] _ in Task { @MainActor in self?.handleStopped() } }
+        made.resetHandler = { [weak self] in Task { @MainActor in self?.handleReset() } }
         engine = made
+        engineRunning = false
         return made
     }
 }
@@ -115,10 +131,30 @@ public final class SynthFeelAudio: FeelAudioOutput {
     private let engineLoop = AVAudioPlayerNode()
     private let enginePitch = AVAudioUnitTimePitch()
     private let windLoop = AVAudioPlayerNode()
-    private var loopsStarted = false
+    private var engineLoopBuffer: AVAudioPCMBuffer?
+    private var windLoopBuffer: AVAudioPCMBuffer?
+    var loopsStarted = false
     private var prepared = false
+    // Written only in init and deinit. Observation tokens are not Sendable, so deinit reads them through this
+    // box, which is safe because nothing else touches them after init.
+    private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
 
-    public init() {}
+    public init() {
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.handleEngineReset() }
+        })
+        #if os(iOS)
+        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            Task { @MainActor in self?.handleInterruption(typeRaw: raw) }
+        })
+        #endif
+    }
+
+    deinit { for token in observers { NotificationCenter.default.removeObserver(token) } }
+
+    public func warmUp() { prepare() }
 
     private func prepare() {
         guard !prepared else { return }
@@ -138,19 +174,49 @@ public final class SynthFeelAudio: FeelAudioOutput {
         if let engineBuffer = PlaceholderSynth.buffer(.init(startHz: 90, endHz: 90, seconds: 0.5, noise: 0.15, gain: 0.25), loopable: true) {
             engine.connect(engineLoop, to: enginePitch, format: engineBuffer.format)
             engine.connect(enginePitch, to: engine.mainMixerNode, format: engineBuffer.format)
-            engineLoop.scheduleBuffer(engineBuffer, at: nil, options: .loops)
+            engineLoopBuffer = engineBuffer
         }
         if let windBuffer = PlaceholderSynth.buffer(.init(startHz: 400, endHz: 400, seconds: 1, noise: 1, gain: 0.3), loopable: true) {
             engine.connect(windLoop, to: engine.mainMixerNode, format: windBuffer.format)
-            windLoop.scheduleBuffer(windBuffer, at: nil, options: .loops)
+            windLoopBuffer = windBuffer
         }
+        scheduleLoops()
+    }
+
+    /// (Re)queues the looping buffers. Players drop their queue when the engine stops, so this runs after resets too.
+    private func scheduleLoops() {
+        engineLoop.stop(); windLoop.stop()
+        if let buffer = engineLoopBuffer { engineLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
+        if let buffer = windLoopBuffer { windLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
         engineLoop.volume = 0; windLoop.volume = 0
+        loopsStarted = false
+    }
+
+    /// Engine configuration changed (route change, interruption end): the engine has stopped and the loop players
+    /// are silent. Requeue them; the next `updateContinuous` starts them again.
+    func handleEngineReset() {
+        guard prepared else { return }
+        scheduleLoops()
+    }
+
+    func handleInterruption(typeRaw: UInt?) {
+        guard prepared else { return }
+        #if os(iOS)
+        if typeRaw == AVAudioSession.InterruptionType.began.rawValue {
+            scheduleLoops()
+        } else if typeRaw == AVAudioSession.InterruptionType.ended.rawValue {
+            try? AVAudioSession.sharedInstance().setActive(true)
+            scheduleLoops()
+        }
+        #endif
     }
 
     private func ensureRunning() -> Bool {
         prepare()
         if engine.isRunning { return true }
         do { try engine.start() } catch { return false }
+        // The engine was down, so any loop that was "started" is not playing any more.
+        if loopsStarted { scheduleLoops() }
         return true
     }
 

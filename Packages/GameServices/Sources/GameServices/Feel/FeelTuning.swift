@@ -85,8 +85,16 @@ public struct FeelSpeedState: Sendable, Equatable {
 // MARK: Pure mapping (unit-tested without devices)
 
 public enum FeelPlanner {
-    /// Maps one tick's events to cues, in order, without duplicates.
+    /// Maps one tick's events to cues, in order, without duplicates. Heat starts from zero.
     public static func cues(for events: [GameEvent]) -> [FeelCue] {
+        var heat = 0
+        return cues(for: events, lastHeat: &heat)
+    }
+
+    /// As `cues(for:)`, with the caller's last known heat level so `heatChanged` only sounds `heatUp` when heat
+    /// rises (cooling down is silent). Not mapped on purpose: `caughtMeterTick` (no game event exists; the HUD meter
+    /// drives it) and `uiTap` (menu code plays it directly, not a game event).
+    public static func cues(for events: [GameEvent], lastHeat: inout Int) -> [FeelCue] {
         var out: [FeelCue] = []
         func add(_ cue: FeelCue) { if !out.contains(cue) { out.append(cue) } }
         for event in events {
@@ -107,8 +115,10 @@ public enum FeelPlanner {
             case .cameraFlash: add(.cameraFlash)
             case .cameraPassedLegally: add(.cameraPassLegal)
             case .boostStarted: add(.boostStart)
-            case .pursuitStarted: add(.sirenFirstHeard)
-            case .heatChanged: add(.heatUp)
+            case .pursuitStarted(let heat): add(.sirenFirstHeard); lastHeat = heat
+            case .heatChanged(let heat):
+                if heat > lastHeat { add(.heatUp) }
+                lastHeat = heat
             case .sightLost: add(.lineOfSightLost)
             case .escaped: add(.escaped)
             case .ended(let result):

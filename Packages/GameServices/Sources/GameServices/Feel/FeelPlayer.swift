@@ -10,10 +10,16 @@ public protocol FeelHapticOutput: AnyObject {
 @MainActor
 public protocol FeelAudioOutput: AnyObject {
     func play(_ cue: FeelCue)
+    /// Builds sounds ahead of first use so the first cue (the countdown) does not hitch. Safe to call repeatedly.
+    func warmUp()
     /// Continuous layers: engine pitch follows speed, wind rush at high speed. `running` false silences both.
     func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool)
     func setEffectsVolume(_ volume: Double)
     func stopAll()
+}
+
+extension FeelAudioOutput {
+    public func warmUp() {}
 }
 
 @MainActor
@@ -25,6 +31,9 @@ public final class FeelPlayer: FeelPlaying {
     private let systemReduceMotion: @MainActor () -> Bool
     private var hapticsEnabled = true
     private var inGameReduceMotion = false
+    private var lastHeat = 0
+    private struct ContinuousKey: Equatable { var running: Bool; var step: Int; var high: Bool }
+    private var lastContinuous: ContinuousKey?
 
     /// Receives the Reduce-Motion-adjusted visual side of every cue (camera shake, FOV, flash, slow-mo, popup).
     public var onVisualEffect: (@MainActor (FeelVisualEffect) -> Void)?
@@ -40,7 +49,10 @@ public final class FeelPlayer: FeelPlaying {
     public func setHapticsEnabled(_ enabled: Bool) { hapticsEnabled = enabled }
     public func setReduceMotion(_ enabled: Bool) { inGameReduceMotion = enabled }
     public func setEffectsVolume(_ volume: Double) { audio.setEffectsVolume(volume) }
-    public func stopAll() { audio.stopAll() }
+    public func stopAll() { audio.stopAll(); lastContinuous = nil }
+
+    /// Call once at load (before the first countdown) so audio is built off the gameplay path.
+    public func warmUp() { audio.warmUp() }
 
     /// Speed layers for the world view (speed lines, motion blur, FOV widening) at the given speed.
     public func speedState(speedMps: Double) -> FeelSpeedState {
@@ -54,8 +66,9 @@ public final class FeelPlayer: FeelPlaying {
     }
 
     func react(events: [GameEvent], speedMps: Double, running: Bool) {
-        let cues = FeelPlanner.cues(for: events)
-        let reduce = reduceMotion
+        let cues = FeelPlanner.cues(for: events, lastHeat: &lastHeat)
+        // Reduce Motion may call into UIAccessibility; only ask when a cue needs it.
+        let reduce = cues.isEmpty ? false : reduceMotion
         for cue in cues {
             audio.play(cue)
             if let effect = FeelPlanner.visual(for: cue, tuning: tuning, reduceMotion: reduce) { onVisualEffect?(effect) }
@@ -64,7 +77,12 @@ public final class FeelPlayer: FeelPlaying {
             haptics.play(intensity: h.level.intensity, sharpness: h.level.sharpness, seconds: h.seconds)
         }
         let span = max(tuning.speedEffects.maxMotionBlurAtMps, .leastNonzeroMagnitude)
-        audio.updateContinuous(running: running, speedFraction: min(max(speedMps / span, 0), 1),
-                               highSpeed: speedMps >= tuning.speedEffects.speedLinesFromMps)
+        let fraction = min(max(speedMps / span, 0), 1)
+        let high = speedMps >= tuning.speedEffects.speedLinesFromMps
+        // Skip the audio call when nothing audible changed (1/64 steps of speed).
+        let key = ContinuousKey(running: running, step: Int((fraction * 64).rounded()), high: high)
+        guard key != lastContinuous else { return }
+        lastContinuous = key
+        audio.updateContinuous(running: running, speedFraction: fraction, highSpeed: high)
     }
 }

@@ -17,3 +17,12 @@
 3. **Consumers (T-031/T-027):** `FeelPlayer.onVisualEffect` delivers Reduce-Motion-adjusted shake, FOV kick, flash, slow-mo and popup values; `speedState(speedMps:)` gives speed lines/blur. `FeelPlaying` has no reduce-motion setter, so use the concrete `setReduceMotion` / `setEffectsVolume`. "Accelerating" and "high speed" are the continuous engine-pitch and wind layers driven from the HUD speed.
 4. Save changes: security-compliance review required (saves/Keychain).
 5. App target must pass a Keychain service string (for example the bundle id) to `KeychainSaveKeyStore`; Keychain and haptics are not exercised in unit tests (fakes), only on device.
+
+## Fix round 1 (review musts 1-2, shoulds 3-6, 8)
+- Must 1: `load` blocks on a newer-format file in either slot; `write` refuses to replace a newer primary (covers save-before-load). Test added.
+- Must 2: SynthFeelAudio requeues loops on engine configuration change, session interruption and engine restart; observers removed in deinit.
+- Should 3: `FeelPlayer.warmUp()` / `FeelAudioOutput.warmUp()`. App must call it at load (App/ is not in this task's paths).
+- Should 4: Reduce Motion read only when cues exist; `updateContinuous` skipped when running, 1/64 speed step and high flag are unchanged.
+- Should 5: CoreHapticsOutput stopped/reset handlers and cached running state.
+- Should 6: `heatChanged` gives `heatUp` only when heat rises. `caughtMeterTick` (no game event) and `uiTap` (menu code) stay unmapped, documented in FeelPlanner.
+- Should 8: tests read feel.json values; haptics and synth audio tests added. Should 7 left for the designer.

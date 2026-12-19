@@ -45,7 +45,7 @@ final class FakeAudio: FeelAudioOutput {
         let t = try Self.loadTuning()
         for cue in FeelCue.allCases { #expect(t.events[cue.rawValue] != nil, "missing \(cue.rawValue)") }
         for event in t.events.values { #expect(event.haptic == "none" || t.haptics[event.haptic] != nil) }
-        #expect(t.speedEffects.speedLinesFromMps == 31.3)
+        #expect(t.speedEffects.speedLinesFromMps > 0 && t.speedEffects.maxMotionBlurAtMps > t.speedEffects.motionBlurFromMps)
     }
 
     @Test func eventsMapToCuesInOrderWithoutDuplicates() {
@@ -67,15 +67,18 @@ final class FakeAudio: FeelAudioOutput {
     @Test func reduceMotionRemovesShakeFovAndSlowMoAndSoftensFlash() throws {
         let t = try Self.loadTuning()
         let crashOn = try #require(FeelPlanner.visual(for: .crash, tuning: t, reduceMotion: false))
-        #expect(crashOn.shakeMetres == 0.12 && crashOn.fovKickDegrees == -3)
+        let crashT = try #require(t.events["crash"])
+        #expect(crashOn.shakeMetres == crashT.shake && crashOn.fovKickDegrees == crashT.fovKick)
         let crashOff = try #require(FeelPlanner.visual(for: .crash, tuning: t, reduceMotion: true))
         #expect(crashOff.shakeMetres == 0 && crashOff.fovKickDegrees == 0 && crashOff.fovKickSeconds == 0)
         let flashOn = try #require(FeelPlanner.visual(for: .cameraFlash, tuning: t, reduceMotion: false))
         let flashOff = try #require(FeelPlanner.visual(for: .cameraFlash, tuning: t, reduceMotion: true))
-        #expect(flashOn.flashAlpha == 0.6 && flashOff.flashAlpha == 0.25)
+        let flashT = try #require(t.events["cameraFlash"]?.screenFlashAlpha)
+        #expect(flashOn.flashAlpha == flashT && flashOff.flashAlpha == min(flashT, t.reduceMotion.screenFlashAlpha))
         let finishOn = try #require(FeelPlanner.visual(for: .finish, tuning: t, reduceMotion: false))
         let finishOff = try #require(FeelPlanner.visual(for: .finish, tuning: t, reduceMotion: true))
-        #expect(finishOn.slowMoSeconds == 1.0 && finishOn.slowMoTimeScale == 0.4)
+        let finishT = try #require(t.events["finish"])
+        #expect(finishOn.slowMoSeconds == finishT.slowMoSeconds && finishOn.slowMoTimeScale == finishT.slowMoTimeScale)
         #expect(finishOff.slowMoSeconds == 0 && finishOff.slowMoTimeScale == 1)
         #expect(flashOff.popupFadeOnly && !flashOn.popupFadeOnly)
     }
@@ -86,7 +89,8 @@ final class FakeAudio: FeelAudioOutput {
         #expect(!slow.speedLines && !slow.motionBlur && slow.motionBlurAmount == 0)
         let fast = FeelPlanner.speedState(speedMps: 48, tuning: t, reduceMotion: false)
         #expect(fast.speedLines && fast.motionBlur && fast.fovWidening)
-        #expect(abs(fast.motionBlurAmount - 0.5) < 0.001)
+        let se = t.speedEffects
+        #expect(abs(fast.motionBlurAmount - min(max((48 - se.motionBlurFromMps) / (se.maxMotionBlurAtMps - se.motionBlurFromMps), 0), 1)) < 0.001)
         let calm = FeelPlanner.speedState(speedMps: 48, tuning: t, reduceMotion: true)
         #expect(!calm.speedLines && !calm.motionBlur && !calm.fovWidening)
     }
@@ -94,7 +98,8 @@ final class FakeAudio: FeelAudioOutput {
     @Test func strongestHapticWinsAndNoneIsSilent() throws {
         let t = try Self.loadTuning()
         let h = try #require(FeelPlanner.strongestHaptic(of: [.nearMiss, .wreck, .crash], tuning: t))
-        #expect(h.level.intensity == 1.0 && h.seconds == 0.3)
+        let wreckT = try #require(t.events["wreck"])
+        #expect(h.level == t.haptics[wreckT.haptic] && h.seconds == wreckT.hapticSeconds)
         #expect(FeelPlanner.strongestHaptic(of: [.chainBreak, .cameraWarning], tuning: t) == nil)
     }
 
@@ -104,7 +109,9 @@ final class FakeAudio: FeelAudioOutput {
         p.onVisualEffect = { visuals.append($0) }
         p.react(events: [Self.contact(.crash)], speedMps: 10, running: true)
         #expect(a.cues == [.crash])
-        #expect(h.plays.count == 1 && h.plays[0].intensity == 0.6 && h.plays[0].seconds == 0.2)
+        let crashT = try #require(Self.loadTuning().events["crash"])
+        let level = try #require(Self.loadTuning().haptics[crashT.haptic])
+        #expect(h.plays.count == 1 && h.plays[0].intensity == level.intensity && h.plays[0].seconds == crashT.hapticSeconds)
         #expect(visuals.map(\.cue) == [.crash])
         p.setHapticsEnabled(false)
         p.react(events: [Self.contact(.wreck)], speedMps: 10, running: true)
@@ -125,9 +132,10 @@ final class FakeAudio: FeelAudioOutput {
 
     @MainActor @Test func continuousLayersTrackSpeedAndRunPhase() throws {
         let (p, _, a) = try Self.player()
+        let t = try Self.loadTuning()
         p.react(events: [], speedMps: 48, running: true)
         p.react(events: [], speedMps: 10, running: false)
-        #expect(a.continuous[0].running && a.continuous[0].high && abs(a.continuous[0].fraction - 0.8) < 0.001)
+        #expect(a.continuous[0].running && a.continuous[0].high && abs(a.continuous[0].fraction - min(48 / t.speedEffects.maxMotionBlurAtMps, 1)) < 0.001)
         #expect(!a.continuous[1].running && !a.continuous[1].high)
         p.setEffectsVolume(0.5)
         #expect(a.volume == 0.5)
@@ -141,5 +149,86 @@ final class FakeAudio: FeelAudioOutput {
             #expect(samples.contains { abs($0) > 0.01 }, "\(cue) is silent")
             #expect(samples.allSatisfy { $0.isFinite && abs($0) <= 1 })
         }
+    }
+
+    @Test func heatUpOnlyWhenHeatRisesAndMeterTickAndTapAreUnmapped() {
+        var heat = 0
+        #expect(FeelPlanner.cues(for: [.heatChanged(1)], lastHeat: &heat) == [.heatUp])
+        #expect(FeelPlanner.cues(for: [.heatChanged(2)], lastHeat: &heat) == [.heatUp])
+        #expect(FeelPlanner.cues(for: [.heatChanged(1)], lastHeat: &heat) == [])   // cooling is silent
+        #expect(FeelPlanner.cues(for: [.heatChanged(1)], lastHeat: &heat) == [])   // unchanged is silent
+        #expect(heat == 1)
+        var pursuit = 0
+        _ = FeelPlanner.cues(for: [.pursuitStarted(heat: 3)], lastHeat: &pursuit)
+        #expect(pursuit == 3)
+    }
+
+    @MainActor @Test func playerTracksHeatAcrossTicks() throws {
+        let (p, _, a) = try Self.player()
+        p.react(events: [.heatChanged(2)], speedMps: 0, running: true)
+        p.react(events: [.heatChanged(1)], speedMps: 0, running: true)
+        #expect(a.cues == [.heatUp])
+    }
+
+    @MainActor @Test func unchangedContinuousInputsDoNotReachAudio() throws {
+        let (p, _, a) = try Self.player()
+        p.react(events: [], speedMps: 30, running: true)
+        p.react(events: [], speedMps: 30.001, running: true)
+        p.react(events: [], speedMps: 30, running: true)
+        #expect(a.continuous.count == 1)
+        p.react(events: [], speedMps: 45, running: true)
+        #expect(a.continuous.count == 2)
+        p.stopAll()
+        p.react(events: [], speedMps: 45, running: true)   // loops were stopped: must re-assert
+        #expect(a.continuous.count == 3)
+    }
+
+    @MainActor @Test func reduceMotionIsReadOnlyWhenCuesExist() throws {
+        var reads = 0
+        let p = FeelPlayer(tuning: try Self.loadTuning(), mphPerMps: 2.236_94, haptics: FakeHaptics(), audio: FakeAudio(),
+                           systemReduceMotion: { reads += 1; return false })
+        p.react(events: [], speedMps: 10, running: true)
+        #expect(reads == 0)
+        p.react(events: [.go], speedMps: 10, running: true)
+        #expect(reads == 1)
+    }
+
+    @MainActor @Test func warmUpIsForwardedToAudio() throws {
+        final class Spy: FeelAudioOutput {
+            var warmed = 0
+            func play(_ cue: FeelCue) {}
+            func warmUp() { warmed += 1 }
+            func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool) {}
+            func setEffectsVolume(_ volume: Double) {}
+            func stopAll() {}
+        }
+        let spy = Spy()
+        let p = FeelPlayer(tuning: try Self.loadTuning(), mphPerMps: 2.236_94, haptics: FakeHaptics(), audio: spy, systemReduceMotion: { false })
+        p.warmUp()
+        #expect(spy.warmed == 1)
+    }
+
+    @MainActor @Test func synthAudioResetRequeuesLoopsAndSurvivesNoDevice() {
+        let audio = SynthFeelAudio()
+        audio.warmUp()
+        audio.warmUp()   // idempotent
+        audio.loopsStarted = true
+        audio.handleEngineReset()   // route change or interruption: loops must be restartable
+        #expect(!audio.loopsStarted)
+        audio.loopsStarted = true
+        audio.handleInterruption(typeRaw: nil)   // unknown type: ignored
+        audio.updateContinuous(running: false, speedFraction: 0, highSpeed: false)
+        audio.setEffectsVolume(2)
+        audio.stopAll()
+    }
+
+    @MainActor @Test func hapticsOutputTracksEngineStateAndNeverCrashesWithoutHardware() {
+        let out = CoreHapticsOutput()
+        out.play(intensity: 2, sharpness: -1, seconds: 0.05)   // clamps; no-op where unsupported
+        out.handleStopped()
+        #expect(!out.engineRunning)
+        out.handleReset()
+        #expect(!out.engineRunning)
+        out.play(intensity: 0.5, sharpness: 0.5, seconds: 0.05)
     }
 }

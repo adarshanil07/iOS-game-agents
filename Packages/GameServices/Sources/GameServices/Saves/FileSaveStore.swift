@@ -82,9 +82,12 @@ public actor FileSaveStore: SaveStore {
             }
         }
 
+        // A newer-format file in either slot means a newer app wrote it: never overwrite it, even if the other
+        // slot gave us something readable to show.
+        if sawNewer { blocked = .unsupportedNewerFormat }
+
         guard let (loaded, envelope, fromPrimary) = chosen else {
-            if sawNewer { blocked = .unsupportedNewerFormat }
-            else if key == nil { blocked = .keyUnavailable }
+            if !sawNewer, key == nil { blocked = .keyUnavailable }
             let fresh = SaveGame.fresh(starterCar: starterCar)
             return SaveLoadResult(save: fresh, repairedFields: sawFile && !sawNewer ? ["save"] : [], wasFresh: !sawFile)
         }
@@ -94,10 +97,10 @@ public actor FileSaveStore: SaveStore {
         let (repaired, fixed) = SaveRepair.repair(current, starterCar: starterCar, limits: limits)
 
         guard let key else {
-            blocked = .keyUnavailable   // read-only: nothing is created, signed or written
+            if !sawNewer { blocked = .keyUnavailable }   // read-only: nothing is created, signed or written
             return SaveLoadResult(save: repaired, repairedFields: fixed, wasFresh: false)
         }
-        if fromPrimary, !envelope.isValid(key: key) {
+        if fromPrimary, !sawNewer, !envelope.isValid(key: key) {
             // A restore (or a hand edit): keep the repaired values, re-sign with this device's key, no tamper report.
             try? write(repaired, key: key, rotateBackup: false)
         }
@@ -115,6 +118,8 @@ public actor FileSaveStore: SaveStore {
 
     private func write(_ save: SaveGame, key: Data, rotateBackup: Bool) throws {
         let fm = FileManager.default
+        // Last line of defence, also covers `save` before any `load`: never replace a newer-format primary.
+        if case .newer = read(primaryURL) { blocked = .unsupportedNewerFormat; throw SaveError.unsupportedNewerFormat }
         let envelope = try SaveEnvelope.make(save, key: key)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
