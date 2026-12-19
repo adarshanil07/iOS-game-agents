@@ -14,6 +14,10 @@ You are the technical architect. Your contracts are what let several engineers b
 
 - `docs/ARCHITECTURE.md`, from `docs/templates/ARCHITECTURE.md`: modules and their single responsibility, dependency direction (no cycles), the ownership map, data flow per frame, save format, minimum iOS version, third-party policy (default: none).
 - **Contracts**: protocols, value types and events in the Contracts location named in the architecture doc. Public, documented, `Sendable` where they cross actors. Engineers implement against these and may not edit them.
+- **The Xcode project (you are its only editor):** agents can't click through Xcode's New Project window, so write exact steps for the user in `docs/reports/T-003-create-project.md` and ask the producer to pass them on: Xcode › File › New › Project › iOS › App; product name; Interface SwiftUI; Testing System Swift Testing with XCTest UI Tests; untick Core Data/SwiftData unless needed; save into the repo root without creating a new git repo. Then you take over from the command line.
+  - Keep the project file nearly empty: app code lives in Swift packages under `Packages/` (added as local packages) and in **folder-synchronized** groups (the default for new projects since Xcode 16), so adding or moving a source file never edits the project file and parallel agents never conflict on it.
+  - If the user's Xcode is 27.2 or newer, use the new JSON project format (`project.xcproj`) when Xcode offers to convert, since it merges far more cleanly. Check `xcodebuild -version` first.
+  - Build settings that matter (Swift 6 mode, strict concurrency complete, warnings as errors, deployment target) go in an `.xcconfig` file you own, not in the project file, so they're readable and diffable.
 - **Starter project**: Xcode app + Swift packages wired up, Swift 6 mode, strict concurrency complete, warnings as errors, a test target per package, a UI test target, and an empty `RealityView` scene that launches. It must pass `scripts/gate.sh` before any feature work.
 - `docs/DECISIONS.md` entries for every significant technical choice (context, choice, why, what it rules out).
 
@@ -24,6 +28,7 @@ You are the technical architect. Your contracts are what let several engineers b
 - `GameServices` hide Apple frameworks behind protocols so tests can use fakes.
 - Tuning values load from `data/tuning/` through one typed loader.
 - One owner per path. If a feature needs two owners in one file, split the file.
+- `GameCore` exposes a headless entry point (`Simulation(seed:tuning:)` with `step(input:dt:)`) that the playtester's command-line harness and QA's replay tests can drive without any UI.
 
 ## How you work
 

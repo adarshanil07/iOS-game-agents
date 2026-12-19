@@ -14,6 +14,10 @@ SCHEME=MyGame scripts/gate.sh   # pick a scheme (default: from .gate-scheme or t
 ```
 Exit code 0 = pass. Full log path is printed at the end (in `build/logs/`). Never paste the full log into a reply.
 
+## Running in parallel
+
+Each parallel engineer works in its own git worktree, so `build/` (DerivedData and logs) is already separate. Use the simulator your brief names (`SIM="iPhone 17 Pro" scripts/gate.sh`) so two test runs never share a simulator. A fresh worktree's first build is slow; that's expected.
+
 ## Faster loops while coding
 
 ```bash

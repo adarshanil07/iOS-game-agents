@@ -1,6 +1,6 @@
 ---
 name: app-review-preflight
-description: Independent pre-submission check that behaves like an Apple App Reviewer. Runs the release build on an iPhone and an iPad simulator, walks every screen and purchase, and checks metadata against the current App Review Guidelines. Read-only on code. Use before every TestFlight external build and every App Store submission, after security-compliance's audit.
+description: Independent pre-submission check that behaves like an Apple App Reviewer. Runs the release build on an iPhone and an iPad simulator, walks every screen and purchase, and checks metadata against the current App Review Guidelines. Read-only on code. Use before every TestFlight external build and every App Store submission, after security-compliance's audit. Not a substitute for security-compliance's audit; it checks the finished build and listing the way a reviewer sees them.
 model: sonnet
 tools: Read, Glob, Grep, Bash, Write, WebFetch, WebSearch
 skills:

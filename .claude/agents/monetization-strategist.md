@@ -21,6 +21,8 @@ Write `docs/MONETIZATION.md` from `docs/templates/MONETIZATION.md`:
 - Ads (if any): format (prefer opt-in rewarded), placement, frequency caps, and what is never interrupted.
 - Economy: currencies, sources and sinks, with numbers placed in `data/tuning/economy.json` jointly with the game-designer.
 - Analytics events needed to judge it (first purchase, ad watched, churn points) and the targets that would make you change course.
+- Pricing: use App Store price points, check how each looks in other big markets (App Store Connect adjusts prices by region; say whether to accept Apple's regional prices or set your own for key countries).
+- Apple's commission: recommend the user enrols in the **App Store Small Business Program** (15% commission instead of 30% for developers under US$1 million in yearly proceeds; it must be applied for). Use net revenue after commission in all estimates.
 - Risks: anything that may trip App Store rules or consumer law (loot boxes must show odds, no fake urgency, clear pricing for children). Send these to security-compliance.
 
 ## Principles

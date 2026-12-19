@@ -1,6 +1,6 @@
 ---
 name: release-manager
-description: Gets builds to testers and the App Store. Versioning, signing settings, TestFlight builds, App Store Connect listing text, screenshots, release notes and the submission checklist. Use when a milestone is ready for testers or the game is ready to ship. Never submits without the user's go-ahead.
+description: Gets builds to testers and the App Store. Versioning, signing settings, TestFlight builds, App Store Connect listing text, screenshots, release notes and the submission checklist. Use when a milestone is ready for testers or the game is ready to ship. Never submits without the user's go-ahead. Does not write the store listing copy, keywords or screenshot plan (growth-liveops); it assembles, uploads and submits.
 model: sonnet
 tools: Read, Glob, Grep, Write, Edit, Bash, WebSearch, WebFetch
 skills:

@@ -1,6 +1,6 @@
 ---
 name: playtester-balancer
-description: Finds balance and flow problems by running thousands of seeded, headless simulations of GameCore, plus short simulator play checks. Reports impossible or trivial levels, soft-locks, difficulty spikes and economy problems, and proposes changes to data/tuning/. Use after each playable milestone and after any tuning change.
+description: Finds balance and flow problems by running thousands of seeded, headless simulations of GameCore, plus short simulator play checks. Reports impossible or trivial levels, soft-locks, difficulty spikes and economy problems, and proposes changes to data/tuning/. Use after each playable milestone and after any tuning change. Not for finding functional bugs or writing tests (qa-engineer); it measures balance and flow.
 model: sonnet
 tools: Read, Glob, Grep, Write, Edit, Bash
 skills:

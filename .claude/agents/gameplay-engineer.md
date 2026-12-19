@@ -1,6 +1,6 @@
 ---
 name: gameplay-engineer
-description: Implements game rules in GameCore (pure, deterministic Swift) and the 3D world in GameWorld (RealityKit entities, components, systems, input, camera). Use for any task whose paths are in those packages. Can run as two copies on non-overlapping paths.
+description: Implements game rules in GameCore (pure, deterministic Swift) and the 3D world in GameWorld (RealityKit entities, components, systems, input, camera). Use for any task whose paths are in those packages. Can run as two copies on non-overlapping paths. Turns raw touches into game actions inside the 3D view; not for SwiftUI screens, the HUD or services (platform-ui-engineer).
 model: sonnet
 tools: Agent, Read, Glob, Grep, Write, Edit, Bash
 skills:

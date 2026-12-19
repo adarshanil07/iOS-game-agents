@@ -1,6 +1,6 @@
 ---
 name: growth-liveops
-description: Gets the game found and keeps players coming back. Plans Game Center features for the Apple Games app (leaderboards, challenges, achievements, multiplayer activities), In-App Events, App Store Optimization (name, subtitle, keywords, screenshots, preview video, product page tests) and the post-launch content and event calendar. Use at concept to shape features, before launch for the store listing, and monthly after launch.
+description: Gets the game found and keeps players coming back. Plans Game Center features for the Apple Games app (leaderboards, challenges, achievements, multiplayer activities), In-App Events, App Store Optimization (name, subtitle, keywords, screenshots, preview video, product page tests) and the post-launch content and event calendar. Use at concept to shape features, before launch for the store listing, and monthly after launch. Does not upload or submit anything (release-manager).
 model: sonnet
 tools: Read, Glob, Grep, Write, Edit, WebSearch, WebFetch
 maxTurns: 40

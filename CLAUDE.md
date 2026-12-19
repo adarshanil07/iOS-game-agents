@@ -22,6 +22,7 @@ The Architect fixes the exact module list in `docs/ARCHITECTURE.md`. The default
 | `Packages/GameServices` | Saves, StoreKit, Game Center, audio, haptics, analytics, App Attest. | platform-ui-engineer |
 | `App/` and `Packages/GameUI` | App entry, SwiftUI menus, HUD, settings, onboarding. | platform-ui-engineer |
 | `Packages/*/Contracts` or `GameCore/Contracts` | Protocols and shared types every module talks through. | technical-architect only |
+| `*.xcodeproj`, `*.xcworkspace`, `Config/*.xcconfig`, `Package.swift` files | Project and build settings. Source files go in packages or folder-synced groups, so adding a file never edits these. | technical-architect only |
 | `Tests/`, `UITests/`, `Packages/*/Tests` | Tests. | qa-engineer (engineers may add unit tests for their own code) |
 | `data/tuning/*.json` | Every gameplay number: speeds, costs, health, timers, prices. | game-designer (balancer proposes changes) |
 | `Assets/`, asset catalogs, `docs/CREDITS.md` | Models, textures, audio, fonts and their licences. | art-audio |
@@ -60,6 +61,10 @@ An engineer gets **3 fix attempts** on a failing gate, then reports `blocked` wi
 - Gameplay numbers live in `data/tuning/`. Balance by editing JSON, not code.
 - Load a skill only when your task needs it.
 - Do not re-run a gate that passed if nothing changed since.
+
+## Learn once
+
+`docs/LESSONS.md` holds one-line lessons from past mistakes, tagged by role. Before starting a task, read the lines tagged with your role (Grep for `[your-role]`). The producer maintains it.
 
 ## Task format (`docs/TASKS.md`)
 

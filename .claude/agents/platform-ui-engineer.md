@@ -1,6 +1,6 @@
 ---
 name: platform-ui-engineer
-description: Implements the app shell and platform services. SwiftUI menus, HUD, settings, onboarding, saves, StoreKit 2 purchases, Game Center, audio playback, haptics, analytics, App Attest, and app lifecycle. Use for tasks whose paths are in App/, GameUI or GameServices.
+description: Implements the app shell and platform services. SwiftUI menus, HUD, settings, onboarding, saves, StoreKit 2 purchases, Game Center, audio playback, haptics, analytics, App Attest, and app lifecycle. Use for tasks whose paths are in App/, GameUI or GameServices. Owns SwiftUI screens and the HUD overlay; not for touch handling inside the 3D world or game rules (gameplay-engineer).
 model: sonnet
 tools: Agent, Read, Glob, Grep, Write, Edit, Bash, WebSearch, WebFetch
 skills:

@@ -1,6 +1,6 @@
 ---
 name: security-compliance
-description: Keeps the game safe from exploits and keeps the user out of trouble. Reviews cheating, save tampering, fake purchases and leaderboard abuse, plus copyright and trademark, licences, App Store Review Guidelines, privacy manifest and tracking consent, children's privacy and data laws. Can block a merge or release. Use on architecture, on any change to purchases, saves, network, leaderboards, analytics, ads, third-party code or assets, and for a full audit before every release.
+description: Keeps the game safe from exploits and keeps the user out of trouble. Reviews cheating, save tampering, fake purchases and leaderboard abuse, plus copyright and trademark, licences, App Store Review Guidelines, privacy manifest and tracking consent, children's privacy and data laws. Can block a merge or release. Use on architecture, on any change to purchases, saves, network, leaderboards, analytics, ads, third-party code or assets, and for a full audit before every release. Not for the final reviewer-style walkthrough of the build and listing (app-review-preflight); this agent owns the rules, policies and code-level protections.
 model: opus
 tools: Read, Glob, Grep, Bash, Write, Edit, WebSearch, WebFetch
 maxTurns: 50
