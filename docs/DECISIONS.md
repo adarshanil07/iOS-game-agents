@@ -72,3 +72,6 @@ security-compliance rejected a fixed Time Trial van spot (trafficSeed) under SEC
 
 ## 2026-12-19 · D-P11 Slice goes to internal TestFlight (user)
 The user wants the vertical slice on TestFlight once it passes QA. Internal testing only (the user's own team; no App Review). The upload itself still needs the user's explicit "go" at that moment (D-P01 excludes uploads). Prerequisites the user does: App Store Connect app record for bundle ID com.adarshanil.londondrive, agreements accepted, Xcode signed in to the developer team, TestFlight app on the iPhone.
+
+## 2026-12-19 · D-P12 Apple Team ID kept out of the public repo (producer)
+The user supplied the Apple Developer Team ID. It is not a secret, but the repo is public, so it lives in git-ignored `secrets/apple-team-id.txt`. The architect wires signing through a git-ignored `Config/Signing.local.xcconfig` (DEVELOPMENT_TEAM) that is optional for simulator builds; release-manager uses it for archives. The App Store Connect app record and internal tester group exist (user, D-P11).

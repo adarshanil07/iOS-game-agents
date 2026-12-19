@@ -60,10 +60,11 @@ acceptance:
 
 ## T-020b Bundle route files; ARCHITECTURE "M&S" example → "A&Z"; HUDSnapshot gains nearest traffic ahead (m) for tutorial step 3 (from T-028)
 owner: technical-architect · status: todo
-paths: LondonDrive.xcodeproj, docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**
+paths: LondonDrive.xcodeproj, Config/**, scripts/gate.sh, docs/ARCHITECTURE.md, Packages/GameCore/Sources/CoreContracts/**, Packages/*/Package.swift
 depends: T-020
 acceptance:
 - Route files bundled; HUDSnapshot nearest traffic ahead (m)
+- Signing: optional git-ignored Config/Signing.local.xcconfig sets DEVELOPMENT_TEAM from secrets/apple-team-id.txt; simulator gate still passes without it (D-P12)
 - scripts/gate.sh runs every package's tests (GameServices tests were skipped in T-029); GameServices depends on WorldAssets (sounds)
 - Contracts: FeelPlaying gains setReduceMotion and setEffectsVolume
 - Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
