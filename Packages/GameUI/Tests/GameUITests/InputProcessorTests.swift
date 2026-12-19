@@ -1,4 +1,6 @@
 import CoreContracts
+import GameServices
+import GameWorld
 import Testing
 @testable import GameUI
 
@@ -82,5 +84,31 @@ import Testing
         var p = try make()
         p.drag(offsetPoints: .nan)
         #expect(p.frame(dt: 0.016).steerQ == 0)
+    }
+}
+
+@MainActor @Suite struct AccessibilitySteerTests {
+    @Test func adjustableStepsClampAndCentre() throws {
+        let model = RunViewModel(session: PreviewRunSession(), tuning: try TestData.tuning(),
+                                 settings: SettingsModel(store: InMemorySaveStore()), tutorialEnabled: false)
+        model.stepAccessibilitySteer(by: 1)
+        #expect(model.accessibilitySteer == 1)
+        model.stepAccessibilitySteer(by: 1)
+        #expect(model.accessibilitySteer == 1)
+        model.frame(dt: 0.016)
+        #expect(model.session.input.steer > 0.9)
+        model.stepAccessibilitySteer(by: -1); model.stepAccessibilitySteer(by: -1)
+        #expect(model.accessibilitySteer == -1)
+        model.setAccessibilitySteer(0)
+        #expect(model.accessibilitySteer == 0)
+    }
+
+    @Test func pauseReleasesAccessibilitySteer() throws {
+        let model = RunViewModel(session: PreviewRunSession(), tuning: try TestData.tuning(),
+                                 settings: SettingsModel(store: InMemorySaveStore()), tutorialEnabled: false)
+        model.setAccessibilitySteer(-1); model.gas(true)
+        model.pause()
+        #expect(model.accessibilitySteer == 0)
+        #expect(!model.processor.isGasHeld)
     }
 }

@@ -16,6 +16,8 @@ public final class RunViewModel: GameEventObserver {
     public private(set) var goVisibleUntilDriven: Double = 0.8
 
     private var lastInput: PlayerInput = .neutral
+    /// VoiceOver / Switch Control steering: -1 left, 0 centre, 1 right. Held until changed or released.
+    public private(set) var accessibilitySteer = 0
 
     public init(session: any RunSessionDriving, tuning: UITuning, settings: SettingsModel, tutorialEnabled: Bool) {
         self.session = session; self.tuning = tuning; self.settings = settings
@@ -57,6 +59,15 @@ public final class RunViewModel: GameEventObserver {
     public func endDrag() { processor.endDrag() }
     public func gas(_ held: Bool) { processor.setGas(held) }
     public func brake(_ held: Bool) { processor.setBrake(held) }
+    /// Moves the steering hold one step (VoiceOver adjustable: increment = right, decrement = left).
+    public func stepAccessibilitySteer(by delta: Int) {
+        setAccessibilitySteer(accessibilitySteer + delta)
+    }
+    public func setAccessibilitySteer(_ value: Int) {
+        accessibilitySteer = min(max(value, -1), 1)
+        if accessibilitySteer == 0 { processor.endDrag() }
+        else { processor.drag(offsetPoints: Double(accessibilitySteer) * processor.config.fullLockDragPoints) }
+    }
     public func tapReset() { processor.tap(.reset) }
 
     /// Called every frame by the controls view: samples touches into the session and feeds the tutorial.
@@ -78,10 +89,10 @@ public final class RunViewModel: GameEventObserver {
 
     // MARK: Actions
 
-    public func pause() { guard result == nil else { return }; processor.releaseAll(); session.isPaused = true }
+    public func pause() { guard result == nil else { return }; accessibilitySteer = 0; processor.releaseAll(); session.isPaused = true }
     public func resume() { showSettings = false; session.isPaused = false }
-    public func restart() { processor.releaseAll(); showSettings = false; session.restart() }
-    public func quit() { processor.releaseAll(); showSettings = false; session.quit() }
+    public func restart() { accessibilitySteer = 0; processor.releaseAll(); showSettings = false; session.restart() }
+    public func quit() { accessibilitySteer = 0; processor.releaseAll(); showSettings = false; session.quit() }
     public func skipTutorial() { tutorial.skip(); settings.markTutorialCompleted() }
 
     // MARK: GameEventObserver
@@ -89,7 +100,7 @@ public final class RunViewModel: GameEventObserver {
     public func handle(_ events: [GameEvent], hud: HUDSnapshot) {
         tutorial.handle(events)
         for e in events {
-            if case .ended = e { processor.releaseAll() }
+            if case .ended = e { accessibilitySteer = 0; processor.releaseAll() }
         }
     }
 }

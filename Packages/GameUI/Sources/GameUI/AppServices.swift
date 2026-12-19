@@ -21,6 +21,7 @@ public struct AppServices {
 
     public init(flags: FeatureFlags, saves: any SaveStore, ads: any AdProvider,
                 leaderboards: any LeaderboardService, age: any AgeAssuranceService, feel: (any FeelPlaying)? = nil,
+                // TODO(T-031): replace PreviewRunSession with the real RunSession as the default makeSession.
                 makeSession: @escaping @MainActor () -> any RunSessionDriving = { PreviewRunSession.fromLaunchArguments() },
                 loadTuning: @escaping @MainActor () throws -> UITuning = { try UITuning.loadFromBundle() }) {
         self.flags = flags; self.saves = saves; self.ads = ads; self.leaderboards = leaderboards; self.age = age

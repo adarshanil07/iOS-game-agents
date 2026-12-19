@@ -26,9 +26,11 @@ public enum HUDFormatting {
         return "+" + String(format: "%.1f", seconds) + " s"
     }
 
+    /// Built once: `IntegerFormatStyle` is a Sendable value, so this is safe to share and cheap per frame.
+    private static let pointsStyle = IntegerFormatStyle<Int>.number.locale(Locale(identifier: "en_GB"))
+
     public static func points(_ n: Int) -> String {
-        let f = NumberFormatter(); f.numberStyle = .decimal; f.locale = Locale(identifier: "en_GB")
-        return f.string(from: NSNumber(value: max(n, 0))) ?? "\(max(n, 0))"
+        max(n, 0).formatted(pointsStyle)
     }
 
     /// "x1.5" multiplier text; nil when there is no chain.
@@ -115,6 +117,7 @@ public struct HUDPalette: Hashable, Sendable {
               tuning.colourBlindModes.contains(mode) else { return nil }
         self.neutral = neutral; self.outline = outline
         switch mode {
+        // TODO(game-designer): move these palette literals into data/tuning/hud.json.
         case "tritanopia":
             // Blue/yellow confusion: use teal vs vermilion, which stay apart.
             self.good = RGB(r: 0.0, g: 0.62, b: 0.55)

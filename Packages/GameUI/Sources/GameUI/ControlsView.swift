@@ -26,7 +26,16 @@ struct ControlsView: View {
                         )
                         .accessibilityElement()
                         .accessibilityLabel("Steering area")
-                        .accessibilityHint("Drag left or right to steer")
+                        .accessibilityHint("Swipe up or down to steer right or left. Centre releases the wheel.")
+                        .accessibilityValue(["Left", "Centre", "Right"][model.accessibilitySteer + 1])
+                        .accessibilityAdjustableAction { direction in
+                            switch direction {
+                            case .increment: model.stepAccessibilitySteer(by: 1)
+                            case .decrement: model.stepAccessibilitySteer(by: -1)
+                            @unknown default: break
+                            }
+                        }
+                        .accessibilityAction(named: "Centre") { model.setAccessibilitySteer(0) }
                         .accessibilityIdentifier("steerZone")
                     Spacer(minLength: 0)
                 }
@@ -34,11 +43,11 @@ struct ControlsView: View {
                     Pedal(title: "BRAKE", icon: "chevron.down.circle.fill",
                           diameter: max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints),
                           tint: .red, highlighted: highlight == "brakePedal", reduceMotion: reduceMotion,
-                          id: "brakePedal") { model.brake($0) }
+                          isPaused: model.isPaused, id: "brakePedal") { model.brake($0) }
                     Pedal(title: "GAS", icon: "chevron.up.circle.fill",
                           diameter: max(pedals.gasDiameterPoints * scale, pedals.minHitTargetPoints),
                           tint: Color(model.palette.good), highlighted: highlight == "gasPedal",
-                          reduceMotion: reduceMotion, id: "gasPedal") { model.gas($0) }
+                          reduceMotion: reduceMotion, isPaused: model.isPaused, id: "gasPedal") { model.gas($0) }
                 }
                 .padding(.trailing, inset)
                 .padding(.bottom, inset / 2)
@@ -71,10 +80,18 @@ struct Pedal: View {
     var tint: Color
     var highlighted: Bool
     var reduceMotion: Bool
+    var isPaused = false
     var id: String
     var onHold: (Bool) -> Void
     @State private var held = false
+    @ScaledMetric(relativeTo: .title) private var textScale: CGFloat = 1
     @State private var pulse = false
+
+    private func setHeld(_ now: Bool) {
+        guard now != held else { return }
+        held = now
+        onHold(now)
+    }
 
     var body: some View {
         ZStack {
@@ -82,7 +99,7 @@ struct Pedal: View {
             Circle().stroke(.white.opacity(0.9), lineWidth: highlighted ? 6 : 3)
             VStack(spacing: 0) {
                 Image(systemName: icon).font(.system(size: diameter * 0.32, weight: .bold))
-                Text(title).font(.system(size: max(17, diameter * 0.17), weight: .heavy, design: .rounded))
+                Text(title).font(.system(size: max(17, diameter * 0.17) * min(textScale, 1.3), weight: .heavy, design: .rounded))
             }
             .foregroundStyle(.white)
         }
@@ -91,14 +108,17 @@ struct Pedal: View {
         .contentShape(.circle)
         .gesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { _ in if !held { held = true; onHold(true) } }
-                .onEnded { _ in held = false; onHold(false) }
+                .onChanged { _ in setHeld(true) }
+                .onEnded { _ in setHeld(false) }
         )
         .accessibilityElement()
         .accessibilityLabel(title == "GAS" ? "Gas pedal" : "Brake pedal")
         .accessibilityHint("Hold to \(title == "GAS" ? "accelerate" : "brake")")
+        .accessibilityValue(held ? "Held" : "Released")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { setHeld(!held) }   // VoiceOver / Switch Control: activate toggles the hold
         .accessibilityIdentifier(id)
+        .onChange(of: isPaused) { _, paused in if paused { held = false } }  // model already released the input
         .onChange(of: highlighted) { _, now in
             if now && !reduceMotion { withAnimation(.easeInOut(duration: 0.6).repeatForever()) { pulse = true } }
             else { withAnimation(nil) { pulse = false } }

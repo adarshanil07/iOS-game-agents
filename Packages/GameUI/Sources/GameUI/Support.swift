@@ -4,6 +4,7 @@ import Foundation
 import GameServices
 import GameWorld
 import Observation
+import os
 import SwiftUI
 
 /// Player settings, persisted through the `SaveStore` (the slice uses the in-memory store until T-029/T-031).
@@ -15,6 +16,7 @@ public final class SettingsModel {
     private let starterCar: CarID
     private let feel: (any FeelPlaying)?
     private var persistTask: Task<Void, Never>?
+    private static let log = Logger(subsystem: "GameUI", category: "settings")
 
     public init(store: any SaveStore, starterCar: CarID = "nippy", feel: (any FeelPlaying)? = nil,
                 initial: PlayerSettings = .defaults, tutorialCompleted: Bool = false) {
@@ -33,6 +35,8 @@ public final class SettingsModel {
         feel?.setHapticsEnabled(s.hapticsEnabled)
     }
 
+    isolated deinit { persistTask?.cancel() }
+
     public func markTutorialCompleted() { guard !tutorialCompleted else { return }; tutorialCompleted = true; persist() }
 
     /// Effective Reduce Motion: the in-game switch OR the system setting.
@@ -41,12 +45,15 @@ public final class SettingsModel {
     private func persist() {
         feel?.setHapticsEnabled(values.hapticsEnabled)
         let previous = persistTask
+        previous?.cancel()   // a newer snapshot supersedes it; `values` always holds the latest
         let settings = values, done = tutorialCompleted, store = store, car = starterCar
         persistTask = Task {
             await previous?.value
+            guard !Task.isCancelled else { return }
             var r = await store.load(starterCar: car)
             r.save.settings = settings; r.save.tutorialCompleted = done
-            try? await store.save(r.save)
+            do { try await store.save(r.save) }
+            catch { Self.log.error("Settings save failed: \(String(describing: type(of: error)), privacy: .public)") }
         }
     }
 }
@@ -67,12 +74,15 @@ public final class PreviewRunSession: RunSessionDriving {
     /// The shell's stand-in session. `-uiScenario speeding|results` (launch argument) picks a fixed state for
     /// screenshots and UI tests; the default is a running HUD.
     public static func fromLaunchArguments(_ args: [String] = ProcessInfo.processInfo.arguments) -> PreviewRunSession {
+        #if DEBUG
         let scenario = args.firstIndex(of: "-uiScenario").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
         switch scenario {
         case "speeding": return PreviewRunSession(hud: .previewSpeeding)
         case "results": return PreviewRunSession(hud: .previewRunning, result: .previewFinished)
-        default: return PreviewRunSession()
+        default: break
         }
+        #endif
+        return PreviewRunSession()
     }
 
     public func restart() { restartCount += 1; result = nil; isPaused = false; hud = .previewCountdown }

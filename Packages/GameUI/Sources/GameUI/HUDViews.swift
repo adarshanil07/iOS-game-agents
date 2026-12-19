@@ -12,9 +12,10 @@ private struct OutlinedText: View {
     var size: CGFloat
     var weight: Font.Weight = .bold
     var colour: Color = .white
+    @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
     var body: some View {
         Text(text)
-            .font(.system(size: max(size, 17), weight: weight, design: .rounded))
+            .font(.system(size: max(size, 17) * min(scale, 1.4), weight: weight, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(colour)
             .shadow(color: .black.opacity(0.85), radius: 0, x: 1, y: 1)
@@ -56,11 +57,15 @@ struct HUDView: View {
                 CentrePrompts(model: model, hud: hud, palette: palette, reduceMotion: reduceMotion)
                 Spacer()
             }
-            // Bottom centre
+            // Bottom left, above the steer zone, clear of the car (bottom centre) and the pedals (bottom right).
             VStack {
                 Spacer()
-                Speedometer(speed: hud.speedMph, limit: hud.limitMph, over: model.isOverLimit,
-                            size: model.tuning.hud.speedReadoutPoints, palette: palette, reduceMotion: reduceMotion)
+                HStack {
+                    Speedometer(speed: hud.speedMph, limit: hud.limitMph, over: model.isOverLimit,
+                                size: model.tuning.hud.speedReadoutPoints, palette: palette, reduceMotion: reduceMotion)
+                        .allowsHitTesting(false)
+                    Spacer(minLength: 0)
+                }
             }
         }
         .padding(.horizontal, model.tuning.controls.pedals.safeAreaInsetPoints / 2)
@@ -174,8 +179,10 @@ struct Speedometer: View {
     var palette: HUDPalette
     var reduceMotion: Bool
     @State private var pulse = false
+    @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
 
     var body: some View {
+        let dial = size * 2.1 * min(scale, 1.4)
         HStack(spacing: 14) {
             ZStack {
                 Circle().fill(.black.opacity(0.55))
@@ -190,7 +197,7 @@ struct Speedometer: View {
                     OutlinedText(text: HUDFormatting.speedUnit, size: 17, weight: .semibold)
                 }
             }
-            .frame(width: size * 2.1, height: size * 2.1)
+            .frame(width: dial, height: dial)
             .overlay(alignment: .topTrailing) {
                 if over {
                     Image(systemName: "exclamationmark.triangle.fill").font(.title2)
@@ -201,7 +208,7 @@ struct Speedometer: View {
             Roundel(limit: limit)
                 .scaleEffect(over && pulse ? 1.15 : 1)
         }
-        .frame(height: size * 2.1)
+        .frame(height: dial)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(HUDFormatting.speedAccessibility(speed: speed, limit: limit, over: over))
         .accessibilityIdentifier("speedometer")
@@ -218,13 +225,15 @@ struct Speedometer: View {
 /// UK speed-limit roundel: white disc, red ring, black number.
 struct Roundel: View {
     var limit: Int
+    @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
     var body: some View {
+        let d = 66 * min(scale, 1.4)
         ZStack {
             Circle().fill(.white)
             Circle().stroke(Color(red: 0.8, green: 0.05, blue: 0.1), lineWidth: 7)
-            Text("\(limit)").font(.system(size: 28, weight: .heavy, design: .rounded)).foregroundStyle(.black).monospacedDigit()
+            Text("\(limit)").font(.system(size: 28 * min(scale, 1.4), weight: .heavy, design: .rounded)).foregroundStyle(.black).monospacedDigit()
         }
-        .frame(width: 66, height: 66)
+        .frame(width: d, height: d)
         .shadow(color: .black.opacity(0.4), radius: 2)
     }
 }
