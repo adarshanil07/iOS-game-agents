@@ -66,3 +66,6 @@ T-021 found that both real fixed cameras on r1s1 (OSM nodes 256248047, 143012808
 
 ## 2026-12-19 · D-P09 Repo stays public; commit 76d4eeb history left as is (user)
 The user accepted the remaining risk in D-P05: the repo stays public and the pushed commit that holds real shop names is not rewritten.
+
+## 2026-12-19 · D-P10 Time Trial van spot is random per run (producer)
+security-compliance rejected a fixed Time Trial van spot (trafficSeed) under SECURITY rule 8. The producer chose per-run van seeds (no rule change): the van has its own generator, so traffic and times stay comparable; the van seed is saved with the run result and ghost. A fixed spot would need the user to approve a rule 8 exception.

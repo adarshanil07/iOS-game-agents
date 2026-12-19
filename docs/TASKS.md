@@ -79,7 +79,8 @@ spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
 acceptance:
 - As in the architect report T-025
 - Fixed cameras only enforce their own carriageway (`carriageway` in level data); r1s1 cam1/cam2 never flash the westbound player; a test proves it
-- The mobile van (spot drawn from the run seed out of the level's candidates) enforces the player with the same rules and values from tuning; a test proves a flash above the limit and none below
+- The mobile van (spot drawn from its own van seed out of the level's candidates; enforcement.json vanSeedSource: Time Trial fresh per run, saved with result and ghost) enforces the player
+- Traffic is identical when only the van seed differs; a test proves it with the same rules and values from tuning; a test proves a flash above the limit and none below
 
 ## T-033 Camera van design, traffic sizes, r1s1 text fixes (on the T-021 branch; T-021 merges after this)
 owner: game-designer · status: doing
