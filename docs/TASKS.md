@@ -337,7 +337,7 @@ acceptance:
 - GDD states whether a van pass with the player speeding but sight blocked counts as cameraPassedLegally for Clean Licence scoring
 
 ## T-020e Gate fails closed on summary parse errors; ARCHITECTURE decisions
-owner: technical-architect · status: doing
+owner: technical-architect · status: done
 paths: scripts/gate.sh, docs/ARCHITECTURE.md, docs/DECISIONS.md (D-A entries only)
 depends: T-020b
 spec: T-020b code review shoulds 1-2
