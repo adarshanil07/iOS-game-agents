@@ -81,7 +81,7 @@ acceptance:
 - RoadGraph conforms to RoadQuerying with non-optional startPose (construction throws on an empty route); StraightRoad start pose matches its start line
 
 ## T-025 Speed cameras: fixed (AI traffic) and mobile van (player)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: review
 paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/EnforcementTests/**
 depends: T-003, T-033
 spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
@@ -118,6 +118,8 @@ depends: T-022, T-024, T-025
 acceptance:
 - As in the architect report T-023
 - Simulation constructs the real TrafficDirector(tuning:mphToMps:tags:) (T-024 note 1)
+- Simulation builds the real CameraEnforcer(tuning:mphToMps:road:run:) (throws), calls updateTraffic(_:) before step, applies ticket penalties once and the first-run no-fine rule; VanRunInfo.vanSeed fed from the T-020b contract vanSeed (T-025 report)
+- Test on the real r1s1 route: cam1/cam2 never flash the westbound player
 
 ## T-024b Traffic: opposing carriageway, signals and slice gaps
 owner: gameplay-engineer · status: todo
