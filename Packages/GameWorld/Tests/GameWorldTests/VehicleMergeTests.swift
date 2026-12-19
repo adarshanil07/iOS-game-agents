@@ -65,14 +65,79 @@ private func drawnTriangles(_ entity: Entity) -> Int {
         }
     }
 
-    @Test("a vehicle on a ramp is pitched to the gradient, so its wheels sit on the surface")
+    private func settle(_ pitch: Double, _ a: Pose, _ b: Pose, ticks: Int = 120) -> Double {
+        var p = pitch
+        for _ in 0..<ticks { p = VehicleSync.nextPitch(p, from: a, to: b, dt: 1.0 / 60) }
+        return p
+    }
+
+    @Test("a vehicle on a ramp settles to the gradient, flat road gives zero")
     func pitchFollowsRamp() {
-        let flat = VehicleSync.pitch(Pose(position: [0, 0, 0], yaw: 0), Pose(position: [0, 0, -1], yaw: 0))
-        #expect(abs(flat.angle) < 1e-6)
-        let up = VehicleSync.pitch(Pose(position: [0, 0, 0], yaw: 0), Pose(position: [0, 0.1, -1], yaw: 0))
-        let nose = up.act(SIMD3<Float>(0, 0, -1))
-        #expect(nose.y > 0.09 && nose.y < 0.1)
-        let still = VehicleSync.pitch(Pose(position: [0, 0, 0], yaw: 0), Pose(position: [0, 5, 0], yaw: 0))
-        #expect(abs(still.angle) < 1e-6)
+        let o = Pose(position: [0, 0, 0], yaw: 0)
+        #expect(abs(settle(0, o, Pose(position: [0, 0, -1], yaw: 0))) < 1e-9)
+        let up = settle(0, o, Pose(position: [0, 0.1, -1], yaw: 0))
+        #expect(abs(up - atan(0.1)) < 1e-3)
+    }
+
+    @Test("stopped on a ramp keeps its tilt")
+    func stoppedHolds() {
+        let o = Pose(position: [0, 3, 0], yaw: 0)
+        #expect(VehicleSync.nextPitch(0.12, from: o, to: o, dt: 1.0 / 60) == 0.12)
+        #expect(VehicleSync.nextPitch(0.12, from: o, to: Pose(position: [0, 3.05, 0.0005], yaw: 0), dt: 1.0 / 60) == 0.12)
+    }
+
+    @Test("reversing up a ramp tilts nose-up like driving up it")
+    func reverseSameSign() {
+        // Heading north (-Z), road rises to the north. Forward: climbs; reverse: slides back down.
+        let fwd = settle(0, Pose(position: [0, 0, 0], yaw: 0), Pose(position: [0, 0.1, -1], yaw: 0))
+        let rev = settle(0, Pose(position: [0, 0.1, -1], yaw: 0), Pose(position: [0, 0, 0], yaw: 0))
+        #expect(fwd > 0.09 && abs(fwd - rev) < 1e-9)
+        // Rotated heading (east, yaw -90 degrees): same result.
+        let yaw = -Double.pi / 2
+        let up = settle(0, Pose(position: [0, 0, 0], yaw: yaw), Pose(position: [1, 0.1, 0], yaw: yaw))
+        let back = settle(0, Pose(position: [1, 0.1, 0], yaw: yaw), Pose(position: [0, 0, 0], yaw: yaw))
+        #expect(up > 0.09 && abs(up - back) < 1e-9)
+    }
+
+    @Test("one height step in the road does not snap the tilt")
+    func stepDoesNotSnap() {
+        let p = VehicleSync.nextPitch(0, from: Pose(position: [0, 0, 0], yaw: 0), to: Pose(position: [0, 0.8, -1.4], yaw: 0), dt: 1.0 / 60)
+        #expect(p > 0 && p < VehicleSync.maxPitch * 0.25)
+        #expect(settle(0, Pose(position: [0, 0, 0], yaw: 0), Pose(position: [0, 0.8, -1.4], yaw: 0)) <= VehicleSync.maxPitch)
+    }
+
+    @Test("the ease does not depend on frame rate")
+    func rateIndependent() {
+        let a = Pose(position: [0, 0, 0], yaw: 0), b = Pose(position: [0, 0.1, -1], yaw: 0)
+        var p60 = 0.0, p120 = 0.0
+        for _ in 0..<30 { p60 = VehicleSync.nextPitch(p60, from: a, to: b, dt: 1.0 / 60) }
+        for _ in 0..<60 { p120 = VehicleSync.nextPitch(p120, from: a, to: b, dt: 1.0 / 120) }
+        #expect(abs(p60 - p120) < 1e-9)
+    }
+
+    @MainActor
+    @Test("tilt state is dropped on despawn and reset on teleport or id reuse")
+    func stateCleanup() async throws {
+        let sync = VehicleSync(models: try await SceneModels.load())
+        func car(_ id: UInt32, _ pose: Pose) -> VehicleState {
+            VehicleState(id: VehicleID(id), kind: .traffic(type: "hatchback"), pose: pose, speedMps: 5, steerAngle: 0,
+                         lane: nil, indicator: .none, lights: [], spinning: false, size: Vec3(4, 1.8, 1.5))
+        }
+        let player = car(0, Pose(position: [100, 0, 100], yaw: 0))
+        for i in 0..<30 {
+            sync.record(player: player, vehicles: [car(7, Pose(position: [0, 0.1 * Double(i), -Double(i)], yaw: 0))], dt: 1.0 / 60)
+        }
+        #expect((sync.pitch(of: VehicleID(7)) ?? 0) > 0.05)
+        // Teleport (more than 8 m in one tick) resets the tilt.
+        sync.record(player: player, vehicles: [car(7, Pose(position: [500, 50, 500], yaw: 0))], dt: 1.0 / 60)
+        #expect(sync.pitch(of: VehicleID(7)) == 0)
+        for i in 0..<30 {
+            sync.record(player: player, vehicles: [car(7, Pose(position: [500, 50 + 0.1 * Double(i), 500 - Double(i)], yaw: 0))], dt: 1.0 / 60)
+        }
+        // Despawn drops the state; a reused id starts from zero.
+        sync.record(player: player, vehicles: [], dt: 1.0 / 60)
+        #expect(sync.pitch(of: VehicleID(7)) == nil && sync.vehicleCount == 0)
+        sync.record(player: player, vehicles: [car(7, Pose(position: [0, 0, 0], yaw: 0))], dt: 1.0 / 60)
+        #expect(sync.pitch(of: VehicleID(7)) == 0)
     }
 }

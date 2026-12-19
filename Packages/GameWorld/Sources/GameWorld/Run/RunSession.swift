@@ -238,7 +238,7 @@ public final class RunSession: RunSessionDriving {
                 #endif
                 inputLog.append(input)
                 events += simulation.step(input: input, dt: dt)
-                sync.record(simulation.state)
+                sync.record(simulation.state, dt: dt)
                 if case .ended = simulation.state.phase { break }
             }
         }

@@ -77,3 +77,10 @@ Not verified: on-device frame rate and real draw-call counts (no counter in Real
 - Speed lines (28 draws) not batched: they move per frame, so one mesh would need a per-frame mesh rewrite, which is not small. Follow-up.
 - Follow-ups: hard-coded streaming radii, glass and lamp emission, police allowance in the draw estimate, bridge rt02 ends at y 6.2 but rt03 starts at 7 (route data step of 0.8 m).
 - Screens: T-027-driving.png (25 vehicles, 60 fps, 16.7 ms avg, simulator, debug) and T-027-driving-traffic.png (20 vehicles, a van and lorry close ahead with wheels).
+
+## Fix round 3: vehicle pitch
+- `VehicleSync.nextPitch` replaces the per-tick `pitch(a, b)`. Slope = climb over distance travelled along the vehicle's heading (so reversing up a ramp gives the same nose-up tilt), held while less than 3 mm per tick is travelled, eased with a 0.12 s time constant and capped at 1 rad/s, clamped to 20 degrees. Uses the fixed tick `dt` (passed from `RunSession`), so it does not depend on frame rate. The 0.8 m step at rt02 to rt03 now moves the tilt by about 2.5 degrees in a tick instead of snapping to the clamp.
+- State is two Doubles per vehicle inside `Tracked` (player: one pair), interpolated with the pose; it goes away with the entry on despawn, and is zeroed on a teleport (jump over 8 m) or when an id is reused after despawn. `removeAll` resets the player's.
+- Screenshot T-027-ramp.png: the Nippy climbing the r1s1 flyover approach at 9% of the route, body nose-up with wheels on the surface.
+- Correction to the screenshots note: the orange object in T-027-driving-traffic.png is not a camera gantry; it is a road-closed barrier on a side road.
+

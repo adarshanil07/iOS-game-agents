@@ -11,6 +11,9 @@ final class VehicleSync {
         var previous: Pose
         var current: Pose
         var stamp: UInt32
+        /// Smoothed nose-up angle (radians) at the previous and current tick.
+        var pitchPrevious: Double = 0
+        var pitch: Double = 0
     }
 
     let root = Entity()
@@ -20,6 +23,7 @@ final class VehicleSync {
     private var stamp: UInt32 = 0
     private(set) var player: (previous: Pose, current: Pose)?
     private var playerEntity: Entity?
+    private var playerPitch: (previous: Double, current: Double) = (0, 0)
 
     /// A jump bigger than this between two ticks is a teleport (respawn, reset), not motion to interpolate.
     static let teleportMetres = 8.0
@@ -28,13 +32,21 @@ final class VehicleSync {
 
     var vehicleCount: Int { tracked.count }
 
+    /// Current smoothed tilt of a tracked traffic vehicle (radians); nil once it has despawned.
+    func pitch(of id: VehicleID) -> Double? { tracked[id]?.pitch }
+
     /// Call once after every simulation tick with the new state.
-    func record(_ state: RunState) {
+    func record(_ state: RunState, dt: Double = 1.0 / 60) { record(player: state.player, vehicles: state.vehicles, dt: dt) }
+
+    func record(player playerState: VehicleState, vehicles: [VehicleState], dt: Double) {
         stamp &+= 1
-        recordPlayer(state.player)
-        for v in state.vehicles {
+        recordPlayer(playerState, dt: dt)
+        for v in vehicles {
             if var t = tracked[v.id] {
-                t.previous = Self.isTeleport(t.current, v.pose) ? v.pose : t.current
+                let jumped = Self.isTeleport(t.current, v.pose)
+                t.previous = jumped ? v.pose : t.current
+                t.pitchPrevious = jumped ? 0 : t.pitch
+                t.pitch = jumped ? 0 : Self.nextPitch(t.pitch, from: t.current, to: v.pose, dt: dt)
                 t.current = v.pose
                 t.stamp = stamp
                 tracked[v.id] = t
@@ -51,10 +63,13 @@ final class VehicleSync {
         }
     }
 
-    private func recordPlayer(_ v: VehicleState) {
+    private func recordPlayer(_ v: VehicleState, dt: Double) {
         if let p = player {
-            player = (Self.isTeleport(p.current, v.pose) ? v.pose : p.current, v.pose)
+            let jumped = Self.isTeleport(p.current, v.pose)
+            player = (jumped ? v.pose : p.current, v.pose)
+            playerPitch = jumped ? (0, 0) : (playerPitch.current, Self.nextPitch(playerPitch.current, from: p.current, to: v.pose, dt: dt))
         } else {
+            playerPitch = (0, 0)
             player = (v.pose, v.pose)
             if let entity = models.makeVehicle(for: v.kind, size: v.size) {
                 root.addChild(entity)
@@ -70,24 +85,35 @@ final class VehicleSync {
 
     /// Moves every entity to its pose `alpha` of the way from the previous tick to the current one.
     func apply(alpha: Double) {
-        for (_, t) in tracked { Self.place(t.entity, t.previous, t.current, alpha) }
-        if let p = player, let e = playerEntity { Self.place(e, p.previous, p.current, alpha) }
+        for (_, t) in tracked { Self.place(t.entity, t.previous, t.current, alpha, t.pitchPrevious, t.pitch) }
+        if let p = player, let e = playerEntity { Self.place(e, p.previous, p.current, alpha, playerPitch.previous, playerPitch.current) }
     }
 
-    private static func place(_ entity: Entity, _ a: Pose, _ b: Pose, _ alpha: Double) {
+    private static func place(_ entity: Entity, _ a: Pose, _ b: Pose, _ alpha: Double, _ pitchA: Double, _ pitchB: Double) {
         let (p, q) = RenderSpace.interpolate(a, b, alpha: alpha)
         entity.position = p
-        entity.orientation = q * pitch(a, b)
+        entity.orientation = q * simd_quatf(angle: Float(pitchA + (pitchB - pitchA) * alpha), axis: [1, 0, 0])
     }
 
-    /// Nose-up angle of the road under a vehicle, from its last tick's climb: a flat car on a ramp buries its
-    /// wheels in the surface, so the body follows the gradient. Zero when it is not moving along the ground.
-    static func pitch(_ a: Pose, _ b: Pose) -> simd_quatf {
+    /// Largest nose-up or nose-down tilt, radians (20 degrees).
+    static let maxPitch = 0.35
+    /// Below this much travel along the heading in one tick (metres) the vehicle counts as stopped and keeps its tilt.
+    static let stoppedRunMetres = 0.003
+    /// Time constant of the ease towards the slope, and the fastest the tilt may change (radians per second).
+    static let pitchTau = 0.12
+    static let maxPitchRate = 1.0
+
+    /// The new tilt after one tick of `dt` seconds. The slope is the climb over the distance travelled along the
+    /// vehicle's heading, so reversing up a ramp gives the same nose-up tilt as driving up it. A stopped vehicle
+    /// holds its tilt; a jump in height eases in instead of snapping.
+    static func nextPitch(_ current: Double, from a: Pose, to b: Pose, dt: Double) -> Double {
         let d = b.position - a.position
-        let run = (d.x * d.x + d.z * d.z).squareRoot()
-        guard run > 1e-4 else { return simd_quatf(angle: 0, axis: [1, 0, 0]) }
-        let angle = max(-0.35, min(0.35, atan2(d.y, run)))
-        return simd_quatf(angle: Float(angle), axis: [1, 0, 0])
+        let run = d.x * -sin(b.yaw) + d.z * -cos(b.yaw)
+        guard abs(run) > stoppedRunMetres, dt > 0 else { return current }
+        let target = max(-maxPitch, min(maxPitch, atan(d.y / run)))
+        let eased = (target - current) * (1 - exp(-dt / pitchTau))
+        let limit = maxPitchRate * dt
+        return current + max(-limit, min(limit, eased))
     }
 
     /// The player's interpolated position and yaw (for the camera).
@@ -109,5 +135,6 @@ final class VehicleSync {
         playerEntity?.removeFromParent()
         playerEntity = nil
         player = nil
+        playerPitch = (0, 0)
     }
 }
