@@ -128,7 +128,7 @@ acceptance:
 - Simulation zeroes the coin fine on the first run and acts on endsRun / breaksChain; traffic invariance across van seeds tested at Simulation level
 
 ## T-024b Traffic: opposing carriageway, signals and slice gaps
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**
 depends: T-024, T-022
 spec: docs/GDD.md §4.3, §9.1 item 4 (full traffic rules on both carriageways)
