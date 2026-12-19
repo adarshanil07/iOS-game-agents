@@ -313,7 +313,7 @@ acceptance:
 - £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
 
 ## T-034 Remove real shop/brand names from older docs (public repo)
-owner: security-compliance · status: todo
+owner: security-compliance · status: doing
 paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md, docs/SECURITY.md
 depends: none (producer authorises security-compliance to edit these docs for this purpose only)
 spec: docs/reports/T-020-T-021-security-compliance.md §1 should
