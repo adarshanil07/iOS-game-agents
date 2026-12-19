@@ -73,7 +73,7 @@ acceptance:
 - Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
 
 ## T-022 Road network
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: review
 paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Tests/CoreTestSupport/**
 depends: T-020
 acceptance:
@@ -347,6 +347,7 @@ depends: T-020
 spec: docs/reports/T-020-code-reviewer.md "Verify fix round 2"
 acceptance:
 - Shoulds 1-2 and the follow-ups fixed, each with a test; r1s1 output unchanged (byte-identical)
+- Underpass cover zones: rt17 is missing while rt16 and rt18 are covered; check and fix (T-022 note)
 - Pipeline sets CameraData.placement and uses CameraType(levelType:)
 - Pipeline writes Provenance.osmAttribution (SECURITY rule 5 string) instead of the short credit (LevelInput.swift:158), then rebuild; r1s1 length test points at 5289.78 m
 - Rebuild r1s1 after the designer moves r1s1_van4 atM to ≈4979 (side-road mouth, T-037 report); check vans still sit correctly
