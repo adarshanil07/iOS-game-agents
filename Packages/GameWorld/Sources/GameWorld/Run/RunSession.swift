@@ -326,8 +326,16 @@ public final class RunSession: RunSessionDriving {
             autopilotProgress = 0
             roadID = routeRoads[autopilotRoad]
         }
-        let lane = LaneRef(road: roadID, lane: min(1, road.lanes(of: roadID).count - 1))
         let p = player.pose.position
+        // The lane nearest the car (never one the road lacks), so a lane drop is a gentle drift, not a jump.
+        var lane = LaneRef(road: roadID, lane: 0)
+        var nearest = Double.infinity
+        for i in 0..<road.lanes(of: roadID).count {
+            let candidate = LaneRef(road: roadID, lane: i)
+            guard let q = road.pose(on: candidate, atDistance: autopilotProgress + 4) else { continue }
+            let dist = (q.position.x - p.x) * (q.position.x - p.x) + (q.position.z - p.z) * (q.position.z - p.z)
+            if dist < nearest { nearest = dist; lane = candidate }
+        }
         // Progress: the nearest lane point in a short window ahead of the last one (a crossing road cannot confuse it).
         var best = autopilotProgress, bestDistance = Double.infinity
         var d = autopilotProgress
