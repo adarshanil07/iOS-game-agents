@@ -113,7 +113,7 @@ acceptance:
 - As in the architect report T-029, plus ARCHITECTURE §9 binding rules (backup restore re-signs without a tamper message; failed Keychain read never creates a new key or overwrites the save)
 
 ## T-023 Driving and contact
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Math/**, Packages/GameCore/Sources/GameCore/Tuning/**, Packages/GameCore/Sources/GameCore/Simulation.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, Packages/GameCore/Sources/Enforcement/** (review shoulds only)
 depends: T-022, T-024, T-025
 spec: GDD §4.1, §4.2; cars.json, world.json, controls.json reverse
