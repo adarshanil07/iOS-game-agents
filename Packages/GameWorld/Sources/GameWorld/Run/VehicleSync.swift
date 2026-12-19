@@ -77,7 +77,17 @@ final class VehicleSync {
     private static func place(_ entity: Entity, _ a: Pose, _ b: Pose, _ alpha: Double) {
         let (p, q) = RenderSpace.interpolate(a, b, alpha: alpha)
         entity.position = p
-        entity.orientation = q
+        entity.orientation = q * pitch(a, b)
+    }
+
+    /// Nose-up angle of the road under a vehicle, from its last tick's climb: a flat car on a ramp buries its
+    /// wheels in the surface, so the body follows the gradient. Zero when it is not moving along the ground.
+    static func pitch(_ a: Pose, _ b: Pose) -> simd_quatf {
+        let d = b.position - a.position
+        let run = (d.x * d.x + d.z * d.z).squareRoot()
+        guard run > 1e-4 else { return simd_quatf(angle: 0, axis: [1, 0, 0]) }
+        let angle = max(-0.35, min(0.35, atan2(d.y, run)))
+        return simd_quatf(angle: Float(angle), axis: [1, 0, 0])
     }
 
     /// The player's interpolated position and yaw (for the camera).

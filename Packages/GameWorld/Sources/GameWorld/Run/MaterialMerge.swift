@@ -28,12 +28,13 @@ enum MaterialMerge {
         for entity in parts {
             guard let model = entity.model else { continue }
             let matrix = entity.transformMatrix(relativeTo: nil)
-            let linear = simd_float3x3(SIMD3(matrix.columns.0.x, matrix.columns.0.y, matrix.columns.0.z),
-                                       SIMD3(matrix.columns.1.x, matrix.columns.1.y, matrix.columns.1.z),
-                                       SIMD3(matrix.columns.2.x, matrix.columns.2.y, matrix.columns.2.z))
-            let normalMatrix = linear.inverse.transpose
             let colours = model.materials.map(colour(of:))
-            for mesh in model.mesh.contents.models {
+            for (mesh, placement) in placedModels(model.mesh.contents) {
+                let matrix = matrix * placement
+                let linear = simd_float3x3(SIMD3(matrix.columns.0.x, matrix.columns.0.y, matrix.columns.0.z),
+                                           SIMD3(matrix.columns.1.x, matrix.columns.1.y, matrix.columns.1.z),
+                                           SIMD3(matrix.columns.2.x, matrix.columns.2.y, matrix.columns.2.z))
+                let normalMatrix = linear.inverse.transpose
                 for part in mesh.parts {
                     guard let tris = part.triangleIndices?.elements else { throw MaterialMergeError.badMesh(name) }
                     let source = part.positions.elements
@@ -70,6 +71,15 @@ enum MaterialMerge {
         material.roughness = .init(floatLiteral: 0.7)
         material.metallic = .init(floatLiteral: 0)
         return Merged(entity: ModelEntity(mesh: mesh, materials: [material]), colourCount: width)
+    }
+
+    /// The mesh models a ModelComponent draws, each with its placement. A mesh with instances draws only those
+    /// (each model at its instance transform, possibly several times); one without draws every model in place.
+    static func placedModels(_ contents: MeshResource.Contents) -> [(MeshResource.Model, simd_float4x4)] {
+        if contents.instances.isEmpty { return contents.models.map { ($0, matrix_identity_float4x4) } }
+        return contents.instances.compactMap { instance in
+            contents.models[instance.model].map { ($0, instance.transform) }
+        }
     }
 
     private static func collect(_ entity: Entity, into list: inout [ModelEntity]) {

@@ -67,3 +67,13 @@ Findings
 9. Fixed. No static shared state; each test loads its own session.
 10. Not implemented. The GDD asks the camera to move in when a wall or pillar is between camera and car, never closer than `collisionPushInMinDistanceMetres`. It needs an occlusion query against the world mesh (RealityKit scene raycast or a spatial lookup over the route geometry), which is not small. The slice screenshots show no clipping on the chase route. Recommend a follow-up task; the field is still decoded.
 Not verified: on-device frame rate and real draw-call counts (no counter in RealityKit; the estimate counts mesh parts), the roundabout/junction look (T-043).
+
+## Fix round 2: missing wheels (ramp, not the merge)
+
+- Cause: the car is drawn flat (yaw only) while the road under it is a 4.5 degree ramp (rt02, y 0 to 6.2 over 78 m). The road swallows the wheels on the ramp (about 9 to 11 % of the section). Proof: with `MaterialMerge` bypassed the wheels vanish at the same spot (screens kept in the scratchpad); with the merge they are present on the flat (8 %, 19 %, 31 %). The instances hypothesis is false: every vehicle USDZ has one identity-transform instance per model and the merged geometry matches the original vertex for vertex.
+- Fix: `VehicleSync.pitch` tilts each vehicle to the climb of its last tick (clamped 0.35 rad). `MaterialMerge` now also honours mesh instances and their transforms (no effect on today's assets, protects future ones). One draw per vehicle kept.
+- Tests: `VehicleMergeTests` (bounds and triangle count with instances for all six vehicle assets, tyre geometry at the four wheel corners of car_nippy, ramp pitch). The merge tests do not fail on the old merge code because the old merge was correct for these assets; they do fail when wheels are dropped (checked by mutation).
+- `charlieBrownsBudget` comment says what is counted (player + 40 traffic) and what is not (police: outside the traffic cap, one saloon draw each; helicopter: no model).
+- Speed lines (28 draws) not batched: they move per frame, so one mesh would need a per-frame mesh rewrite, which is not small. Follow-up.
+- Follow-ups: hard-coded streaming radii, glass and lamp emission, police allowance in the draw estimate, bridge rt02 ends at y 6.2 but rt03 starts at 7 (route data step of 0.8 m).
+- Screens: T-027-driving.png (25 vehicles, 60 fps, 16.7 ms avg, simulator, debug) and T-027-driving-traffic.png (20 vehicles, a van and lorry close ahead with wheels).
