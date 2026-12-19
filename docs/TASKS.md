@@ -414,7 +414,7 @@ acceptance:
 - Replay digest test documented as same-machine until the switch lands
 
 ## T-042 Credits UI test race (gate flake)
-owner: qa-engineer · status: doing
+owner: qa-engineer · status: done
 paths: UITests/CreditsUITests.swift
 depends: T-039
 spec: T-039 code review should 1
