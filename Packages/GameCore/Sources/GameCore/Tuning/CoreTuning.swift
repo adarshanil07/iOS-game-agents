@@ -196,6 +196,15 @@ public struct CoreTuning: Sendable {
         for section in modeRules.medals.timeTrial.keys where modeRules.saveLimits.minPhysicalSeconds[section] == nil {
             throw DataError.invalid(file: ModeRules.fileName, reason: "minPhysicalSeconds is missing section \(section)")
         }
+        // T-046: every Time Trial section needs a fixed traffic seed (>= 0); there is no fallback in code.
+        for section in modeRules.medals.timeTrial.keys {
+            guard let seed = modeRules.seeds?.trafficSeedBySection?[section] else {
+                throw DataError.invalid(file: ModeRules.fileName, reason: "seeds.trafficSeedBySection is missing section \(section)")
+            }
+            guard seed >= 0 else {
+                throw DataError.invalid(file: ModeRules.fileName, reason: "seeds.trafficSeedBySection.\(section) must be >= 0")
+            }
+        }
     }
 
     public var tickRate: TickRate { TickRate(hz: world.simulation.fixedTickHz) }

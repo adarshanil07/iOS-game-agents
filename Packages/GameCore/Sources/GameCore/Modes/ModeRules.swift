@@ -28,6 +28,19 @@ public struct ModeRules: TuningFile {
     public struct SaveLimits: Decodable, Sendable {
         public var minPhysicalSeconds: [String: Double]
     }
+    /// `modes.json: seeds`. Only the Time Trial traffic seeds are read here (T-046); the other keys are prose.
+    public struct Seeds: Decodable, Sendable {
+        /// Section id to traffic seed. JSON that is not an integer fails the decode.
+        public var trafficSeedBySection: [String: Int]?
+    }
     public var medals: MedalRules
+    public var seeds: Seeds?
     public var saveLimits: SaveLimits
+
+    /// The fixed Time Trial traffic seed of a section (same for every player), or nil if none is set.
+    /// The tuning load guarantees one for every `medals.timeTrial` section.
+    public func trafficSeed(forSection section: String) -> UInt64? {
+        guard let seed = seeds?.trafficSeedBySection?[section], seed >= 0 else { return nil }
+        return UInt64(seed)
+    }
 }
