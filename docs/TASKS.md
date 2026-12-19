@@ -64,6 +64,8 @@ paths: LondonDrive.xcodeproj, docs/ARCHITECTURE.md, Packages/GameCore/Sources/Co
 depends: T-020
 acceptance:
 - Route files bundled; HUDSnapshot nearest traffic ahead (m)
+- scripts/gate.sh runs every package's tests (GameServices tests were skipped in T-029); GameServices depends on WorldAssets (sounds)
+- Contracts: FeelPlaying gains setReduceMotion and setEffectsVolume
 - Contracts: run config, run result and ghost carry a vanSeed (UInt64) separate from trafficSeed; camera type mobileVan maps from level type mobileSpeed (T-033 notes)
 
 ## T-022 Road network
@@ -100,7 +102,7 @@ acceptance:
 - T-021 review shoulds 1-4 and the routes.json so_i_r1_02 fix (docs/reports/T-021-code-reviewer.md)
 
 ## T-029 Saves and feel
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: review
 paths: Packages/GameServices/Sources/GameServices/**, Packages/GameServices/Tests/GameServicesTests/**
 depends: T-003
 acceptance:
@@ -130,7 +132,7 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore, see T-029 report)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
@@ -282,6 +284,21 @@ acceptance:
 - Real shop names and the real-to-spin-off mapping live only in secrets/shop-names.md and secrets/banned-names.txt (one name per line), git-ignored
 - docs/reports/T-007-game-designer.md keeps slot ids and shop types only
 - ev_a12_showdown cardText is "Time trial on the A12, Redbridge to Mile End."
+
+## T-035 Save limits in tuning
+owner: game-designer · status: todo
+paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json
+depends: none
+spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1
+acceptance:
+- Coins cap, XP cap and minimum physical run time for r1s1 in tuning; JSON valid
+
+## T-036 Slice sounds (engine, tyres, camera flash, UI)
+owner: art-audio · status: todo
+paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
+depends: T-030
+acceptance:
+- £0, own-made or CC0 sounds for the feel.json slice events, listed in CREDITS; security-compliance approves
 
 ## T-034 Remove real shop/brand names from older docs (public repo)
 owner: security-compliance · status: todo
