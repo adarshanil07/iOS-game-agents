@@ -422,6 +422,24 @@ acceptance:
 - With the DEBUG autopilot a full r1s1 run through RunSession ends .finished within the time cap; a headless test proves it
 - It stays on the route (no closed slip roads) and yields to traffic and red lights; nothing of it is in a Release build
 
+## T-057 Lane drops taper instead of ending in a wall: contract
+owner: technical-architect · status: doing
+paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-057-technical-architect.md
+depends: T-052
+spec: docs/reports/T-052-gameplay-engineer.md (lane scan). r1s1 drops: 1750 m rt08->rt09 5->3 lanes, 3807 m rt14->rt15 3->2 lanes
+acceptance:
+- One shared, pure rule gives the drivable left and right edge of a road at any distance, including a taper after a lane drop; physics and rendering both use it
+- Old route files, saves and pinned digests still decode; roads without a drop are unchanged
+
+## T-058 Lane drops taper: driving, route data and rendering
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameWorld/Sources/GameWorld/Geometry/**, matching Tests/**, docs/reports/T-058-gameplay-engineer.md
+depends: T-057, T-043
+acceptance:
+- Holding any lane through every lane drop on r1s1 at 22 and 30 m/s on an empty road gives no wall contact when the driver merges within the taper; a car that never merges meets an angled kerb (a scrape), not a wall across the lane
+- The visible tarmac and kerbs match the drivable edge within 0.1 m; screenshots from the driver's seat at both drops
+- The T-052 lane scan covers the full length of every road, with no 2 m exception
+
 ## T-055 Security audit before internal TestFlight
 owner: security-compliance · status: doing
 paths: docs/reports/T-055-security-compliance.md
