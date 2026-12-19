@@ -287,7 +287,7 @@ acceptance:
 
 ## T-035 Save limits in tuning; T-033 review shoulds; tutorial van step
 owner: game-designer · status: todo
-paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json, data/tuning/enforcement.json, data/tuning/tutorial.json, data/levels/T-007*, docs/GDD.md
+paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json, data/tuning/enforcement.json, data/tuning/tutorial.json, docs/reports/T-007-game-designer.md, docs/GDD.md
 depends: none
 spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1; T-033 code review shoulds (below)
 acceptance:
