@@ -30,7 +30,7 @@ acceptance:
 - As in the architect report T-028
 
 ## T-021 Map-data verification for r1s1
-owner: game-designer · status: review
+owner: game-designer · status: done
 paths: data/levels/r1_a406_westbound.json, data/tuning/modes.json, data/tuning/hud.json, docs/reports/T-021-game-designer.md
 depends: none
 acceptance:
@@ -88,7 +88,7 @@ acceptance:
 - Traffic is identical when only the van seed differs; a test proves it with the same rules and values from tuning; a test proves a flash above the limit and none below
 
 ## T-033 Camera van design, traffic sizes, r1s1 text fixes (on the T-021 branch; T-021 merges after this)
-owner: game-designer · status: doing
+owner: game-designer · status: done
 paths: docs/GDD.md, data/levels/r1_a406_westbound.json, data/levels/routes.json, data/tuning/traffic.json, data/tuning/enforcement.json, data/tuning/hud.json, docs/reports/T-021-game-designer.md, docs/reports/T-033-game-designer.md
 depends: T-021
 spec: DECISIONS D-P08; T-021 report "next task"
@@ -285,13 +285,17 @@ acceptance:
 - docs/reports/T-007-game-designer.md keeps slot ids and shop types only
 - ev_a12_showdown cardText is "Time trial on the A12, Redbridge to Mile End."
 
-## T-035 Save limits in tuning
+## T-035 Save limits in tuning; T-033 review shoulds; tutorial van step
 owner: game-designer · status: todo
-paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json
+paths: data/tuning/economy.json, data/tuning/progression.json, data/tuning/modes.json, data/tuning/enforcement.json, data/tuning/tutorial.json, data/levels/T-007*, docs/GDD.md
 depends: none
-spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1
+spec: docs/reports/T-029-platform-ui-engineer.md "needs from others" 1; T-033 code review shoulds (below)
 acceptance:
 - Coins cap, XP cap and minimum physical run time for r1s1 in tuning; JSON valid
+- enforcement.json mobileVan.modes includes timeTrial (or documents the timeTrialSections override)
+- GDD 4.6.1 covers van4 at a side-road mouth (30° from the service road)
+- tutorial.json step 4 triggers on the first camera on the player's carriageway (the van), first run locked to r1s1_van1
+- T-007 catalogue so_i_r1_02 is a Turkish-style takeaway
 
 ## T-036 Slice sounds (engine, tyres, camera flash, UI)
 owner: art-audio · status: todo
