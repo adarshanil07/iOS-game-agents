@@ -92,9 +92,10 @@
   },
   "medals": {
     "_note": "Provisional. Time Trial times are seconds; re-derive from verified section lengths with the formulas below, then balance in playtest. Clean Licence times are relative to limitTime = time to drive the section at exactly each speed limit.",
+    "_r1s1Derivation": "T-021: r1s1 verified length 5273 m. Gold 5273/34 = 155.1, silver 5273/29 = 181.8, bronze 5273/24 = 219.7, cap 1.4 x 219.7 = 307.6; rounded to the nearest 5 s. limitTime 242 s (Clean Licence silver <= 302 s, gold <= 266 s). Other sections still use estimated lengths.",
     "timeTrialFormula": { "goldAvgSpeedMps": 34, "silverAvgSpeedMps": 29, "bronzeAvgSpeedMps": 24, "timeCapFactorOfBronze": 1.4, "motorwayGoldAvgSpeedMps": 40, "motorwaySilverAvgSpeedMps": 34, "motorwayBronzeAvgSpeedMps": 28 },
     "timeTrial": {
-      "r1s1": { "gold": 130, "silver": 150, "bronze": 185, "timeCap": 260 },
+      "r1s1": { "gold": 155, "silver": 180, "bronze": 220, "timeCap": 310 },
       "r1s2": { "gold": 120, "silver": 140, "bronze": 170, "timeCap": 240 },
       "r2s1": { "gold": 70,  "silver": 80,  "bronze": 95,  "timeCap": 135 },
       "r2s2": { "gold": 105, "silver": 125, "bronze": 150, "timeCap": 210 },
@@ -104,6 +105,32 @@
     },
     "shakeTheTailScore": { "bronze": 3000, "silver": 7000, "gold": 12000 },
     "cleanLicence": { "bronze": "finish clean", "silverMaxTimeFactorOfLimitTime": 1.25, "goldMaxTimeFactorOfLimitTime": 1.10 }
+  },
+  "saveLimits": {
+    "_doc": "docs/GDD.md#5-win-lose-scoring (Save limits). Read by GameServices SaveLimits (T-029, T-031); the minimum is per section, never one global value (docs/reports/T-029-security-compliance.md).",
+    "_rule": "On load, a saved best time (any mode) for a section that is not finite or is below minPhysicalSeconds[section] is impossible: that one best time is removed (the section shows no best) and reported as repaired with a neutral message. The same check runs on a finished run before it becomes a best. Full-route bests use minPhysicalSeconds of the route id. A section or route missing from this table is an error at load of the tuning (fail closed), never a default.",
+    "formula": {
+      "fastestCarTopSpeedMps": 70,
+      "maxEngineUpgradeTopSpeedFactor": 1.15,
+      "boostTopSpeedFactor": 1.25,
+      "speedCeilingMps": 110,
+      "lengthSafetyFactor": 0.8,
+      "_rule": "Fastest possible speed = fastestCarTopSpeedMps (cars.json nightjar) x maxEngineUpgradeTopSpeedFactor (cars.json upgrades engine 5 levels x 3%) x boostTopSpeedFactor (boost.json topSpeedMultiplier) = 100.6 m/s held for the whole section from a standing start, which no run can do. speedCeilingMps 110 adds about 9% on top. minPhysicalSeconds = floor(lengthMetres x lengthSafetyFactor / speedCeilingMps); lengthSafetyFactor covers estimated lengths that may be up to 20% long. Re-derive when a section length is verified, or a faster car, upgrade or boost is added (a test asserts speedCeilingMps >= the fastest possible speed computed from cars.json and boost.json)."
+    },
+    "minPhysicalSeconds": {
+      "r1s1": 38,
+      "r1s2": 29,
+      "r2s1": 16,
+      "r2s2": 26,
+      "r2s3": 24,
+      "r3s1": 38,
+      "r4s1": 45,
+      "r1": 67,
+      "r2": 66,
+      "r3": 38,
+      "r4": 45
+    },
+    "_lengthsUsed": "Metres from data/levels: r1s1 5273 (verified), r1s2 4000, r2s1 2300, r2s2 3600, r2s3 3300, r3s1 5300, r4s1 6300, full routes r1 9300, r2 9200 (estimated). Example: r1s1 floor(5273 x 0.8 / 110) = 38 s, against a gold time of 155 s."
   },
   "leaderboards": {
     "_requires": "competitiveSwitch true",

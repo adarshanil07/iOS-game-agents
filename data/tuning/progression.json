@@ -6,6 +6,12 @@
     "xpForFinishingSection": 50,
     "buyable": false
   },
+  "saveLimits": {
+    "_doc": "docs/GDD.md#7-economy-and-monetization-hooks (Save limits). Read by GameServices SaveLimits.maxXP (T-029, T-031).",
+    "_rule": "Total XP keeps counting after maxLevel (the level stays at maxLevel). On load, total XP below 0 or above maxXP is reset to 0 and reported as repaired (neutral message). Over-cap resets to 0, so the cap sits far above anything a real player can hold.",
+    "maxXP": 1000000000000,
+    "_derivation": "XP to reach maxLevel 30 is 139,200. Ceiling on legitimate XP: 24 h a day for 10 years at 720 runs a day x 10,050 XP a run (100,000 points x xpPerPoint + xpForFinishingSection) = about 2.6e10; XP cannot be bought. maxXP 1e12 is about 38x that."
+  },
   "levels": {
     "maxLevel": 30,
     "xpToNextLevelBase": 600,
