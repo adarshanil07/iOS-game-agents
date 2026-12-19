@@ -3,10 +3,11 @@ import CoreContracts
 
 /// Traffic AI: spawns, drives, changes lanes, reacts to contact and despawns traffic.
 ///
-/// Traffic lives on the road the player is on (no traffic on side roads, R-SIDE-3). All randomness comes from
+/// Traffic lives on the road the player is on and the opposing carriageway beside it (no traffic on side roads, R-SIDE-3). All randomness comes from
 /// the `rng` passed to `step`, drawn in a fixed order, so one seed always gives the same vehicle list.
 ///
-/// Not modelled yet (not in T-024 acceptance): obeying signals, horns, pulling over for sirens, parked cars.
+/// Both carriageways (R-TRF-1...3 on the opposing road too) and signals (R-TRF-4) are modelled. Not modelled:
+/// horns, pulling over for sirens, parked cars (`reactions`, `parkedCarsOnSideRoads` are not in GDD 4.3).
 public struct TrafficDirector: TrafficModel {
     public internal(set) var vehicles: [VehicleState] = []
 
@@ -29,6 +30,10 @@ public struct TrafficDirector: TrafficModel {
     var order: [Int] = []
     var rank: [Int] = []
     var maxHalfLength = 0.0
+    /// Roads traffic lives on this tick, each with where the player is alongside (`TrafficDirector+Opposing`).
+    var frames: [SpawnFrame] = []
+    var opposingAnchors: [OpposingAnchor] = []
+    var tickCounter: UInt64 = 0
 
     /// A director with no tuning: it never spawns. The simulation must use `init(tuning:...)`.
     public init() {}
@@ -42,16 +47,13 @@ public struct TrafficDirector: TrafficModel {
         guard mphToMps > 0 else { throw DataError.invalid(file: TrafficTuning.fileName, reason: "mphToMps must be positive") }
         var sizes: [String: Vec3] = [:]
         for type in tuning.mix.keys {
-            if let box = tuning.sizesMetres?[type] {
-                guard box.count == 3, box.allSatisfy({ $0 > 0 }) else {
-                    throw DataError.invalid(file: TrafficTuning.fileName, reason: "sizesMetres.\(type) must be 3 positive numbers")
-                }
-                sizes[type] = Vec3(box[0], box[1], box[2])
-            } else if let box = TrafficSizes.placeholder[type] {
-                sizes[type] = box
-            } else {
+            guard let box = tuning.sizesMetres?[type] else {
                 throw DataError.invalid(file: TrafficTuning.fileName, reason: "no size for traffic type \(type)")
             }
+            guard box.count == 3, box.allSatisfy({ $0 > 0 }) else {
+                throw DataError.invalid(file: TrafficTuning.fileName, reason: "sizesMetres.\(type) must be 3 positive numbers")
+            }
+            sizes[type] = Vec3(box[0], box[1], box[2])
         }
         let mix = tuning.mix.sorted { $0.key < $1.key }.map { (type: $0.key, weight: $0.value) }
         config = Config(tuning: tuning, mphToMps: mphToMps, tags: tags, sizes: sizes, mix: mix)
@@ -68,11 +70,12 @@ public struct TrafficDirector: TrafficModel {
         let dt = world.dt
         gatherObstacles(world, police: police, config: config)
         let player = obstacles.first(where: \.isPlayer)
+        updateFrames(world, config: config, player: player)
 
         updateSpeeds(world, config: config, dt: dt)
         move(world, config: config, dt: dt)
-        despawn(world, config: config, player: player, events: &events)
-        if let player { spawn(world, config: config, player: player, ids: &ids, rng: &rng, events: &events) }
+        despawn(world, config: config, events: &events)
+        for k in frames.indices { spawn(world, config: config, frame: frames[k], ids: &ids, rng: &rng, events: &events) }
         decideLaneChanges(world, config: config, dt: dt, rng: &rng)
         publish(world, config: config)
         return events

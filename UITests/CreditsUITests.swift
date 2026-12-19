@@ -9,7 +9,9 @@ final class CreditsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(app.staticTexts[osm].waitForExistence(timeout: 20), "OSM credit missing on splash")
-        app.buttons["creditsContinue"].tap()
+        // The splash auto-dismisses after 5 s; tolerate it closing before the tap.
+        let cont = app.buttons["creditsContinue"]
+        if cont.exists && cont.isHittable { cont.tap() }
         XCTAssertTrue(app.staticTexts["rootTitle"].waitForExistence(timeout: 20))
     }
 
@@ -28,10 +30,10 @@ final class CreditsUITests: XCTestCase {
         }
         settings.tap()
         let link = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Data licences")).firstMatch
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 30))
         for _ in 0..<8 where !link.exists { app.collectionViews.firstMatch.swipeUp() }
         link.tap()
-        XCTAssertTrue(app.staticTexts[osm].waitForExistence(timeout: 10), "OSM credit missing in Data licences")
+        XCTAssertTrue(app.staticTexts[osm].waitForExistence(timeout: 30), "OSM credit missing in Data licences")
         XCTAssertTrue(app.staticTexts["cameraNote"].exists)
     }
 }

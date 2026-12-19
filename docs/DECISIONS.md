@@ -102,3 +102,6 @@ T-023 changed Packages/GameCore/Tests/GameCoreTests/SimulationTests.swift (one l
 
 ## 2026-12-19 · D-P15 Before App Store submission (tracked, not for internal TestFlight) (producer)
 security-compliance (T-039): the Data licences screen must add the ODbL 4.6 line "processed map data available on request: <contact>" before submission; the user chooses the contact address. The store listing must carry the OSM and OGL credits (growth-liveops). The old short OSM line in the route file must be gone (T-020d). UITests/CreditsUITests.swift (written in T-039) is adopted by qa-engineer (T-042).
+
+## 2026-12-19 · D-P16 Internal TestFlight upload approved, with conditions (user)
+The user approved uploading the Milestone 1 build of `com.adarshanil.londondrive` to TestFlight, for internal testers only, once the gate, QA (T-032) and the full security audit all pass. Not covered: external testing, App Review, App Store submission, or uploading with any of those checks failing.
