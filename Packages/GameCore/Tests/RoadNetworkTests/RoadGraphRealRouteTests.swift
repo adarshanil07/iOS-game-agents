@@ -194,4 +194,33 @@ func loadR1S1() throws -> RoadGraph {
         }
         #expect(crossings > 0)
     }
+
+    /// T-051 fix round 1: a solid prop's rotated footprint never touches the surface (centre line distance below half
+    /// the summed lane widths) of a route, opposing or junction road, so a car near the kerb cannot hit a barrier.
+    @Test func noSolidPropOverlapsARouteOpposingOrJunctionRoadSurface() throws {
+        let data = try route()
+        let carriageways = data.roads.filter { $0.role != .sideRoad }
+        func dist(_ p: (Double, Double), _ a: Vec3, _ b: Vec3) -> Double {
+            let dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz
+            let t = l2 == 0 ? 0 : min(max(((p.0 - a.x) * dx + (p.1 - a.z) * dz) / l2, 0), 1)
+            return ((p.0 - a.x - t * dx) * (p.0 - a.x - t * dx) + (p.1 - a.z - t * dz) * (p.1 - a.z - t * dz)).squareRoot()
+        }
+        var solids = 0
+        for prop in data.props where prop.solid {
+            solids += 1
+            let (c, s) = (cos(prop.pose.yaw), sin(prop.pose.yaw))
+            let hx = prop.size.x / 2, hz = prop.size.z / 2
+            var corners: [(Double, Double)] = []
+            for i in 0...16 { for j in 0...4 {
+                let u = -hx + 2 * hx * Double(i) / 16, v = -hz + 2 * hz * Double(j) / 4
+                corners.append((prop.pose.position.x + u * c + v * s, prop.pose.position.z - u * s + v * c))
+            } }
+            for road in carriageways where road.centreline.count > 1 {
+                let half = road.lanes.reduce(0) { $0 + $1.widthMetres } / 2
+                let nearest = corners.map { p in zip(road.centreline, road.centreline.dropFirst()).map { dist(p, $0, $1) }.min() ?? .infinity }.min() ?? .infinity
+                #expect(nearest >= half - 0.01, "\(prop.kind) at \(prop.pose.position.x), \(prop.pose.position.z) overlaps \(road.id) by \(half - nearest) m")
+            }
+        }
+        #expect(solids > 0)
+    }
 }

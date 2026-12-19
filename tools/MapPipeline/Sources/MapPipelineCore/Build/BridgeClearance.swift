@@ -44,36 +44,110 @@ public enum BridgeClearance {
         return out
     }
 
-    /// Cuts every side road that crosses another road inside the gap range. Idempotent.
+    /// Cuts every side road that crosses another road inside the gap range. Idempotent. Fails closed: throws when a
+    /// crossing is left, a cut road has no block kind or no block near its old end, a kept stub still reaches the
+    /// crossed carriageway, or the moved block would sit on a route, opposing or junction road. A road that cannot be
+    /// closed clear of the ring (its stub is too short to hold the block) is dropped with its links and block.
     public static func apply(_ route: RouteSectionData) throws -> RouteSectionData {
         var out = route
         let found = try crossings(in: route)
-        for ri in route.roads.indices where route.roads[ri].role == .sideRoad {
-            let road = route.roads[ri]
-            let others = Set(found.filter { $0.road == road.id || $0.other == road.id }.map { $0.road == road.id ? $0.other : $0.road })
+        let ids = route.roads.filter { $0.role == .sideRoad }.map(\.id)
+        for id in ids {
+            guard let road = route.roads.first(where: { $0.id == id }) else { continue }
+            let others = Set(found.filter { $0.road == id || $0.other == id }.map { $0.road == id ? $0.other : $0.road })
             guard !others.isEmpty else { continue }
             let line = Polyline(road.centreline)
             // First point (0.25 m steps) that comes within a carriageway edge plus setback of a crossed road.
             var cut = line.total
-            let probes = route.roads.filter { others.contains($0.id) }.map { ($0, Polyline($0.centreline), $0.lanes.reduce(0) { $0 + $1.widthMetres } / 2 + setbackMetres) }
+            let crossed = route.roads.filter { others.contains($0.id) }
+            let probes = crossed.map { (Polyline($0.centreline), halfWidth($0) + setbackMetres) }
             var s = 0.0
             search: while s <= line.total {
                 let p = Plan.xz(line.sample(s).pos)
-                for (_, other, reach) in probes where other.project(p).offset < reach { cut = s; break search }
+                for (other, reach) in probes where other.project(p).offset < reach { cut = s; break search }
                 s += 0.25
             }
             cut = min(max(cut - 0.5, minStubMetres), line.total)
             guard cut < line.total - 1e-6 else { continue }
-            var pts = line.slice(from: 0, to: cut)
+            guard let kind = road.blockKind else { throw PipelineError.build("bridge clearance: \(id) has no block kind to close its stub") }
+            let oldEnd = line.sample(road.drivableLengthMetres ?? line.total).pos
+            guard let k = blockIndex(out, kind: kind, near: oldEnd) else { throw PipelineError.build("bridge clearance: \(id) has no block near its old end") }
+            // Back the end off until the block clears the route, opposing and junction roads, or drop the road.
             let y0 = road.centreline[0].y
-            pts = pts.map { Vec3($0.x, y0, $0.z) }
-            out.roads[ri].centreline = pts.map { Vec3(q2($0.x), q2($0.y), q2($0.z)) }
-            let newLength = Polyline(out.roads[ri].centreline).total
+            var stub: [Vec3] = []
+            var placed: Pose?
+            while true {
+                stub = line.slice(from: 0, to: cut).map { Vec3(q2($0.x), q2(y0), q2($0.z)) }
+                let end = Polyline(stub).sample(Polyline(stub).total)
+                let pose = Pose(position: Vec3(q2(end.pos.x), q2(end.pos.y), q2(end.pos.z)), yaw: q2(yaw(from: end.dir)))
+                var probe = out.props[k]
+                probe.pose = pose
+                if overlaps(probe, out.roads.filter { $0.role != .sideRoad }).isEmpty { placed = pose; break }
+                if cut - 0.25 < minStubMetres - 1e-9 { break }
+                cut -= 0.25
+            }
+            guard let pose = placed else {
+                try drop(road: id, block: k, from: &out)
+                continue
+            }
+            let ri = out.roads.firstIndex { $0.id == id }!
+            out.roads[ri].centreline = stub
+            let newLength = Polyline(stub).total
             out.roads[ri].drivableLengthMetres = q2(newLength)
-            moveBlock(&out, road: road, kind: road.blockKind, oldEnd: line.sample(road.drivableLengthMetres ?? line.total).pos, newEnd: Polyline(out.roads[ri].centreline))
             out.roads[ri].speedLimits = trimmed(road.speedLimits, to: newLength)
+            out.props[k].pose = pose
+            for c in crossed {
+                let cl = Polyline(c.centreline)
+                if stub.contains(where: { cl.project(Plan.xz($0)).offset < halfWidth(c) }) {
+                    throw PipelineError.build("bridge clearance: kept stub of \(id) still reaches \(c.id)")
+                }
+            }
+        }
+        out.props.sort { ($0.kind, $0.pose.position.x, $0.pose.position.z) < ($1.kind, $1.pose.position.x, $1.pose.position.z) }
+        if let left = try crossings(in: out).first {
+            throw PipelineError.build("bridge clearance: crossing left between \(left.road) and \(left.other), gap \(left.gapMetres) m")
         }
         return out
+    }
+
+    static func halfWidth(_ road: RoadData) -> Double { road.lanes.reduce(0) { $0 + $1.widthMetres } / 2 }
+
+    /// Roads whose surface (centre line distance below half the summed lane widths) the prop's rotated footprint touches.
+    static func overlaps(_ prop: PropData, _ roads: [RoadData]) -> [RoadID] {
+        guard prop.solid else { return [] }
+        let (c, sn) = (cos(prop.pose.yaw), sin(prop.pose.yaw))
+        var pts: [Vec2] = []
+        let hx = prop.size.x / 2, hz = prop.size.z / 2
+        let nu = max(Int((hx * 8).rounded(.up)), 1), nv = max(Int((hz * 8).rounded(.up)), 1)
+        for i in 0...nu {
+            for j in 0...nv {
+                let u = -hx + 2 * hx * Double(i) / Double(nu), v = -hz + 2 * hz * Double(j) / Double(nv)
+                pts.append(Vec2(prop.pose.position.x + u * c + v * sn, prop.pose.position.z - u * sn + v * c))
+            }
+        }
+        return roads.filter { r in
+            let line = Polyline(r.centreline)
+            let hw = halfWidth(r) - 0.01
+            return r.centreline.count > 1 && pts.contains { line.project($0).offset < hw }
+        }.map(\.id)
+    }
+
+    private static func blockIndex(_ route: RouteSectionData, kind: String, near end: Vec3) -> Int? {
+        let name = "block.\(kind)"
+        let k = route.props.indices.filter { route.props[$0].kind == name }
+            .min { d2(route.props[$0].pose.position, end) < d2(route.props[$1].pose.position, end) }
+        return k.flatMap { d2(route.props[$0].pose.position, end) < 1 ? $0 : nil }
+    }
+
+    /// Removes a side road, its block prop, its junction links (and junctions left with none). Throws if anything
+    /// else still names the road.
+    private static func drop(road id: RoadID, block k: Int, from route: inout RouteSectionData) throws {
+        route.props.remove(at: k)
+        route.roads.removeAll { $0.id == id }
+        for j in route.junctions.indices { route.junctions[j].links.removeAll { $0.from.road == id || $0.to.road == id } }
+        route.junctions.removeAll { $0.links.isEmpty }
+        let text = String(decoding: try JSONEncoder().encode(route), as: UTF8.self)
+        if text.contains("\"\(id.rawValue)\"") { throw PipelineError.build("bridge clearance: \(id) is still referenced after dropping it") }
     }
 
     private static func q2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
@@ -87,17 +161,6 @@ public enum BridgeClearance {
             out.append(s)
         }
         return out
-    }
-
-    private static func moveBlock(_ route: inout RouteSectionData, road: RoadData, kind: String?, oldEnd: Vec3, newEnd line: Polyline) {
-        guard let kind else { return }
-        let name = "block.\(kind)"
-        let candidates = route.props.indices.filter { route.props[$0].kind == name }
-        guard let k = candidates.min(by: { d2(route.props[$0].pose.position, oldEnd) < d2(route.props[$1].pose.position, oldEnd) }),
-              d2(route.props[k].pose.position, oldEnd) < 1 else { return }
-        let at = line.sample(line.total)
-        route.props[k].pose = Pose(position: Vec3(q2(at.pos.x), q2(at.pos.y), q2(at.pos.z)), yaw: q2(yaw(from: at.dir)))
-        route.props.sort { ($0.kind, $0.pose.position.x, $0.pose.position.z) < ($1.kind, $1.pose.position.x, $1.pose.position.z) }
     }
 
     private static func d2(_ a: Vec3, _ b: Vec3) -> Double { ((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)).squareRoot() }

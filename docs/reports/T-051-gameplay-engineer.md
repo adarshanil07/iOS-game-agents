@@ -17,3 +17,11 @@ Only: roads sd23124794 (centreline 11 -> 6 points, drivableLengthMetres 116.98 -
 
 ## Pins
 No pinned digest or replay expectation changed; all existing tests passed unchanged. Side-road test (drivable >= 30 or == length) already allows these stubs because drivable == length. New tests: BridgeClearanceTests (pipeline), RoadGraphHeightContinuityTests.noRoadSurfaceCrossesAnotherInTheDriveThroughBand (GameCore, shipped file).
+
+## Fix round 1 (solid prop on a junction road)
+- Found: block.roadClosedBarrier (-3021.8, -1199.58), 4.65 m wide, overlapped junction roads jr1305560995 (0.43 m) and jr1305561000 (0.33 m): the 2 m stub of sd556736878_34966128_f starts on the A406 roundabout ring, so no barrier fits clear.
+- Fix: BridgeClearance.apply now backs a cut end off in 0.25 m steps until the block footprint (rotated, sampled) is clear of every route, opposing and junction road surface (centre line distance < half summed lane widths); if the 2 m minimum still overlaps, the road is dropped with its block, its junction links, and any junction left with no links. The same code ran on the pre-T-051 file (`map-pipeline fix-bridges`), no map fetch.
+- Fails closed (PipelineError.build): crossing left after cutting; road without block kind; no block near the old end; kept stub reaching a crossed carriageway; dropped road still named elsewhere (e.g. a camera).
+- Script diff of old (c825aad) vs new file, every key: ONLY removed road sd556736878_34966128_f, removed junction j34966128 (its only link was to that road), removed the one barrier prop. Nothing else differs (the other cut road, sd23124794, is identical: its bollards already cleared the opposing road; an earlier suspicion of 0.16 m was a bug in my own check script). No traffic, signal, sign or camera named the dropped road (checked by id search and by the throw).
+- Pins: no pinned digest or replay changed. Test `cutRoadsAreClosed` was edited on purpose: it now expects the dropped road, junction and block to be gone (the old expectation described the 2 m stub).
+- New tests: GameCore noSolidPropOverlapsARouteOpposingOrJunctionRoadSurface and pipeline noSolidPropOnACarriageway (both verified to fail on c825aad's file), plus pipeline tests for each new error and for the drop.
