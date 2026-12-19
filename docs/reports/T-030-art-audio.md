@@ -1,8 +1,8 @@
 # T-030 Slice art (art-audio)
 
-All 21 models and 4 textures are procedural placeholders made by `Assets/Source/gen_assets.py` (Python + Pillow, run `python3 -I gen_assets.py <outdir> <workdir>`; needs macOS `usdzip`). No third-party files, no downloads. Total about 240 KB.
+All 20 models and 4 textures are procedural placeholders made by `Assets/Source/gen_assets.py` (Python + Pillow, run `python3 -I gen_assets.py <outdir> <workdir>`; needs macOS `usdzip`). No third-party files, no downloads. Total about 240 KB.
 
-Conventions: metres, Y up, forward = -Z, pivot at the ground centre of the footprint (signs and cameras: pole base). Bounding boxes match `cars.json` (Nippy 1.75 x 1.5 x 3.9) and the traffic sizes in the GDD table. Triangles: 120 per car or lorry or bus, 96 camera van, 48 fixed camera, 14 per sign, 24 per fascia (about 1,080 for the whole set). Materials are flat-colour UsdPreviewSurface, 5 per vehicle, 2 per sign. All files pass `usdchecker`.
+Conventions: metres, Y up, forward = -Z, pivot at the ground centre of the footprint (signs and cameras: pole base). Bounding boxes: Nippy matches `cars.json` (1.75 x 1.5 x 3.9); each traffic model fits inside its `traffic.json` sizesMetres box (hatchback 4.0 x 1.76 x 1.47, saloon 4.7 x 1.82 x 1.45, van 4.4 x 1.8 x 1.85, lorry 9.0 x 2.5 x 3.6, bus 10.8 x 2.55 x 4.4). Manifest boxes are the real mesh extents. Triangles: 120 per car or lorry or bus, 96 camera van, 48 fixed camera, 14 per sign, 24 per fascia (about 1,080 for the whole set). Materials are flat-colour UsdPreviewSurface, 5 per vehicle, 2 per sign. All files pass `usdchecker`.
 
 Traffic mapping (`traffic.json: mix`): hatchback, saloon, van, lorry, bus have models. estate, suv, smallVan, deliveryVan, blackCab reuse saloon or van with a non-uniform scale until real art exists (engineers: scale by the `cars.json` box). Mobile camera van (D-P08): `van_speedcamera.usdz`, plain white, unbranded, yellow rear camera housing (roof housing makes it 2.54 m tall).
 

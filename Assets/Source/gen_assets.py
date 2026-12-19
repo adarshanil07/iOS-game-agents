@@ -6,6 +6,8 @@
 import sys, os, json, random, subprocess, shutil, math
 import PIL
 from PIL import Image, ImageDraw, ImageFont, ImageChops
+from PIL import features
+assert features.check('freetype2'), 'Pillow needs FreeType (no silent bitmap-font fallback)'
 assert PIL.__version__=='10.4.0', 'pin Pillow==10.4.0 so the sign font stays Aileron (see CREDITS)'
 out = sys.argv[1]; work = sys.argv[2]
 os.makedirs(out, exist_ok=True); os.makedirs(work, exist_ok=True)
@@ -150,15 +152,15 @@ def vehicle(name, L, W, H, cabin, body_rgb, cabin_rgb=(0.15,0.2,0.25), wheelr=0.
 
 models={}
 models['car_nippy']=vehicle('car_nippy',3.9,1.75,1.5,dict(bodyFrac=0.42,z=0.08,lenFrac=0.6),(0.95,0.55,0.1))
-models['traffic_hatchback']=vehicle('traffic_hatchback',4.0,1.8,1.5,dict(bodyFrac=0.42,z=0.08,lenFrac=0.6),(0.2,0.45,0.75))
+models['traffic_hatchback']=vehicle('traffic_hatchback',4.0,1.76,1.47,dict(bodyFrac=0.42,z=0.08,lenFrac=0.6),(0.2,0.45,0.75))
 models['traffic_saloon']=vehicle('traffic_saloon',4.7,1.82,1.45,dict(bodyFrac=0.45,z=0.02,lenFrac=0.5),(0.6,0.6,0.62))
 models['traffic_van']=vehicle('traffic_van',4.4,1.8,1.85,dict(bodyFrac=0.5,z=0.2,lenFrac=0.6),(0.92,0.92,0.9),wheelr=0.34)
 models['traffic_lorry']=vehicle('traffic_lorry',9.0,2.5,3.6,dict(bodyFrac=0.78,z=-0.38,lenFrac=0.2),(0.8,0.8,0.82),wheelr=0.5)
-models['traffic_bus']=vehicle('traffic_bus',11.2,2.55,4.4,dict(bodyFrac=0.68,z=0.0,lenFrac=0.98),(0.7,0.12,0.12),wheelr=0.5)
+models['traffic_bus']=vehicle('traffic_bus',10.8,2.55,4.4,dict(bodyFrac=0.68,z=0.0,lenFrac=0.98),(0.7,0.12,0.12),wheelr=0.5)
 
-# Mobile speed camera van (D-P08): plain white van, unbranded, with a yellow-and-black rear camera housing
+# Mobile speed camera van (D-P08): plain white van, unbranded, with a yellow rear camera housing and yellow stripe
 def camvan():
-    L,W,H=5.2,2.0,2.2; wr=0.34
+    L,W,H=5.2,2.0,2.54; wr=0.34  # H = top of cab box (wr+1.4+0.8)
     body=[(0,wr+0.7,0,W,1.4,L)]; cab=[(0,wr+1.4+0.4,-L*0.28,W*0.92,0.8,L*0.3)]
     wheels=[(sx*(W/2-0.12),wr,z,0.24,wr*2,wr*2) for sx in(-1,1) for z in(-L*0.32,L*0.32)]
     housing=[(0,1.9,L/2-0.3,0.9,0.55,0.4)]
@@ -223,13 +225,12 @@ def sign_png(path, kind):
 
 def sign(name, kind):
     p=os.path.join(tex,f'{name}_face.png'); sign_png(p,kind)
-    plate=[(0,0.3,-0.01,0.05,0.05,0.02)]
     pole=[(0,1.1,-0.08,0.07,2.2,0.07)]
-    q,qn=quad('Face','FaceMat',0.75 if kind!='camera_ahead' else 0.9,0.75 if kind!='camera_ahead' else 0.9,z=0.0,yc=2.0)
+    q,qn=quad('Face','FaceMat',0.75 if kind!='camera_ahead' else 0.9,0.75 if kind!='camera_ahead' else 0.9,z=0.0,yc=2.0 if kind!='camera_ahead' else 1.95)
     ms=[mesh('Pole',pole,'PoleMat'),(q,qn)]
     mats=[material('PoleMat',(0.5,0.5,0.52)),material('FaceMat',tex=f'{name}_face.png',rough=0.6)]
     write_usdz(name,ms,mats,[p]); tris[name]=tri_count(pole)+qn
-    return dict(file=name+'.usdz',size=[0.9,2.4,0.1],tris=tris[name])
+    return dict(file=name+'.usdz',size=[0.9 if kind=='camera_ahead' else 0.75,2.4 if kind=='camera_ahead' else 2.375,0.1],tris=tris[name])
 for k in ('speed_20','speed_30','speed_40','speed_50','speed_60','camera_ahead','national_limit'):
     models['sign_'+k]=sign('sign_'+k,k)
 
