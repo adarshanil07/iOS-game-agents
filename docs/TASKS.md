@@ -136,7 +136,7 @@ depends: T-020, T-023
 owner: gameplay-engineer · status: todo
 depends: T-023, T-025
 
-## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning; pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
+## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
 owner: platform-ui-engineer · status: todo
 depends: T-026, T-027, T-028, T-029
 
