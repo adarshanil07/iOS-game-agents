@@ -10,7 +10,7 @@ New findings:
 - **OSM carries real shop names and brands** (`name`, `brand`, `brand:wikidata`, `operator`). If the pipeline copies them into bundled level files, the real names ship inside the app even if they never show on screen. Rule 11b: strip these tags, and have QA search the built bundle for real names.
 - Shops named after a person ("Ali's") are personal data. They become made-up names (checklist item 4).
 - Pubs, petrol stations, car dealers and retail parks count as shops.
-- The M11 section has none. The A406 has the highest-risk case: the large IKEA store at Tottenham/Meridian Water.
+- The M11 section has none. The A406 has the highest-risk case: a famous big-box store (named in the git-ignored `secrets/security-shop-notes.md`, R-19).
 
 Ask a lawyer (R-07) for a short look at the five most famous chain spin-offs before launch if the user can get free advice (e.g. IP clinic, IPO pre-application service). Otherwise shift those colours further.
 

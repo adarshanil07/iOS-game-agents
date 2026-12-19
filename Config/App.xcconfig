@@ -1,0 +1,29 @@
+// Owner: technical-architect. App target settings (inherits Config/Shared.xcconfig via the project level).
+
+PRODUCT_NAME = LondonDrive
+// Neutral id: never the working title (docs/SECURITY.md; T-003). Product ids: com.adarshanil.londondrive.<name>.
+PRODUCT_BUNDLE_IDENTIFIER = com.adarshanil.londondrive
+// Home-screen name. Working title, internal only: change here when the final name is cleared.
+APP_DISPLAY_NAME = Slip Away
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = $(APP_DISPLAY_NAME)
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.racing-games
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+INFOPLIST_KEY_UIStatusBarHidden = YES
+INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
+ENABLE_PREVIEWS = YES
+
+// App target code is UI composition only: main-actor by default.
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+
+// Competitive switch (GDD 5.1, docs/SECURITY.md 4a). Empty = 13+ build (competitive features on).
+// 9+ build: xcodebuild ... COMPETITIVE_CONDITION=NINE_PLUS_BUILD (QA runs the smoke test in both states).
+COMPETITIVE_CONDITION =
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(COMPETITIVE_CONDITION)

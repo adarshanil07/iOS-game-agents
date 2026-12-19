@@ -1,6 +1,42 @@
 # Decisions
 owner: technical-architect (tech) and producer (scope). Newest first.
 
+## 2026-12-19 · D-P06 Foundation checkpoint approved (producer, delegated)
+Approved docs/ARCHITECTURE.md and the starter project (T-003): gate PASS on iPhone 17 Pro, code-reviewer approve (after fix round 1), security-compliance approve. Min iOS 26.0. Vertical slice follows the architect's 4-wave plan (docs/reports/T-003-technical-architect.md) with at most 3 agents at once; order by critical path T-020 → T-022 → T-023 → T-026 → T-031.
+
+## 2026-12-19 · D-P05 Real shop names leave the public repo; history left for the user (producer)
+Security R-19: real shop names and the real-to-spin-off mapping are kept in git-ignored secrets/ from T-013 onward. Commit 76d4eeb (already pushed, public) still contains them in docs/reports/T-007-game-designer.md. Removing them from history needs a force push, which the producer must not do; the user decides in the morning whether to make the repo private and/or rewrite history.
+
+## 2026-12-19 · D-A10 Checks fail closed; contracts validate on decode (technical-architect)
+Context: T-003 code and security review found the name audit passing when it scanned nothing, `Digest.of` returning 0 on encode failure, and synthesised decoding bypassing `TickRate`/`PlayerInput` invariants. Choice: the audit exits 2 on a missing/empty list, unreadable or missing paths, no paths or no files, and scans folders recursively as bytes (UTF-8 and UTF-16); `Digest` encodes non-finite floats as strings and traps on any other failure, with a pinned digest test; `TickRate` and `PlayerInput` validate in `init(from:)`; ids encode as plain strings; outcome timers count whole ticks. Why: a check that can pass by doing nothing proves nothing (LESSONS [all]). Rules out: `try?` with a default in any check, digest or loader.
+
+## 2026-12-19 · D-A09 Real names live only in git-ignored secrets/ (technical-architect)
+Context: the repo is public; security T-003 M2/M3. Choice: the banned real-name list and the real-to-spin-off mapping live only in `secrets/banned-names.txt` (`Name` or `Name => Spin-off` per line), the audit default; audit output names list entries by number, not name; route `destination*` tags are rewritten to spin-off names or dropped, and dropped entirely when the builder has no list; POIs (`shop`, `amenity`, `craft`, `office`, `tourism`) are never classified as highways. Why: a public list mapping real shops to spin-offs is evidence of intent (R-07), and sign text is still a shop name in the app. Rules out: the list in `docs/`, `data/`, tests or CI logs; keeping raw destination text.
+
+## 2026-12-19 · D-A08 Competitive switch is a compile condition (technical-architect)
+Context: GDD 5.1 needs one build-time flag with no remote config. Choice: `NINE_PLUS_BUILD` compile condition set through `COMPETITIVE_CONDITION` in `Config/App.xcconfig`, read once in the App target into `FeatureFlags`, passed down. All Game Center code lives in `App/Competitive/`, every file wrapped in `#if !NINE_PLUS_BUILD` (the only folder allowed to `import GameKit`); `BuildFlags.leaderboards()` returns `DisabledLeaderboards` in 9+, and `AppServices.slice` forces `DisabledLeaderboards` whenever the flag is off. Why: the 9+ binary then contains no Game Center code and links no GameKit (checked: the 9+ build has no `CompetitiveServices` symbols; QA adds an `otool -L` check once GameKit is used); packages stay testable with both values injected. Rules out: Info.plist or remote toggles, per-player settings, Game Center code in packages.
+
+## 2026-12-19 · D-A07 Map pipeline is an offline Swift tool sharing the app's schema (technical-architect)
+Context: a new road must be data, not code; real shop names must never reach the bundle. Choice: `tools/MapPipeline` (Mac-only SwiftPM tool depending on CoreContracts) runs fetch (Overpass, optional TfL with key from Keychain `tfl-app-key`) → allow-list tag sanitiser → build → `data/routes/<section>.route.json` → name audit. Why: one schema for tool and game; allow-list beats deny-list for names; no Python/Node dependencies. Rules out: runtime OSM loading, map tiles, any third-party map SDK, merging TfL features into OSM features.
+
+## 2026-12-19 · D-A06 Saves are a Codable file with HMAC, not SwiftData (technical-architect)
+Context: slice saves Coins, best times and settings; security needs integrity checks and per-field repair. Choice: `save.json` envelope with HMAC-SHA256 (Keychain key), atomic write + backup, versioned migrations. Why: tiny data, deterministic encoding, easy tamper checks and tests. Rules out: SwiftData/CloudKit sync in v1.
+
+## 2026-12-19 · D-A05 Arcade kinematic driving in GameCore; no RealityKit physics for rules (technical-architect)
+Context: ghosts, replays and later Game Center races need determinism. Choice: fixed 60 Hz GameCore simulation, seeded per-subsystem RNG streams, own collision; RealityKit only renders and animates. Ghosts store poses (10 Hz) plus input logs; races share the seed and sync snapshots. Why: testable, replayable, frame-rate independent. Rules out: physics-engine handling, lockstep multiplayer across OS versions.
+
+## 2026-12-19 · D-A04 Traffic, police and enforcement are separate SwiftPM targets (technical-architect)
+Context: T-003 acceptance requires separate testable modules. Choice: TrafficAI, PoliceAI, Enforcement and RoadNetwork targets inside the GameCore package, each seeing only CoreContracts (`TrafficModel`, `PoliceModel`, `EnforcementModel`, `RoadQuerying`), each with its own test target and the `StraightRoad` fake. Why: parallel work on separate paths, tests without the full game. Rules out: AI code reaching into Simulation internals.
+
+## 2026-12-19 · D-A03 Classic project file with folder-synchronized groups; JSON format deferred (technical-architect)
+Context: the user was asleep, so the project was created from the command line, not Xcode's New Project window. Choice: `LondonDrive.xcodeproj` (objectVersion 77) with folder-synchronized `App/` and `UITests/`, local packages as package folders, settings in `Config/*.xcconfig`, shared scheme listing every package test target. Xcode 27.3 could convert to the JSON format, but converting without opening Xcode is untested and `scripts/gate.sh` looks for `*.xcodeproj`. Revisit when the user opens the project in Xcode. Rules out: build settings in the project file, per-file project entries.
+
+## 2026-12-19 · D-A02 Neutral identifiers (technical-architect)
+Bundle id `com.adarshanil.londondrive`, target/scheme `LondonDrive`, product ids `com.adarshanil.londondrive.<name>`, leaderboard ids `lb.*` (GROWTH 1.2). The working title appears only as the home-screen display name (`APP_DISPLAY_NAME` in `Config/App.xcconfig`, one line to change) and in a prototype label.
+
+## 2026-12-19 · D-A01 Minimum iOS 26.0; gate simulator iPhone 17 Pro (technical-architect)
+Context: target hardware iPhone 13+; Xcode 27.3 with only iOS 26.1 and 18.2 simulator runtimes installed. Choice: iOS/iPadOS 26.0. Why: `MeshInstancesComponent` (traffic, buildings, props), RealityView post-processing and the Declared Age Range API with no availability forks; iOS 26 runs on iPhone 11 and later. Consequence: the gate runs on `SIM="iPhone 17 Pro"` (parallel: "iPhone 17", "iPhone Air"); the iPhone 16 simulators (iOS 18.2) cannot run the app. Rules out: iOS 18/17 players (small share by a 2027 launch).
+
 ## 2026-12-19 · D-P04 Concept checkpoint approved (producer, delegated)
 Approved docs/GDD.md, docs/MONETIZATION.md, docs/GROWTH.md and docs/SECURITY.md (T-001 to T-011) with the recommended defaults: sections at 1:1 scale, M11 J5 southbound, Shake the Tail, 13+ with competitive switch, spin-off shops, 7-day calendar, no ATT, AdMob behind the R-01 hard stop, Slip Away as internal working title only. Still open (not blocking Foundation): T-012 achievement renames and 9+ event fill; map data marked verified:false needs a map-data check before art; trade mark searches by the user before any public use of a name; lawyer questions R-03, R-04, Drive Together Online Safety Act (pre-launch).
 

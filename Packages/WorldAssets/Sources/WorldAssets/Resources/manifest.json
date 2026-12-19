@@ -1,0 +1,5 @@
+{
+  "_owner": "art-audio",
+  "_rule": "Every file in Resources/ has one entry here (file, licence, source) and a matching line in docs/CREDITS.md. Original or CC0/CC-BY/OGL only.",
+  "assets": []
+}
