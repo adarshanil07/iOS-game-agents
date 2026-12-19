@@ -107,13 +107,13 @@ import CoreTestSupport
 
     // MARK: T-026 fix round 1 (security M1, S3; review shoulds)
 
-    @Test func a_finished_run_below_the_physical_minimum_pays_the_run_but_sets_no_best_or_medal() {
+    @Test func a_finished_run_below_the_physical_minimum_leaves_the_save_unchanged() {
         let minimum = tuning.modeRules.saveLimits.minPhysicalSeconds["r1s1"] ?? .nan
         let fast = result(medal: .gold, seconds: minimum - 1)
         #expect(!RunPlausibility.passes(fast, rules: tuning.modeRules))
-        let out = apply(fast, to: .fresh(starterCar: "nippy"))
-        #expect(out.bests.isEmpty)
-        #expect(out.coins == 500)                                   // run payout only, no medal Coins
+        let save = SaveGame.fresh(starterCar: "nippy")
+        #expect(apply(fast, to: save) == save)                      // no Coins, XP, best or medal
+        #expect(RunPlausibility.rejects(fast, rules: tuning.modeRules))
         #expect(RunPlausibility.passes(result(medal: .gold, seconds: minimum), rules: tuning.modeRules))
     }
 
@@ -173,5 +173,45 @@ import CoreTestSupport
         #expect(out.bests.first?.bestMedal == .gold && out.bests.first?.bestFinalSeconds == r.finalSeconds)
         #expect(out.coins == r.coinsEarned + t.economy.medalFirstTimeCoins.bronze + t.economy.medalFirstTimeCoins.silver
                 + t.economy.medalFirstTimeCoins.gold)
+    }
+
+    @Test func a_two_section_finish_below_the_summed_minimum_leaves_the_save_unchanged() {
+        let m = tuning.modeRules.saveLimits.minPhysicalSeconds
+        let sum = (m["r1s1"] ?? .nan) + (m["r1s2"] ?? .nan)
+        let save = SaveGame.fresh(starterCar: "nippy")
+        #expect(apply(result(medal: .gold, seconds: sum - 1, sections: ["r1s1", "r1s2"]), to: save) == save)
+        #expect(apply(result(medal: .gold, seconds: sum, sections: ["r1s1", "r1s2"]), to: save).coins == 500)
+    }
+
+    @Test func a_short_offence_run_still_gets_its_payout() {
+        let r = result(medal: nil, seconds: 5, points: 1000, outcome: .offence)
+        #expect(!RunPlausibility.rejects(r, rules: tuning.modeRules))
+        #expect(apply(r, to: .fresh(starterCar: "nippy")).coins == 100)
+    }
+
+    @Test func a_simulated_finish_below_the_minimum_has_no_medal_coins_or_xp() throws {
+        var t = try emptyRoadTuning()
+        t.modeRules.medals.timeTrial["t1s1"] = .init(gold: 100, silver: 200, bronze: 300, timeCap: 400)
+        t.modeRules.saveLimits.minPhysicalSeconds["t1s1"] = 1000
+        var sim = try runningSim(road: StraightRoad(lengthMetres: 500), tuning: t)
+        sim.placePlayer(Pose(position: Vec3(0, 0, -450), yaw: 0), speedMps: 30)
+        var events: [GameEvent] = []
+        for _ in 0..<600 where sim.state.phase == .running { events += sim.tick(fullThrottle) }
+        let r = try #require(events.compactMap { if case .ended(let r) = $0 { r } else { nil } }.first)
+        #expect(r.outcome == .finished && r.medal == nil && r.coinsEarned == 0 && r.xpEarned == 0)
+    }
+
+    @Test func a_time_trial_section_without_a_minimum_fails_the_tuning_load() {
+        var bad = tuning
+        bad.modeRules.saveLimits.minPhysicalSeconds["r1s1"] = nil
+        #expect(throws: DataError.self) { try bad.validatePayoutAndScoring() }
+    }
+
+    @Test func a_zero_time_or_final_below_driven_time_fails_plausibility() {
+        var r = result(medal: .gold, seconds: 150)
+        r.finalSeconds = 100
+        #expect(!RunPlausibility.passes(r, rules: tuning.modeRules))
+        r = result(medal: .gold, seconds: 0)
+        #expect(!RunPlausibility.passes(r, rules: tuning.modeRules))
     }
 }

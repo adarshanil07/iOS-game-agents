@@ -193,6 +193,9 @@ public struct CoreTuning: Sendable {
         try check(ProgressionTuning.fileName, [("xp.xpPerPoint", progression.xp.xpPerPoint)])
         try check(ModeRules.fileName, modeRules.saveLimits.minPhysicalSeconds.map { ("minPhysicalSeconds.\($0.key)", $0.value) },
                   positive: true)
+        for section in modeRules.medals.timeTrial.keys where modeRules.saveLimits.minPhysicalSeconds[section] == nil {
+            throw DataError.invalid(file: ModeRules.fileName, reason: "minPhysicalSeconds is missing section \(section)")
+        }
     }
 
     public var tickRate: TickRate { TickRate(hz: world.simulation.fixedTickHz) }

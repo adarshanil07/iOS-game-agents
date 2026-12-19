@@ -16,8 +16,13 @@
 - Time cap compares final time (driven + penalties) with the summed caps of the run's sections. A section with no `medals.timeTrial` entry (test sections such as t1s1) has no cap and no medal rather than failing.
 - Clean Licence also pays `cameraPassedLegallyPoints` on the legal-pass event; red-light, box, bus-lane and spotting bonuses wait for those rules.
 - Medal Coins are paid by `Economy.apply`, not in `RunResult.coinsEarned` (the result shows the run payout only; use `Economy.medalCoins` to show the medal bonus).
-- `Economy.apply` skips per-section bests for multi-section runs (no route-id key in the contract); quit runs change nothing. Ghost file untouched. minPhysicalSeconds checks stay in GameServices.
+- `Economy.apply` skips per-section bests for multi-section runs (no route-id key in the contract); quit runs change nothing. Ghost file untouched. The plausibility check is `RunPlausibility` in GameCore (see fix round 2); GameServices must reuse it before any leaderboard submit.
 - The final-tick points are not added when a Clean Licence offence ends the run in the same tick (the run ends before scoring).
 
 ## Pending
 - Opposing-traffic wiring (`TrafficRoadTags(opposing:)`) and the r1s1 oncoming-vehicle test: T-024b is not on main yet (`TrafficRoadTags` has no `opposing:`), so not done.
+
+## Fix round 2 (security M1)
+- `RunPlausibility.rejects`: a `.finished` or `.madeIt` run that fails `passes` (any number of sections, missing or invalid minimum fails closed). `Economy.apply` returns the save unchanged; `makeResult` gives no medal, 0 Coins, 0 XP. Short `.caught`, `.offence`, `.outOfTime` runs still pay.
+- S1 done (every `medals.timeTrial` key needs a `minPhysicalSeconds` entry at load). S3 done (`seconds > 0`, final finite and >= driven).
+- Follow-ups: S2 integer amount validation, S4 (T-031 calls `apply` once per `.ended`), S5 points bests/leaderboard limit, S6 designer may drop the 0.8 length factor, architect: `bestPoints` comment.

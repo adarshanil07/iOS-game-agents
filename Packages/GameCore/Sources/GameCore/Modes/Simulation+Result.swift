@@ -20,9 +20,13 @@ extension Simulation {
         let points = outcome == .quit ? 0 : state.score.points
         let pay = Economy.payout(points: points, outcome: outcome, penalties: state.penalties,
                                  economy: tuning.economy, progression: tuning.progression)
-        return RunResult(setup: state.setup, outcome: outcome, drivenSeconds: state.drivenSeconds, finalSeconds: final,
-                         penalties: state.penalties, points: points, coinsEarned: pay.coins, xpEarned: pay.xp,
-                         medal: medal(for: outcome, points: points, finalSeconds: final), stats: stats)
+        let result = RunResult(setup: state.setup, outcome: outcome, drivenSeconds: state.drivenSeconds, finalSeconds: final,
+                               penalties: state.penalties, points: points, coinsEarned: pay.coins, xpEarned: pay.xp,
+                               medal: medal(for: outcome, points: points, finalSeconds: final), stats: stats)
+        guard RunPlausibility.rejects(result, rules: tuning.modeRules) else { return result }
+        var rejected = result                       // an impossible finish shows and pays nothing (security M1)
+        rejected.medal = nil; rejected.coinsEarned = 0; rejected.xpEarned = 0
+        return rejected
     }
 
     private func medal(for outcome: RunOutcome, points: Int, finalSeconds: Double) -> Medal? {

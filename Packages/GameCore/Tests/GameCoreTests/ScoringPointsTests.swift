@@ -84,7 +84,9 @@ import CoreTestSupport
     }
 
     @Test func r_pts_4_finishing_pays_the_section_points_and_ends_the_run() throws {
-        var sim = try runningSim(road: StraightRoad(lengthMetres: 500), tuning: tuning)
+        var plausible = tuning
+        plausible.modeRules.saveLimits.minPhysicalSeconds["t1s1"] = 1   // the fake section needs a minimum to be paid
+        var sim = try runningSim(road: StraightRoad(lengthMetres: 500), tuning: plausible)
         sim.placePlayer(Pose(position: Vec3(0, 0, -450), yaw: 0), speedMps: 30)
         var events: [GameEvent] = []
         for _ in 0..<300 where sim.state.phase == .running { events += sim.tick(fullThrottle) }
@@ -137,7 +139,9 @@ import CoreTestSupport
 
     @Test func a_ticket_in_time_trial_adds_its_time_and_fine_once() throws {
         // Tickets come from the enforcer with the per-mode effect; the result sums them (T-023 records, T-026 counts once).
-        var sim = try runningSim(tuning: tuning)
+        var plausible = tuning
+        plausible.modeRules.saveLimits.minPhysicalSeconds["t1s1"] = 1
+        var sim = try runningSim(tuning: plausible)
         sim.state.drivenSeconds = 60
         let ticket = Penalty(reason: .ticket(CameraID("cam"), .speeding), atTick: 5, timeSeconds: 5, coinFine: 100)
         sim.state.penalties = [ticket]

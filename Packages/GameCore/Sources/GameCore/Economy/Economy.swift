@@ -42,12 +42,13 @@ public enum Economy {
 
     /// Applies a finished run to the save: Coins and XP (with first-time medal Coins), personal bests, best medal.
     /// Quit runs change nothing. Totals stay within `0...maxCoins` and `0...maxXP`. Multi-section (full-route)
-    /// runs update Coins and XP but not the per-section bests. A run shorter than the section's physical minimum
-    /// (`RunPlausibility`) still pays its run payout but sets no best, no medal and pays no medal Coins.
+    /// runs update Coins and XP but not the per-section bests. A finish shorter than the physical minimum of its
+    /// sections (`RunPlausibility`) is rejected: the save is returned unchanged. Short caught, offence and
+    /// out-of-time runs still pay, but set no best and no medal.
     /// `SectionBest.bestPoints` is display only and must never feed a leaderboard (SECURITY.md).
     public static func apply(_ result: RunResult, to save: SaveGame, economy: EconomyTuning,
                              progression: ProgressionTuning, modeRules: ModeRules) -> SaveGame {
-        guard result.outcome != .quit else { return save }
+        guard result.outcome != .quit, !RunPlausibility.rejects(result, rules: modeRules) else { return save }
         var out = save
         var coins = result.coinsEarned
         if result.setup.sections.count == 1, RunPlausibility.passes(result, rules: modeRules), let section = result.setup.sections.first {
