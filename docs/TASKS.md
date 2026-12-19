@@ -397,6 +397,22 @@ acceptance:
 - modes.json gains seeds.trafficSeedBySection with the values from data/levels, same numbers
 - GDD 4.6.1 wording matches the T-044 rule for when a van pass ends
 
+## T-048 Route heights are continuous (0.8 m step rt02 -> rt03)
+owner: gameplay-engineer · status: doing
+paths: tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-048-gameplay-engineer.md
+depends: T-020
+spec: docs/reports/T-027-gameplay-engineer.md (follow-ups), docs/ARCHITECTURE.md (map pipeline)
+acceptance:
+- Linked road ends on every carriageway of r1s1 meet within 0.05 m in height; the pipeline guarantees it and a test on the shipped file proves it
+- Plan positions, ids, lengths in plan, cameras, vans, signals and attribution unchanged; name audit still passes; gradients stay drivable (12% or less)
+
+## T-049 Vehicle lamps sit proud of the body (flicker)
+owner: art-audio · status: doing
+paths: Assets/Source/gen_assets.py, Packages/WorldAssets/Sources/**/*.usdz, docs/reports/T-049-art-audio.md
+depends: T-030
+acceptance:
+- Head and tail lamps no longer share a plane with the body on any vehicle; nothing else in the models changes
+
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
 owner: gameplay-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
