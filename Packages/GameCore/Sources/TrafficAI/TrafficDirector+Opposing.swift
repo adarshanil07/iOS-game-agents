@@ -17,7 +17,6 @@ struct OpposingAnchor: Sendable {
     var slot: Int
     var distance: Double
     var valid: Bool
-    var lastFullScanTick: UInt64
 }
 
 extension TrafficDirector {
@@ -29,6 +28,15 @@ extension TrafficDirector {
     private static let localStep = 2.0
     private static let rescanEveryTicks: UInt64 = 30
 
+    /// Sum of the lane widths of `road`, cached by slot (lane widths never change while a run lasts).
+    private mutating func laneWidthSum(of road: RoadID, slot: Int, _ world: WorldTick) -> Double {
+        while laneWidthSums.count <= slot { laneWidthSums.append(nil) }
+        if let cached = laneWidthSums[slot] { return cached }
+        let sum = world.road.lanes(of: road).reduce(0) { $0 + $1.widthMetres }
+        laneWidthSums[slot] = sum
+        return sum
+    }
+
     /// Rebuilds `frames`: the player's own road, then each opposing road level with the player.
     mutating func updateFrames(_ world: WorldTick, config: Config, player: TrafficObstacle?) {
         frames.removeAll(keepingCapacity: true)
@@ -36,10 +44,10 @@ extension TrafficDirector {
         guard let player else { return }
         frames.append(SpawnFrame(road: player.road, slot: player.roadSlot, anchor: player.distance, direction: 1))
         guard let partners = config.tags.opposing[player.road], !partners.isEmpty else { return }
-        let routeWidth = world.road.lanes(of: player.road).reduce(0) { $0 + $1.widthMetres }
+        let routeWidth = laneWidthSum(of: player.road, slot: player.roadSlot, world)
         for road in partners {
             let slot = slotOf(road)
-            let reach = (routeWidth + world.road.lanes(of: road).reduce(0) { $0 + $1.widthMetres }) / 2 + Self.medianAllowanceMetres
+            let reach = (routeWidth + laneWidthSum(of: road, slot: slot, world)) / 2 + Self.medianAllowanceMetres
             guard let anchor = matchAnchor(world, road: road, slot: slot, reach: reach) else { continue }
             frames.append(SpawnFrame(road: road, slot: slot, anchor: anchor, direction: -1))
         }
@@ -57,15 +65,15 @@ extension TrafficDirector {
         guard length > 0 else { return nil }
         let index = opposingAnchors.firstIndex { $0.slot == slot }
         var entry = index.map { opposingAnchors[$0] }
-            ?? OpposingAnchor(road: road, slot: slot, distance: 0, valid: false, lastFullScanTick: 0)
+            ?? OpposingAnchor(road: road, slot: slot, distance: 0, valid: false)
         var best: (distance: Double, cost: Double)?
         if entry.valid {
             best = nearest(world, road, to: p, from: entry.distance - Self.localWindow, to: entry.distance + Self.localWindow,
                            step: Self.localStep, length: length)
         }
-        let due = index == nil || tickCounter &- entry.lastFullScanTick >= Self.rescanEveryTicks
+        // Full scans are staggered by slot, so several opposing roads never all scan on the same tick.
+        let due = index == nil || (tickCounter &+ UInt64(slot)) % Self.rescanEveryTicks == 0
         if (best.map { $0.cost > reach * reach } ?? true), due {
-            entry.lastFullScanTick = tickCounter
             if let coarse = nearest(world, road, to: p, from: 0, to: length, step: Self.fullScanStep, length: length) {
                 best = nearest(world, road, to: p, from: coarse.distance - Self.fullScanStep, to: coarse.distance + Self.fullScanStep,
                                step: Self.localStep, length: length)

@@ -26,6 +26,8 @@ struct TrafficCar: Sendable {
     /// Signal at the end of the car's lane and its stop line, looked up when the car joins a road or lane (R-TRF-4).
     var stopSignal: SignalID?
     var stopLineDistance: Double = 0
+    /// Where `stopSignal` was last found in `WorldTick.signals`; checked before use, so a reordered list only costs a rescan.
+    var signalIndex: Int = -1
 
     var length: Double { state.size.x }
     var isSpinning: Bool { spinSecondsLeft > 0 }
