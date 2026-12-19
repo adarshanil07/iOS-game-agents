@@ -156,7 +156,22 @@ public struct KeychainSaveKeyStore: SaveKeyStoring {
     public init(service: String) { self.service = service }
 
     private var query: [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
+        // Synchronizable is explicit so a later edit cannot make the key sync to iCloud Keychain.
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account,
+         kSecAttrSynchronizable: false]
+    }
+
+    /// Maps a Keychain answer to a lookup. A stored value that is not 32 bytes is unusable and would block saving
+    /// forever, so it is deleted and reported as `.notFound` (the save then loads as a restore with zero repairs).
+    static func interpret(status: OSStatus, data: Data?, deleteMalformed: () -> Void) -> KeyLookup {
+        switch status {
+        case errSecSuccess:
+            if let data, data.count == 32 { return .found(data) }
+            deleteMalformed()
+            return .notFound
+        case errSecItemNotFound: return .notFound
+        default: return .unavailable
+        }
     }
 
     public func lookup() -> KeyLookup {
@@ -165,13 +180,7 @@ public struct KeychainSaveKeyStore: SaveKeyStoring {
         request[kSecMatchLimit] = kSecMatchLimitOne
         var out: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &out)
-        switch status {
-        case errSecSuccess:
-            if let data = out as? Data, data.count == 32 { return .found(data) }
-            return .unavailable // present but malformed: never replace it silently
-        case errSecItemNotFound: return .notFound
-        default: return .unavailable
-        }
+        return Self.interpret(status: status, data: out as? Data) { SecItemDelete(query as CFDictionary) }
     }
 
     public func create() -> KeyLookup {

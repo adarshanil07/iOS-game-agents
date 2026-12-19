@@ -26,3 +26,10 @@
 - Should 5: CoreHapticsOutput stopped/reset handlers and cached running state.
 - Should 6: `heatChanged` gives `heatUp` only when heat rises. `caughtMeterTick` (no game event) and `uiTap` (menu code) stay unmapped, documented in FeelPlanner.
 - Should 8: tests read feel.json values; haptics and synth audio tests added. Should 7 left for the designer.
+
+## Fix round 2 (security shoulds 1, 2, 3, 5)
+1. `FeelAudioOutput.needsContinuousRefresh` (default false; `SynthFeelAudio` sets it when loops are requeued). `FeelPlayer.react` resends the continuous update when it is true, so loops resume at a steady speed. Test added.
+2. `KeychainSaveKeyStore.interpret`: a stored key that is not 32 bytes is deleted and reported `.notFound`. Test added.
+3. `write()` refuses to rotate when the backup is a newer-format file. Test added.
+5. `kSecAttrSynchronizable: false` is in the base Keychain query.
+Should 4 (save.corrupt.json) skipped.

@@ -211,6 +211,30 @@ final class FakeKeys: SaveKeyStoring, @unchecked Sendable { // @unchecked: all a
         #expect(try Data(contentsOf: primary) == newer)
     }
 
+    @Test func newerBackupIsNeverRotatedOver() async throws {
+        let dir = tempDir()
+        try await store(dir).save(sample())
+        let newer = Data(#"{"formatVersion":99,"payload":"{}","mac":""}"#.utf8)
+        let backup = dir.appending(path: "save.backup.json")
+        try newer.write(to: backup)
+        // Save before any load: the primary is readable, but rotating would destroy the newer backup.
+        await #expect(throws: SaveError.unsupportedNewerFormat) { try await store(dir).save(sample()) }
+        #expect(try Data(contentsOf: backup) == newer)
+    }
+
+    @Test func malformedKeychainItemIsDeletedAndReportedNotFound() {
+        var deleted = 0
+        #expect(KeychainSaveKeyStore.interpret(status: errSecSuccess, data: Data(repeating: 1, count: 5)) { deleted += 1 } == .notFound)
+        #expect(deleted == 1)
+        #expect(KeychainSaveKeyStore.interpret(status: errSecSuccess, data: nil) { deleted += 1 } == .notFound)
+        #expect(deleted == 2)
+        let key = Data(repeating: 3, count: 32)
+        #expect(KeychainSaveKeyStore.interpret(status: errSecSuccess, data: key) { deleted += 1 } == .found(key))
+        #expect(KeychainSaveKeyStore.interpret(status: errSecItemNotFound, data: nil) { deleted += 1 } == .notFound)
+        #expect(KeychainSaveKeyStore.interpret(status: errSecInteractionNotAllowed, data: nil) { deleted += 1 } == .unavailable)
+        #expect(deleted == 2)
+    }
+
     @Test func tamperedBlobWithBadNumbersIsRepairedNotWiped() async throws {
         let dir = tempDir()
         try await store(dir).save(sample())

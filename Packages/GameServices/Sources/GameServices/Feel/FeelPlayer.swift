@@ -16,10 +16,13 @@ public protocol FeelAudioOutput: AnyObject {
     func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool)
     func setEffectsVolume(_ volume: Double)
     func stopAll()
+    /// True after the output dropped its loops (route change, interruption): the next update must be sent even at a steady speed.
+    var needsContinuousRefresh: Bool { get }
 }
 
 extension FeelAudioOutput {
     public func warmUp() {}
+    public var needsContinuousRefresh: Bool { false }
 }
 
 @MainActor
@@ -81,7 +84,7 @@ public final class FeelPlayer: FeelPlaying {
         let high = speedMps >= tuning.speedEffects.speedLinesFromMps
         // Skip the audio call when nothing audible changed (1/64 steps of speed).
         let key = ContinuousKey(running: running, step: Int((fraction * 64).rounded()), high: high)
-        guard key != lastContinuous else { return }
+        guard key != lastContinuous || audio.needsContinuousRefresh else { return }
         lastContinuous = key
         audio.updateContinuous(running: running, speedFraction: fraction, highSpeed: high)
     }

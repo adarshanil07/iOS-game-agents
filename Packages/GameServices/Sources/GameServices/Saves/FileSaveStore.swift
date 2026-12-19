@@ -120,6 +120,7 @@ public actor FileSaveStore: SaveStore {
         let fm = FileManager.default
         // Last line of defence, also covers `save` before any `load`: never replace a newer-format primary.
         if case .newer = read(primaryURL) { blocked = .unsupportedNewerFormat; throw SaveError.unsupportedNewerFormat }
+        if rotateBackup, case .newer = read(backupURL) { blocked = .unsupportedNewerFormat; throw SaveError.unsupportedNewerFormat }
         let envelope = try SaveEnvelope.make(save, key: key)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

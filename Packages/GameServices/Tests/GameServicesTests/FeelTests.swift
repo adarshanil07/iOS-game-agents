@@ -193,6 +193,25 @@ final class FakeAudio: FeelAudioOutput {
         #expect(reads == 1)
     }
 
+    @MainActor @Test func steadySpeedResendsContinuousAfterAudioReset() throws {
+        final class Resettable: FeelAudioOutput {
+            var updates = 0
+            var needsContinuousRefresh = false
+            func play(_ cue: FeelCue) {}
+            func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool) { updates += 1; needsContinuousRefresh = false }
+            func setEffectsVolume(_ volume: Double) {}
+            func stopAll() {}
+        }
+        let spy = Resettable()
+        let p = FeelPlayer(tuning: try Self.loadTuning(), mphPerMps: 2.236_94, haptics: FakeHaptics(), audio: spy, systemReduceMotion: { false })
+        p.react(events: [], speedMps: 30, running: true)
+        p.react(events: [], speedMps: 30, running: true)
+        #expect(spy.updates == 1)
+        spy.needsContinuousRefresh = true   // route change dropped the loops
+        p.react(events: [], speedMps: 30, running: true)
+        #expect(spy.updates == 2)
+    }
+
     @MainActor @Test func warmUpIsForwardedToAudio() throws {
         final class Spy: FeelAudioOutput {
             var warmed = 0

@@ -134,6 +134,8 @@ public final class SynthFeelAudio: FeelAudioOutput {
     private var engineLoopBuffer: AVAudioPCMBuffer?
     private var windLoopBuffer: AVAudioPCMBuffer?
     var loopsStarted = false
+    private var loopsNeedRestart = false
+    public var needsContinuousRefresh: Bool { loopsNeedRestart }
     private var prepared = false
     // Written only in init and deinit. Observation tokens are not Sendable, so deinit reads them through this
     // box, which is safe because nothing else touches them after init.
@@ -190,6 +192,7 @@ public final class SynthFeelAudio: FeelAudioOutput {
         if let buffer = windLoopBuffer { windLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
         engineLoop.volume = 0; windLoop.volume = 0
         loopsStarted = false
+        loopsNeedRestart = true
     }
 
     /// Engine configuration changed (route change, interruption end): the engine has stopped and the loop players
@@ -229,7 +232,7 @@ public final class SynthFeelAudio: FeelAudioOutput {
     public func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool) {
         guard running else { silenceLoops(); return }
         guard ensureRunning() else { return }
-        if !loopsStarted { engineLoop.play(); windLoop.play(); loopsStarted = true }
+        if !loopsStarted { engineLoop.play(); windLoop.play(); loopsStarted = true; loopsNeedRestart = false }
         // Engine pitch follows speed (cents), wind fades in at high speed. Placeholder mix values.
         enginePitch.pitch = Float(speedFraction * 1_200)
         engineLoop.volume = Float(0.3 + 0.5 * speedFraction)
