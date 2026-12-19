@@ -142,6 +142,9 @@ depends: T-026, T-027, T-028, T-029
 ## T-032 Slice QA
 owner: qa-engineer · status: todo
 depends: T-031
+acceptance:
+- As in the architect report T-032
+- WorldAssets test: every file in Resources has exactly one manifest entry and vice versa (T-030 review)
 
 ## Milestone 0 — Concept and foundation
 Input: docs/BRIEF.md. Concept checkpoint (user approves GDD, MONETIZATION, GROWTH, name) comes before T-003 starts.
@@ -151,7 +154,6 @@ owner: game-designer · status: done
 paths: docs/GDD.md, data/tuning/**, data/levels/**, docs/reports/T-001-game-designer.md
 spec: docs/BRIEF.md (all sections)
 acceptance:
-- WorldAssets test: every file in Resources has exactly one manifest entry and vice versa (T-030 review)
 - docs/GDD.md follows docs/templates/GDD.md and every rule is testable
 - Covers controls, all 5 modes (Drive Together as design-only), scoring, penalties, progression, cars list, police heat 1-5, camera types, side-road rule
 - States the section-vs-scale choice for routes 1 and 2 and the M11 J5 direction assumption (checked against OpenStreetMap junction layout)
