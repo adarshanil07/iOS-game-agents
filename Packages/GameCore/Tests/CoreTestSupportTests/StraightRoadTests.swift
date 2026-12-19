@@ -30,8 +30,13 @@ import CoreTestSupport
         #expect(road.pose(on: LaneRef(road: "other", lane: 0), atDistance: 0) == nil)
     }
 
-    @Test func startPoseIsLaneZeroAtTheStartLine() {
-        #expect(road.startPose.position == Vec3(road.laneCentreX(0), 0, 0))
+    @Test func startPoseIsTheMiddleOfTheStartLine() {
+        let line = road.startLine
+        #expect(road.startPose.position == (line.a + line.b) / 2)
+        #expect(road.startPose.position.z == 0)
+        // Heading is perpendicular to the line: the line runs along X, the car faces north (yaw 0).
+        #expect(road.startPose.yaw == 0)
+        #expect(line.a.x == -line.b.x && line.a.z == line.b.z)
         #expect(road.routeLengthMetres == 1000)
     }
 }
