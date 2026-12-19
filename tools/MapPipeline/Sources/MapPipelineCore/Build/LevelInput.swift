@@ -153,6 +153,7 @@ enum Defaults {
     static let coverCorridorMetres = 250.0    // flyovers and underpasses kept this near the route
     static let signalMatchMetres = 12.0
     static let opposingMatchMetres = 150.0
+    static let finishClampToleranceMetres = 5.0   // a finish clamped to the route end and farther than this is an error
     static let pipelineVersion = "map-pipeline 0.1.0"
     static let attribution = "© OpenStreetMap contributors, ODbL"
 }

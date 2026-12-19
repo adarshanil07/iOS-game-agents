@@ -47,7 +47,6 @@ public enum RouteBuilder {
         let ref = inputs.roadRef
         let planned = try RoutePlanner.plan(model: model, ref: ref, start: startXZ, finish: finishXZ)
         report.startSnapMetres = planned.startSnapMetres
-        report.finishSnapMetres = planned.finishSnapMetres
 
         var routeRoads: [BuiltRoad] = []
         var groups: [(way: Int64, indices: [Int])] = []
@@ -73,9 +72,25 @@ public enum RouteBuilder {
         var acc = 0.0
         var all: [Vec3] = []
         for r in routeRoads { offsets.append(acc); acc += r.line.total; all.append(contentsOf: r.line.pts) }
-        let whole = Polyline(all)
+        var whole = Polyline(all)
         let s0 = whole.project(startXZ), f0 = whole.project(finishXZ)
+        report.finishSnapMetres = f0.offset
+        // A finish clamped to the end of the polyline and still far away means the route stops short of it.
+        if f0.along >= whole.total - 0.01, f0.offset > Defaults.finishClampToleranceMetres {
+            throw PipelineError.build("the route ends \(Int(f0.offset)) m short of the finish point")
+        }
         guard f0.along > s0.along + 100 else { throw PipelineError.build("finish is not after start along the route") }
+        // The planner runs to the first node past the finish; end the last road exactly at the projected finish.
+        if let last = routeRoads.last, f0.along < acc - 0.01 {
+            let local = f0.along - offsets[offsets.count - 1]
+            guard local > 1, let w = model.ways[last.ways[0]] else { throw PipelineError.build("the finish projects before the last route road") }
+            var trimmed = makeRoad(id: last.data.id.rawValue, role: .route, way: w, points: last.line.slice(from: 0, to: local), drivable: nil, block: nil, tuning: tuning)
+            trimmed.startNode = last.startNode; trimmed.endNode = last.endNode
+            routeRoads[routeRoads.count - 1] = trimmed
+            acc = offsets[offsets.count - 1] + trimmed.line.total
+            all = routeRoads.flatMap(\.line.pts)
+            whole = Polyline(all)
+        }
         let routeLength = f0.along - s0.along
         report.routeLengthMetres = routeLength
 

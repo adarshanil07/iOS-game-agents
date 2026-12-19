@@ -33,19 +33,19 @@ public enum Commands {
         let tuning = try BuildTuning.load(tuningDirectory: repoRoot.appending(path: "data/tuning"))
         let result = try RouteBuilder.build(BuildInputs(routeID: routeID, roadRef: osmRef, level: level, osm: osm, tuning: tuning, banned: banned))
         let out = repoRoot.appending(path: "data/routes/\(section).route.json")
-        try RouteWriter.write(result.route, to: out)
-        // Audit our own output (road names and the level's text flow into it); a hit deletes the file (R-07).
-        let audit: NameAudit.Report
-        do { audit = try NameAudit.run(banned: banned, paths: [out.path(percentEncoded: false)]) } catch {
-            try? FileManager.default.removeItem(at: out)
-            throw error
-        }
+        // Write to a temp file, audit it (road names and the level's text flow into it, R-07), and only then move it into
+        // place: a hit never overwrites the committed route file.
+        let tmp = FileManager.default.temporaryDirectory.appending(path: "map-pipeline-\(UUID().uuidString).route.json")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        try RouteWriter.write(result.route, to: tmp)
+        let audit = try NameAudit.run(banned: banned, paths: [tmp.path(percentEncoded: false)])
         if !audit.hits.isEmpty {
-            try? FileManager.default.removeItem(at: out)
             // Entry numbers only: the list itself is never printed.
             let entries = Set(audit.hits.map { hit in banned.names.firstIndex(of: hit.name).map { "#\($0 + 1)" } ?? "(case variant)" }).sorted()
-            throw PipelineError.build("banned name hit in the route output (list entries \(entries.joined(separator: ", "))); output deleted")
+            throw PipelineError.build("banned name hit in the route output (list entries \(entries.joined(separator: ", "))); output not written")
         }
+        try FileManager.default.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(contentsOf: tmp).write(to: out, options: .atomic)
         let r = result.report
         log("start snapped \(Int(r.startSnapMetres)) m, finish snapped \(Int(r.finishSnapMetres)) m, route \(Int(r.routeLengthMetres)) m")
         log("\(result.route.roads.count) roads (\(r.sideRoads) side roads), \(result.route.buildings.count) buildings, \(result.route.shopSlots.count) shop slots, \(result.route.cameras.count) cameras, \(result.route.coverZones.count) cover zones")

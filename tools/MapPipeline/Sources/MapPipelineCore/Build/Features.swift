@@ -116,6 +116,7 @@ extension RouteBuilder {
             let index = routeRoads.firstIndex { $0.data.id == road.data.id } ?? 0
             let local = min(max(whole - offsets[index], 0), road.line.total)
             let at = road.line.sample(local)
+            guard v.side == "left" || v.side == "right" else { throw PipelineError.build("van candidate \(v.id) has unknown side \(v.side)") }
             let sign: Double = v.side == "left" ? -1 : 1
             let lateral = rightOf(at.dir) * (sign * (road.halfWidth + tuning.vanVergeOffset))
             return CameraData(

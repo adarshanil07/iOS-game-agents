@@ -46,10 +46,14 @@ struct CameraMatchingTests {
     func nonEnforcingOnRouteThrows() throws {
         // Claims way 500 (the route) while enforcesPlayerRoute is false.
         let bad = Fixture.camera(id: "tsec_cam2", at: Fixture.x(-900), extra: #","osmWay":500,"carriageway":"eastbound","enforcesPlayerRoute":false"#)
-        #expect(throws: PipelineError.self) { try Fixture.build(level: Fixture.section(cameras: [bad])) }
+        #expect(throws: PipelineError.build("camera tsec_cam2 does not enforce the player but sits on route way 500")) {
+            try Fixture.build(level: Fixture.section(cameras: [bad]))
+        }
         // No way given: the nearest carriageway is the route, so it must throw too.
         let noWay = Fixture.camera(id: "tsec_cam3", at: Fixture.x(-900, -1), extra: #","enforcesPlayerRoute":false"#)
-        #expect(throws: PipelineError.self) { try Fixture.build(level: Fixture.section(cameras: [noWay])) }
+        #expect(throws: PipelineError.build("camera tsec_cam3 does not enforce the player but would land on a route road")) {
+            try Fixture.build(level: Fixture.section(cameras: [noWay]))
+        }
     }
 
     @Test("van candidates become mobileVan cameras on the route, in level order, outside the left edge")
@@ -67,6 +71,10 @@ struct CameraMatchingTests {
         let half = road.lanes.reduce(0) { $0 + $1.widthMetres } / 2
         #expect(abs(abs(vans[0].position.z) - (half + 1.5)) < 0.1)
         #expect(vans[0].position.z > 0)
+        let weird = van(1, 300).replacingOccurrences(of: "\"left\"", with: "\"middle\"")
+        #expect(throws: PipelineError.build("van candidate tsec_van1 has unknown side middle")) {
+            try Fixture.build(level: Fixture.section(cameras: [Fixture.route1Camera], vans: "[\(weird)]"))
+        }
         let right = try Fixture.build(level: Fixture.section(cameras: [Fixture.route1Camera], vans: "[\(van(1, 300).replacingOccurrences(of: "\"left\"", with: "\"right\""))]"))
         #expect(right.cameras.first { $0.type == .mobileVan }?.position.z == -vans[0].position.z)
         #expect(route.cameras.first { $0.id.rawValue == "tsec_cam1" } != nil)
@@ -80,8 +88,14 @@ struct HardeningTests {
         // "Test section" is the level's name, which flows into the route file.
         let hit = try TempRepo.make(bannedNames: ["Test section"])
         defer { try? FileManager.default.removeItem(at: hit.root) }
-        #expect(throws: PipelineError.self) { try Commands.build(repoRoot: hit.root, section: "tsec", bannedPath: hit.bannedPath) { _ in } }
-        #expect(!FileManager.default.fileExists(atPath: hit.route.path(percentEncoded: false)))
+        // A committed route file already in place must survive a failing build untouched (audit runs before the move).
+        let existing = Data("committed".utf8)
+        try FileManager.default.createDirectory(at: hit.route.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try existing.write(to: hit.route)
+        #expect(throws: PipelineError.build("banned name hit in the route output (list entries #1); output not written")) {
+            try Commands.build(repoRoot: hit.root, section: "tsec", bannedPath: hit.bannedPath) { _ in }
+        }
+        #expect(try Data(contentsOf: hit.route) == existing)
 
         let clean = try TempRepo.make(bannedNames: ["Zzyzx"])
         defer { try? FileManager.default.removeItem(at: clean.root) }

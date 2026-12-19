@@ -83,8 +83,8 @@ enum Fixture {
         """
     }
 
-    static func sectionJSON(cameras: [String], vans: String = "[]") -> String {
-        let fin = x(-1800), shop = x(-790, 50)
+    static func sectionJSON(cameras: [String], vans: String = "[]", finishX: Double = -1800) -> String {
+        let fin = x(finishX), shop = x(-790, 50)
         return """
         {"id":"tsec","name":"Test section","scope":"slice","lanesVerified":false,"trafficSeed":1,
          "start":{"lat":\(origin.lat),"lon":\(origin.lon),"verified":false},
@@ -97,8 +97,8 @@ enum Fixture {
         """
     }
 
-    static func section(cameras: [String], vans: String = "[]") throws -> LevelSection {
-        try JSONDecoder().decode(LevelSection.self, from: Data(sectionJSON(cameras: cameras, vans: vans).utf8))
+    static func section(cameras: [String], vans: String = "[]", finishX: Double = -1800) throws -> LevelSection {
+        try JSONDecoder().decode(LevelSection.self, from: Data(sectionJSON(cameras: cameras, vans: vans, finishX: finishX).utf8))
     }
 
     static let level: LevelSection = {
@@ -176,6 +176,25 @@ struct BuildFixtureTests {
         #expect(route.roads.contains { $0.role == .opposing })
     }
 
+    @Test("a finish in the middle of a segment ends the route exactly there, not at a node")
+    func midSegmentFinish() throws {
+        // Nodes are every 100 m; the finish at 1850 m is half way between the 1800 and 1900 m nodes.
+        let route = try Fixture.build(level: Fixture.section(cameras: [Fixture.route1Camera], finishX: -1850))
+        #expect(abs(route.routePath.lengthMetres - 1850) < 1)
+        let road = try #require(route.roads.first { $0.role == .route })
+        #expect(abs(Polyline(road.centreline).total - 1850) < 1)
+        let fin = route.routePath.finishLine
+        #expect(abs((fin.a.x + fin.b.x) / 2 + 1850) < 1)
+    }
+
+    @Test("a finish projecting beyond the end of the route's road by more than 5 m throws")
+    func finishPastTheEndThrows() throws {
+        // The road ends at 2000 m; a finish at 2100 m clamps to the end 100 m away.
+        #expect(throws: PipelineError.build("the route ends 100 m short of the finish point")) {
+            try Fixture.build(level: Fixture.section(cameras: [Fixture.route1Camera], finishX: -2100))
+        }
+    }
+
     @Test("only slice fixed-speed cameras are built, with origin osm and unverified facing")
     func cameras() throws {
         let route = try Fixture.build()
@@ -246,7 +265,7 @@ struct BuildR1S1Tests {
     func decodes() throws {
         let route = try Self.load()
         #expect(route.section == SectionID("r1s1"))
-        #expect(route.routePath.lengthMetres > 3000)
+        #expect(abs(route.routePath.lengthMetres - 5273) <= 20, "r1s1 length \(route.routePath.lengthMetres)")
         let url = Self.repoRoot.appending(path: "data/routes/r1s1.route.json")
         let size = try #require(try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))[.size] as? Int)
         #expect(size <= RouteWriter.maxBytes)
@@ -272,6 +291,27 @@ struct BuildR1S1Tests {
         let vans = route.cameras.filter { $0.type == .mobileVan }
         #expect(vans.map(\.id.rawValue) == ["r1s1_van1", "r1s1_van2", "r1s1_van3", "r1s1_van4"])
         #expect(vans.allSatisfy { route.routePath.roads.contains($0.enforcesRoad) && $0.origin == .design && $0.illustrative })
+    }
+
+    @Test("van triggers on the multi-road route sit at their level atM from the start line, on the right road")
+    func vanPlacement() throws {
+        let route = try Self.load()
+        let atM = ["r1s1_van1": 930.0, "r1s1_van2": 2250, "r1s1_van3": 3450, "r1s1_van4": 4962]
+        let lengths = Dictionary(uniqueKeysWithValues: route.roads.map { ($0.id, Polyline($0.centreline).total) })
+        // The start line lies startAlong metres into the first route road.
+        let line = route.routePath.startLine
+        let first = try #require(route.roads.first { $0.id == route.routePath.roads[0] })
+        let mid = Vec2((line.a.x + line.b.x) / 2, (line.a.z + line.b.z) / 2)
+        let startAlong = Polyline(first.centreline).project(mid).along
+        #expect(route.routePath.roads.count > 1)
+        for van in route.cameras.filter({ $0.type == .mobileVan }) {
+            let index = try #require(route.routePath.roads.firstIndex(of: van.enforcesRoad))
+            let before = route.routePath.roads[..<index].reduce(0.0) { $0 + (lengths[$1] ?? 0) }
+            let want = try #require(atM[van.id.rawValue])
+            #expect(abs(before + van.triggerDistance - (want + startAlong)) < 2, "\(van.id) at \(before + van.triggerDistance - startAlong) m, level says \(want)")
+        }
+        // At least one van sits beyond the first road, so the preceding road lengths matter.
+        #expect(route.cameras.filter { $0.type == .mobileVan }.contains { (route.routePath.roads.firstIndex(of: $0.enforcesRoad) ?? 0) > 0 })
     }
 
     @Test("every r1s1 side road is cut at 200 m or before the next junction (min 30 m) and has a block kind")
