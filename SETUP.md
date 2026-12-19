@@ -65,6 +65,12 @@ Close Terminal, open a new window, and run:
 claude --version
 claude
 ```
+If Terminal says `command not found: claude`, the installer's folder isn't on your PATH yet. Fix it once with:
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
 The first time you run `claude`, it opens your browser so you can sign in with your Claude account. When you're signed in, type `/exit` to leave.
 
 **Check:** `claude --version` prints a version number, and `claude doctor` shows no errors.
@@ -101,10 +107,11 @@ claude
 ```
 1. Claude Code will ask whether to trust this folder. Say **yes**.
 2. It will ask whether to enable the project's MCP servers, **xcode** and **XcodeBuildMCP**. Say **yes** to both.
-3. Type `/agents`. You should see the 14 agents: producer, game-designer, technical-architect, gameplay-engineer, platform-ui-engineer, qa-engineer, code-reviewer, build-runner, monetization-strategist, security-compliance, playtester-balancer, art-audio, performance-engineer and release-manager.
-4. Type `/mcp`. Both servers should be listed. Until the game's Xcode project exists and is open in Xcode, **xcode** may show as not connected. That's expected at this point.
+3. Look at the header at the top of the session. It should show **@producer**, which means the Producer is leading.
+4. To see the team, exit with `/exit` and run `ls .claude/agents` in Terminal. It should list 14 files: producer, game-designer, technical-architect, gameplay-engineer, platform-ui-engineer, qa-engineer, code-reviewer, build-runner, monetization-strategist, security-compliance, playtester-balancer, art-audio, performance-engineer and release-manager. (Newer Claude Code versions have removed the `/agents` command. The agents are just these files.) You can also ask the Producer: *Which agents can you call?*
+5. Type `/mcp`. Both servers should be listed. Until the game's Xcode project exists and is open in Xcode, **xcode** may show as not connected. That's expected at this point.
 
-**Check:** `/agents` lists all 14 agents. You're talking to the Producer, because `.claude/settings.json` makes it the lead.
+**Check:** the header shows **@producer** and `.claude/agents` holds 14 files. The Producer is the lead because `.claude/settings.json` sets it.
 
 If your simulator isn't called `iPhone 17`, tell the Producer its name (from Step 1) so the build script uses the right one.
 
@@ -139,7 +146,7 @@ What happens next:
 
 | Problem | Fix |
 |---|---|
-| `claude: command not found` | Open a new Terminal window. If it still fails, run `claude doctor`. |
+| `claude: command not found` | Run the two PATH commands in Step 3, or open a new Terminal window. If it still fails, run `claude doctor`. |
 | `xcodebuild` says it requires Xcode | Run `sudo xcode-select -s /Applications/Xcode.app` |
 | The build script can't find the simulator | Run `xcrun simctl list devices available` and tell the Producer the exact name. |
 | `/mcp` shows xcode failed | Open the game's project in Xcode, check Step 4, then restart `claude`. |
