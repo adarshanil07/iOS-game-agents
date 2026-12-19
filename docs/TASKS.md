@@ -5,7 +5,7 @@ owner: producer. Format: see CLAUDE.md. Newest milestone at the top.
 Full acceptance for each task: docs/reports/T-003-technical-architect.md (same id), plus the extra lines below. Gate SIM per task given in the brief. Max 3 agents at once.
 
 ## T-020 Map pipeline: fetch and build r1s1
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: review
 paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
 depends: T-003
 spec: docs/ARCHITECTURE.md §7.2, §8; docs/GDD.md §3.2, §4.2, §6.1
@@ -43,13 +43,16 @@ paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, docs/CREDITS.md
 depends: T-003
 acceptance:
 - As in the architect report T-030; £0 budget; security-compliance reviews every asset
+- docs/CREDITS.md has an OpenStreetMap (ODbL) row (security T-020 must 3)
 
-## T-020c Map pipeline hardening and r1s1 rebuild from verified data
+## T-020c T-020 fix round: camera matching, hardening, r1s1 rebuild (done on the T-020 branch; T-020 merges after this)
 owner: gameplay-engineer · status: todo
 paths: tools/MapPipeline/Sources/map-pipeline/**, tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Sources/MapPipelineCore/Fetch/**, tools/MapPipeline/Sources/MapPipelineCore/Audit*, tools/MapPipeline/Tests/MapPipelineCoreTests/**, data/routes/**
 depends: T-020, T-021, T-033
-spec: docs/reports/T-020-code-reviewer.md shoulds 1-3
+spec: docs/reports/T-020-code-reviewer.md shoulds 1-3; docs/reports/T-020-T-021-security-compliance.md §1 musts 1-2
 acceptance:
+- Cameras match their own OSM way (incl. opposite carriageway) using osmWay/carriageway/enforcesPlayerRoute from LevelInput; build throws if an enforcesPlayerRoute:false camera would land on a route road; a test proves it
+- Van candidate spots from level data are carried into the route file
 - `build` audits its own output and deletes it and fails on any banned-name hit; a test proves it
 - Fetch never caches an empty or error Overpass answer; a test proves it
 - failsClosedWithoutBannedList uses a valid temp repo and asserts the banned-list error
@@ -76,16 +79,17 @@ spec: docs/GDD.md §9.1 item 5, DECISIONS D-P08
 acceptance:
 - As in the architect report T-025
 - Fixed cameras only enforce their own carriageway (`carriageway` in level data); r1s1 cam1/cam2 never flash the westbound player; a test proves it
-- The mobile van from r1s1 level data enforces the player with the same rules and values from tuning; a test proves a flash above the limit and none below
+- The mobile van (spot drawn from the run seed out of the level's candidates) enforces the player with the same rules and values from tuning; a test proves a flash above the limit and none below
 
-## T-033 Camera van design, traffic sizes, r1s1 text fixes
-owner: game-designer · status: todo
+## T-033 Camera van design, traffic sizes, r1s1 text fixes (on the T-021 branch; T-021 merges after this)
+owner: game-designer · status: doing
 paths: docs/GDD.md, data/levels/r1_a406_westbound.json, data/levels/routes.json, data/tuning/traffic.json, data/tuning/enforcement.json, data/tuning/hud.json, docs/reports/T-021-game-designer.md, docs/reports/T-033-game-designer.md
 depends: T-021
 spec: DECISIONS D-P08; T-021 report "next task"
 acceptance:
 - GDD §9.1 item 5 and a short van section: what the van looks like, how it warns, its limit and tolerance; GDD §6.1 says r1s1 ≈ 5.3 km
-- r1s1 level data places one van on the westbound carriageway (distance along route, lane side) with all numbers in data
+- r1s1 level data lists at least 3 van candidate spots on the westbound carriageway (distance along route, side), chosen from road geometry only, method recorded; `type: mobileSpeed`, `source: design`, `illustrative: true`, no osmNode (security report §3 conditions 1-5)
+- Fix every shortened "Charlie Brown's Roundabout" (route name, r1s1 section name, keyPoints[1], GDD) as listed in docs/reports/T-020-T-021-security-compliance.md §2
 - traffic.json gains sizesMetres for every vehicle type, accelMps2 and laneOwnershipThreshold
 - Section names never shorten "Charlie Brown's Roundabout"
 - All JSON valid; security-compliance approves the van wording
@@ -274,3 +278,11 @@ acceptance:
 - Real shop names and the real-to-spin-off mapping live only in secrets/shop-names.md and secrets/banned-names.txt (one name per line), git-ignored
 - docs/reports/T-007-game-designer.md keeps slot ids and shop types only
 - ev_a12_showdown cardText is "Time trial on the A12, Redbridge to Mile End."
+
+## T-034 Remove real shop/brand names from older docs (public repo)
+owner: security-compliance · status: todo
+paths: docs/ARCHITECTURE.md, docs/reports/T-003-technical-architect.md, docs/reports/T-005-security-compliance.md, docs/reports/T-012-game-designer.md
+depends: none (producer authorises security-compliance to edit these docs for this purpose only)
+spec: docs/reports/T-020-T-021-security-compliance.md §1 should
+acceptance:
+- Real names replaced with spin-off ids or generic words; audit over docs/ (excluding screenshots) gives 0 hits
