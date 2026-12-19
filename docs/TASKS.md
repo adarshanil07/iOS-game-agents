@@ -377,6 +377,27 @@ spec: docs/reports/T-023-gameplay-engineer.md note 2
 acceptance:
 - cars.json gains coastDecelMps2 (engine braking when no pedal) per car, with the reason in GDD §4.1; JSON valid
 
+## T-023b Driving review follow-ups (per-tick cost, tests)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Simulation.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, Packages/GameCore/Sources/Enforcement/CameraEnforcer.swift
+depends: T-023
+spec: T-023 code review shoulds 2-5 (producer summary below)
+acceptance:
+- No per-tick allocation for the vehicle list (kept merged buffer, no re-sort each tick); vehicles farther than ≈10 m skipped before building footprint boxes; a benchmark test
+- verticalFovDegreesAtTopSpeed vs half-angle: fixed or commented as intended
+- Off-road re-entry within the active radius: comment + test for the kept pass state
+- surfaceHeight test: the car stays on its own deck on a flyover/underpass of r1s1
+
+## T-041 Cross-machine determinism: DMath in CoreContracts; traffic tags behind the contract
+owner: technical-architect · status: todo
+paths: Packages/GameCore/Sources/CoreContracts/**, docs/ARCHITECTURE.md
+depends: T-023
+spec: T-023 code review shoulds 1 and 6
+acceptance:
+- DMath (sin/cos/atan2) lives in CoreContracts; ARCHITECTURE states the rule "no Foundation trig on simulation paths"; follow-up task lists the call sites to switch (EnforcementGeometry, TrafficDirector+Spawning, RoadGraphBuilder)
+- Traffic tags reachable through RoadQuerying (no `as? RoadGraph` cast in Simulation)
+- Replay digest test documented as same-machine until the switch lands
+
 ## T-020d Map pipeline finish-targeting edge cases (before route 2 import)
 owner: gameplay-engineer · status: todo
 paths: tools/MapPipeline/Sources/MapPipelineCore/Build/**, tools/MapPipeline/Tests/MapPipelineCoreTests/**

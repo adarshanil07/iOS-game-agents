@@ -96,3 +96,6 @@ The user supplied the Apple Developer Team ID. It is not a secret, but the repo 
 
 ## 2026-12-19 · D-P13 Ownership exceptions recorded (producer)
 T-022 edited Packages/GameCore/Tests/CoreTestSupportTests/StraightRoadTests.swift and, in its fix round, Packages/GameCore/Sources/Enforcement/VanPlacement.swift (Time Trial vans only on timeTrialSections). Both were directed by the producer to fix a main-branch break between T-025 and T-035; reviewed and approved.
+
+## 2026-12-19 · D-P14 T-023 ownership exception; determinism scope for the slice (producer)
+T-023 changed Packages/GameCore/Tests/GameCoreTests/SimulationTests.swift (one line, r1s1 → t1s1) because Simulation now builds the real CameraEnforcer; no assertion changed. For the slice, replays are deterministic on the same machine; cross-machine determinism (needed before leaderboards) is T-041.
