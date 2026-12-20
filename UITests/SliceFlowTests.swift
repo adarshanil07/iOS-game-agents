@@ -9,7 +9,7 @@ final class SliceFlowTests: XCTestCase {
     /// command line); a no-op in the normal gate run.
     private func shot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["SLICE_SHOTS_DIR"] else { return }
-        let png = XCUIScreen.main.screenshot().pngRepresentation
+        let png = XCUIScreen.main.screenshot().pngRepresentation   // raw portrait pixels; rotate afterwards with sips -r 270
         try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 

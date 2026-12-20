@@ -30,27 +30,34 @@ struct PauseView: View {
     let model: RunViewModel
     var onRestart: () -> Void
     @State private var confirmQuit = false
-    private var panel: some View {
-        VStack(spacing: 14) {
-            Text("Paused").font(.largeTitle.bold()).foregroundStyle(.white)
-            PanelButton("Resume", icon: "play.fill", id: "resume") { model.resume() }
-            PanelButton("Restart", icon: "arrow.clockwise", id: "restart") { onRestart() }
-            PanelButton("Reset car", icon: "arrow.counterclockwise", id: "resetCar") { model.resume(); model.tapReset() }
-            PanelButton("Settings", icon: "gearshape.fill", id: "settings") { model.showSettings = true }
-            PanelButton("Quit", icon: "xmark.circle.fill", id: "quit", role: .destructive) { confirmQuit = true }
+    private var buttons: [AnyView] {
+        [AnyView(PanelButton("Resume", icon: "play.fill", id: "resume") { model.resume() }),
+         AnyView(PanelButton("Restart", icon: "arrow.clockwise", id: "restart") { onRestart() }),
+         AnyView(PanelButton("Reset car", icon: "arrow.counterclockwise", id: "resetCar") { model.resume(); model.tapReset() }),
+         AnyView(PanelButton("Settings", icon: "gearshape.fill", id: "settings") { model.showSettings = true }),
+         AnyView(PanelButton("Quit", icon: "xmark.circle.fill", id: "quit", role: .destructive) { confirmQuit = true })]
+    }
+    private func panel(columns: Int) -> some View {
+        VStack(spacing: 8) {
+            Text("Paused").font(.title.bold()).foregroundStyle(.white)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
+                ForEach(buttons.indices, id: \.self) { buttons[$0] }
+            }
         }
-        .padding(24)
+        .padding(16)
+        .frame(maxWidth: columns == 1 ? 360 : 640)
         .background(.regularMaterial, in: .rect(cornerRadius: 24))
     }
     var body: some View {
         ZStack {
             Color.black.opacity(0.6).ignoresSafeArea()
             // Landscape phones are short: the panel scrolls when it does not fit (or at large text sizes).
+            // One column when tall, two when short, scrolling when even that does not fit.
             ViewThatFits(in: .vertical) {
-                panel
-                ScrollView { panel }.scrollBounceBehavior(.basedOnSize)
+                panel(columns: 1)
+                panel(columns: 2)
+                ScrollView { panel(columns: 2) }.scrollBounceBehavior(.basedOnSize)
             }
-            .frame(maxWidth: 360)
             .padding(.vertical, 8)
         }
         .confirmationDialog("Quit this run? Nothing is paid.", isPresented: $confirmQuit, titleVisibility: .visible) {
