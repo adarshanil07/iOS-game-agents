@@ -8,13 +8,20 @@ struct RoadRibbon: Sendable {
     let right: [Vec3]
     /// Distance from the road start to each point.
     let arc: [Double]
+    /// Drivable edge offsets (left is negative) at each point, including any start taper. Empty when the ribbon was
+    /// made without a width. A point sits at the end of the taper, so edges are straight between points.
+    let leftOffset: [Double]
+    let rightOffset: [Double]
+    /// True when the edges are not the constant half width (the ribbon starts with a taper).
+    let hasTaper: Bool
 
     /// `previous` / `next` are the travel directions of the roads that continue into / out of this one; the end
     /// vertices are mitred with them so chained roads (a roundabout ring) share one edge instead of squared-off ends.
-    init?(centreline: [Vec3], previous: Vec2? = nil, next: Vec2? = nil) {
+    init?(centreline: [Vec3], previous: Vec2? = nil, next: Vec2? = nil, width: Double = 0, taper: StartTaper? = nil) {
         var pts: [Vec3] = []
         for p in centreline where pts.last.map({ simd_distance($0, p) > 0.05 }) ?? true { pts.append(p) }
         guard pts.count >= 2 else { return nil }
+        if let taper { Self.insertTaperEnd(&pts, at: taper.lengthMetres) }
         var dirs: [Vec2] = []
         for i in 0..<(pts.count - 1) {
             let d = Vec2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z)
@@ -36,6 +43,32 @@ struct RoadRibbon: Sendable {
         var arc: [Double] = [0]
         for i in 1..<pts.count { arc.append(arc[i - 1] + simd_distance(pts[i - 1], pts[i])) }
         self.points = pts; self.right = rights; self.arc = arc
+        hasTaper = taper != nil && width > 0
+        if width > 0 {
+            var plan = 0.0, l: [Double] = [], r: [Double] = []
+            for i in 0..<pts.count {
+                if i > 0 { plan += simd_length(Vec2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)) }
+                let e = DrivableEdges(width: width, taper: taper, atDistance: plan)
+                l.append(e.left); r.append(e.right)
+            }
+            leftOffset = l; rightOffset = r
+        } else {
+            leftOffset = []; rightOffset = []
+        }
+    }
+
+    /// Adds a point where the plan distance from the start reaches `distance` (unless one is already within 0.05 m).
+    private static func insertTaperEnd(_ pts: inout [Vec3], at distance: Double) {
+        var cum = 0.0
+        for i in 1..<pts.count {
+            let seg = simd_length(Vec2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z))
+            if distance > cum + 0.05 && distance < cum + seg - 0.05 {
+                let t = (distance - cum) / seg
+                pts.insert(pts[i - 1] + (pts[i] - pts[i - 1]) * t, at: i)
+                return
+            }
+            cum += seg
+        }
     }
 
     /// Unit direction of the first / last segment in plan.
