@@ -55,7 +55,9 @@
     "accelMps2": 2.0,
     "_accelNote": "Traffic speeds up at most accelMps2 (m/s^2) towards its desired speed: 0 to 50 mph (22.4 m/s) in about 11 s, a calm urban car. Replaces the use of comfortableBrakeMps2 as the speed-up limit in TrafficDirector+Driving.updateSpeeds.",
     "comfortableBrakeMps2": 3.0,
-    "maxBrakeMps2": 7.0
+    "maxBrakeMps2": 7.0,
+    "playerReactionSeconds": 1.0,
+    "_playerReactionNote": "A human behind a car that pulls out needs about a second to see it and brake. Traffic leaves room for closing speed times this, plus the stop at comfortableBrakeMps2, before it moves into the player's lane (TrafficDirector+LaneChange.laneIsClear). Used for the player only; traffic and police are driven by the model and react at once."
   },
   "reactions": {
     "hornWhenCutUpWithinMetres": 6,

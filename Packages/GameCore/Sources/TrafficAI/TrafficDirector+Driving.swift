@@ -73,6 +73,22 @@ extension TrafficDirector {
                 k += 1
             }
         }
+        // A road shorter than the look-ahead: look across a second joint too (rare, so the extra scan costs nothing in the usual case).
+        let after = next.hasNext ? link(slot: next.nextSlot, lane: next.nextLane) : JointLink()
+        if after.hasNext, front + Self.lookaheadMetres > next.length + after.length {
+            let total = next.length + after.length
+            k = 0
+            while k < order.count {
+                let other = scratch[order[k]]
+                let d = other.distance + total
+                if d - maxHalfLength >= front + bestGap || d - maxHalfLength > front + Self.lookaheadMetres { break }
+                if other.slot == after.nextSlot, other.lanes.0 == after.nextLane || other.lanes.1 == after.nextLane {
+                    let gap = d - other.length / 2 - front
+                    if gap < bestGap { bestGap = gap; bestSpeed = other.speed }
+                }
+                k += 1
+            }
+        }
         return bestGap == .infinity ? nil : (bestGap, bestSpeed)
     }
 

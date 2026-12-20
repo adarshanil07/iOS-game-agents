@@ -59,10 +59,22 @@ extension TrafficDirector {
         if otherSlot == slot { return otherLanes.0 == lane || otherLanes.1 == lane ? 0 : nil }
         let ahead = link(slot: slot, lane: lane)
         if ahead.nextSlot == otherSlot, otherLanes.0 == ahead.nextLane || otherLanes.1 == ahead.nextLane { return ahead.length }
-        for ol in otherLanes.0 == otherLanes.1 ? [otherLanes.0] : [otherLanes.0, otherLanes.1] {
-            let behind = link(slot: otherSlot, lane: ol)
-            if behind.nextSlot == slot, behind.nextLane == lane { return -behind.length }
+        // Two joints ahead (a road shorter than the look-ahead).
+        let ahead2 = link(slot: ahead.nextSlot, lane: ahead.nextLane)
+        if ahead.hasNext, ahead2.nextSlot == otherSlot, otherLanes.0 == ahead2.nextLane || otherLanes.1 == ahead2.nextLane {
+            return ahead.length + ahead2.length
         }
+        return behindShift(slot: slot, lane: lane, otherSlot: otherSlot, otherLane: otherLanes.0)
+            ?? (otherLanes.1 == otherLanes.0 ? nil : behindShift(slot: slot, lane: lane, otherSlot: otherSlot, otherLane: otherLanes.1))
+    }
+
+    /// `shift` for another car on a road (one or two joints) behind this one whose lane `otherLane` carries on into `lane`.
+    private func behindShift(slot: Int, lane: Int, otherSlot: Int, otherLane: Int) -> Double? {
+        let behind = link(slot: otherSlot, lane: otherLane)
+        if behind.nextSlot == slot, behind.nextLane == lane { return -behind.length }
+        guard behind.hasNext else { return nil }
+        let behind2 = link(slot: behind.nextSlot, lane: behind.nextLane)
+        if behind2.nextSlot == slot, behind2.nextLane == lane { return -(behind.length + behind2.length) }
         return nil
     }
 }
