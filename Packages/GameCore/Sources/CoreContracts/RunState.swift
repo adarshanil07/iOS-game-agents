@@ -70,11 +70,16 @@ public struct VehicleState: Hashable, Codable, Sendable {
     public var spinning: Bool
     /// Bounding box size in metres (length, width, height) from `cars.json` / `traffic.json`.
     public var size: Vec3
+    /// Dynamic-model detail (slip, load transfer, gear) for cars GameCore drives with the M2 physics; nil for
+    /// kinematic vehicles (traffic, M1 physics). Omitted from the JSON when nil, so existing digests hold (T-093 C2).
+    public var dynamics: VehicleDynamicsState?
 
     public init(id: VehicleID, kind: VehicleKind, pose: Pose, speedMps: Double, steerAngle: Double,
-                lane: LaneRef?, indicator: Indicator, lights: VehicleLights, spinning: Bool, size: Vec3) {
+                lane: LaneRef?, indicator: Indicator, lights: VehicleLights, spinning: Bool, size: Vec3,
+                dynamics: VehicleDynamicsState? = nil) {
         self.id = id; self.kind = kind; self.pose = pose; self.speedMps = speedMps; self.steerAngle = steerAngle
         self.lane = lane; self.indicator = indicator; self.lights = lights; self.spinning = spinning; self.size = size
+        self.dynamics = dynamics
     }
 
     public enum Indicator: String, Hashable, Codable, Sendable { case none, left, right, hazard }

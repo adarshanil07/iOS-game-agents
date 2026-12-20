@@ -90,14 +90,14 @@ extension TrafficDirector {
             }
             if car.pastDeadEnd {
                 let over = car.distance - world.road.length(of: car.road)
-                pose.position.x -= over * sin(pose.yaw)
-                pose.position.z -= over * cos(pose.yaw)
+                pose.position.x -= over * DMath.sin(pose.yaw)
+                pose.position.z -= over * DMath.cos(pose.yaw)
             }
             if car.isEasing {
                 let s = car.joinProgress * car.joinProgress * (3 - 2 * car.joinProgress)
                 let side = car.joinOffset * (1 - s)
-                pose.position.x += side * cos(pose.yaw)
-                pose.position.z -= side * sin(pose.yaw)
+                pose.position.x += side * DMath.cos(pose.yaw)
+                pose.position.z -= side * DMath.sin(pose.yaw)
             }
             cars[i].state.pose = pose
             cars[i].state.lane = laneRef

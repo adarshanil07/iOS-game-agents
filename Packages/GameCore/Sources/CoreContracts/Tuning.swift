@@ -65,11 +65,12 @@ public struct TuningLoader: Sendable {
         try decode(T.self, from: T.fileName)
     }
 
-    /// Loads `<sectionId>.route.json` from a routes source.
+    /// Loads `<sectionId>.route.json` from a routes source. Accepts every version in
+    /// `RouteSectionData.supportedFormatVersions` (1 and 2 during M2); the error names the current version.
     public func loadRoute(_ section: SectionID) throws -> RouteSectionData {
         let file = "\(section.rawValue).route.json"
         let route = try decode(RouteSectionData.self, from: file)
-        guard route.formatVersion == RouteSectionData.currentFormatVersion else {
+        guard RouteSectionData.supportedFormatVersions.contains(route.formatVersion) else {
             throw DataError.unsupportedFormatVersion(file: file, found: route.formatVersion,
                                                      supported: RouteSectionData.currentFormatVersion)
         }

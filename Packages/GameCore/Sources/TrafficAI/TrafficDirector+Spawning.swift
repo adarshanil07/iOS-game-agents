@@ -5,7 +5,7 @@ import CoreContracts
 extension TrafficDirector {
     /// True if any of the vehicle's centre, nose or tail lies inside the player's view cone (R-TRF-2).
     func isVisible(position: Vec3, yaw: Double, length: Double, in cone: ViewCone) -> Bool {
-        let forward = Vec2(-sin(yaw), -cos(yaw))
+        let forward = Vec2(-DMath.sin(yaw), -DMath.cos(yaw))
         let half = length / 2
         for offset in [-half, 0, half] {
             let p = Vec2(position.x + forward.x * offset, position.z + forward.y * offset)
@@ -13,8 +13,8 @@ extension TrafficDirector {
             let dist = (d.x * d.x + d.y * d.y).squareRoot()
             if dist > cone.rangeMetres { continue }
             if dist == 0 { return true }
-            let axis = Vec2(-sin(cone.yaw), -cos(cone.yaw))
-            if (d.x * axis.x + d.y * axis.y) >= cos(cone.halfAngleRadians) * dist { return true }
+            let axis = Vec2(-DMath.sin(cone.yaw), -DMath.cos(cone.yaw))
+            if (d.x * axis.x + d.y * axis.y) >= DMath.cos(cone.halfAngleRadians) * dist { return true }
         }
         return false
     }

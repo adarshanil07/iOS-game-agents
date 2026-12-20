@@ -24,7 +24,7 @@ extension TrafficDirector {
             while turn < -Double.pi { turn += 2 * Double.pi }
             guard abs(turn) <= 0.5, distance <= limit, distance < bestDistance - tie || best == nil else { continue }
             bestDistance = distance
-            best = (candidate, dx * cos(start.yaw) - dz * sin(start.yaw))
+            best = (candidate, dx * DMath.cos(start.yaw) - dz * DMath.sin(start.yaw))
         }
         return best
     }
@@ -84,7 +84,7 @@ extension TrafficDirector {
         var offset = 0.0
         if let to = world.road.pose(on: next.next, atDistance: car.distance) {
             let dx = car.state.pose.position.x - to.position.x, dz = car.state.pose.position.z - to.position.z
-            offset = dx * cos(to.yaw) - dz * sin(to.yaw)
+            offset = dx * DMath.cos(to.yaw) - dz * DMath.sin(to.yaw)
         }
         let width = world.road.lanes(of: next.next.road)[next.next.lane].widthMetres
         if abs(offset) > 0.02, width > 0, lc.durationSeconds > 0 {
