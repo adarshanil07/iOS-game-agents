@@ -781,3 +781,11 @@ acceptance:
 - No sky shows through the ground, verge, road joint or retaining wall anywhere on r1s1, seen from the chase camera in any lane
 - A test finds such holes by itself over the whole route (fails on the old code), so they cannot come back
 - Load time, draw calls and triangle counts stay within the existing limits; T-076 (kerb edge where a lane is added) fixed in the same pass
+
+## T-078 Ground mesh follow-ups
+owner: gameplay-engineer · status: todo (cosmetic, not blocking)
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/**
+depends: T-077
+spec: docs/reports/T-077-gameplay-engineer.md follow-ups; docs/reports/screens/T-077-after2-clock-3-53.0.png (small speck of sky where the wall ends on the central strip)
+acceptance:
+- The speck at 3:53 is closed; edges of neighbouring ground tiles share vertices (test); side and junction roads are covered by the gap test
