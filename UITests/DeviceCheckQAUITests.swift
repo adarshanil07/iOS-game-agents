@@ -121,4 +121,27 @@ final class DeviceCheckQAUITests: XCTestCase {
         shot("c4-second-run")
         XCTAssertTrue(pause.waitForExistence(timeout: 60))
     }
+
+    /// Item 6: start a run from the menu, drive 10 s, quit, idle 6 s at the menu; QA_ROUNDS times. Memory is sampled
+    /// from the shell (footprint on the app pid), the markers are printed with the wall clock.
+    @MainActor func testC5_memoryRounds() throws {
+        try XCTSkipUnless(enabled, "QA_C=1")
+        let rounds = Int(ProcessInfo.processInfo.environment["QA_ROUNDS"] ?? "") ?? 3
+        let app = launch(["-autopilot", "YES"])
+        toMenu(app)
+        let pause = app.buttons["Pause"]
+        for r in 1...rounds {
+            print("QA-C mem round \(r) start \(Int(Date().timeIntervalSince1970))")
+            if r > 1 { let play = app.buttons["Time Trial"]; XCTAssertTrue(play.waitForExistence(timeout: 30)); play.tap() }
+            XCTAssertTrue(pause.waitForExistence(timeout: 120)); Thread.sleep(forTimeInterval: 10)
+            print("QA-C mem round \(r) in-run \(Int(Date().timeIntervalSince1970))")
+            pause.waitUntilHittable("Pause"); pause.tap()
+            app.buttons["Quit"].waitUntilHittable("Quit"); app.buttons["Quit"].tap()
+            let q = app.descendants(matching: .any)["Quit run"]; q.waitUntilHittable("Quit run"); q.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["menu"].waitForExistence(timeout: 30))
+            Thread.sleep(forTimeInterval: 6)
+            print("QA-C mem round \(r) menu \(Int(Date().timeIntervalSince1970))")
+        }
+        Thread.sleep(forTimeInterval: Double(ProcessInfo.processInfo.environment["QA_TAIL"] ?? "") ?? 0)  // keeps the app alive for `leaks`
+    }
 }

@@ -125,3 +125,25 @@ Accessibility-large (content size set back to large afterwards): menu, pause car
 
 ## Item 3: Release and 9+ builds launched on the 17e (done)
 Method: each Release .app (13+ and 9+) was swapped in for the Debug app in the test products and driven by C4 (new test, drives the installed bundle id) with `-uiFreshSave YES -autopilot YES -uiScenario results -uiHoldMessage YES`. Both builds: credits, Continue, countdown, HUD ("Hold to drive", 0 mph: autopilot ignored, the results scenario ignored, no "internal build" HUD label), pause with all five buttons, Quit, menu, Time Trial, second countdown and run: pass (27 s each). The debug launch arguments change nothing in Release or 9+. Menu still reads "Slip Away / Internal build" (known, working title). Test products were restored to the Debug app afterwards.
+
+## Item 5: QA_FULL pause walk-through on iPhone 17 Pro (done)
+TEST_RUNNER_QA_FULL=1 testPauseMenuAllFiveButtonsThenQuit: passed in 65.3 s (all five buttons present and hittable, settings and Done, Reset car, Restart, Quit confirm and dismiss, Quit to menu, menu settings, relaunch lands on the menu).
+
+## Item 6: memory over repeated runs (done, Debug app, iPhone 17e simulator) - BUG-C-MEM (major)
+Test C5 (start from menu, drive 10 s with autopilot, quit, idle 6 s at menu), footprint of the app pid sampled every second (`footprint`, the Debug build):
+menu footprint after quit, rounds 1 to 5: 81, 97, 113, 128, 144 MB (RSS 555, 580, 601, 622, 642 MB). In-run values the same sequence: 79, 96, 112, 129, 144 MB. It grows by a constant 15 to 16 MB for every run started and quit; nothing is given back at the menu or while idle. A first, separate 3-round run (tap-to-countdown test) showed the same climb (30 to 111 MB).
+`leaks` on the app after 3 runs and 90 s idle at the menu: only 491 leaked blocks / 29 KB (of 75 MB malloced; footprint 111 MB), so this is memory kept alive (retained scene, entities, textures, sessions or caches from earlier runs), not classic leaks. No `heap` or Instruments breakdown was taken (out of turns): the owning engineer should look at what a quit run's RunSession / RealityKit scene / WorldAssets keep.
+- BUG-C-MEM major, found in T-032 part C. Steps: launch Debug on 17e, run, Pause, Quit, Time Trial, repeat 5 times while watching `footprint <pid>`. Expected: footprint returns near the first menu value after quit (no growth per run). Actual: +15.5 MB per run. A 4.5 min run may keep more. Not a blocker for an internal build with a few runs per session (about 20 restarts would add 300 MB), but it should be fixed before external testing. Not measured on a Release build or a real device (Release numbers could differ). Test aid: UITests/DeviceCheckQAUITests.swift testC5_memoryRounds (TEST_RUNNER_QA_C=1, QA_ROUNDS, QA_TAIL).
+- Picture: none needed (numbers).
+
+## Result of part C
+Pass for internal TestFlight, with one major (BUG-C-MEM) and minors MIN-C1 to MIN-C4. No blocker found.
+No product code was changed. Opt-in tests added in UITests/DeviceCheckQAUITests.swift (C1 to C5).
+
+## Not verified in part C
+- Banner length inside a real 3D run without captures (measured in the scenario only: 1.0 s).
+- Message popups over the real road at iPad or large-text sizes (scenarios render on black, as agreed).
+- Settings sheet scrolling at accessibility-large; larger accessibility sizes (AX3 to AX5).
+- Memory in Release or on a device; what exactly is retained.
+- iPad portrait or windowed multitasking layouts (portrait only glimpsed on the first launch); real VoiceOver.
+- performAccessibilityAudit was not run in this part.
