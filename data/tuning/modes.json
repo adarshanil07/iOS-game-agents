@@ -100,25 +100,30 @@
     "ticketsCountedOnly": true
   },
   "medals": {
-    "_note": "Provisional. Time Trial times are seconds, derived from limitTime with timeTrialFormula, then balanced in playtest. limitTime = time to drive the section at exactly each posted speed limit (Clean Licence uses it too). Gold is always above limitTime, so no medal needs speeding.",
+    "_note": "Provisional. Time Trial times are seconds, derived from limitTime with timeTrialFormula, then balanced in playtest. limitTime = time to drive the section at exactly each posted speed limit (Clean Licence uses it too). Since D-46 (M2) Time Trial medals are pace times below limitTime; Clean Licence medals stay legal.",
     "_r1s1Derivation": "T-071: limitTime 242.6 s (5289.78 m; 530.5 m at 40 mph, the rest at 50 mph), shown as 243 s. Gold 1.05 x 242.6 = 254.7 -> 255, silver 1.11 x 242.6 = 269.3 -> 270, bronze 1.27 x 242.6 = 308.1 -> 310, cap 1.4 x 310 = 434 -> 435. Checked against the T-070 simulated runs: the best legal run (251.65 s) earns gold. Clean Licence silver <= 1.25 x 242.6 = 303.3 s, gold <= 1.10 x 242.6 = 266.9 s.",
     "_otherSectionsDerivation": "T-071, estimated lengths. limitTime: r1s2 225 s (level file); r2s1 128.6, r2s2 201.3, r2s3 184.5 s (40 mph); r3s1 237.1, r4s1 281.9 s (50 mph). Where the limits are not verified, the lowest limit observed on the route is used for the whole section, so an error makes medals too easy, never impossible. Re-derive each section when its length and limits are verified; r4s1 will tighten if its 70 mph part is confirmed.",
+    "_m2Decision": "T-090 D-46 (replaces the D-44 rule 'no Time Trial medal needs speeding'): Time Trial is the pace mode. Between cameras the player may drive above the limit; tickets at cameras cost 10 s and Coins. Medals derive from limitTime divided by a pace factor, plus allowances. Clean Licence keeps the legal medals (cleanLicence below). r1s1 runs drop from about 4:35 to about 2:45 (gold) to 3:35 (bronze) with no change to the map. Every value is provisional until the T-101 bot sweep on the M2 driving model; other sections use cameraCount 0 until their cameras are verified.",
     "timeTrialFormula": {
-      "goldFactorOfLimitTime": 1.05,
-      "silverFactorOfLimitTime": 1.11,
-      "bronzeFactorOfLimitTime": 1.27,
+      "goldPaceFactor": 1.55,
+      "silverPaceFactor": 1.37,
+      "bronzePaceFactor": 1.17,
+      "startAllowanceSeconds": 3.0,
+      "perPlayerCameraAllowanceSeconds": 4.0,
       "timeCapFactorOfBronze": 1.4,
+      "timeCapMinFactorOfLimitTime": 1.3,
       "roundUpToSeconds": 5,
-      "_rule": "medal = limitTime x factor, rounded up to the next roundUpToSeconds. timeCap = rounded bronze x timeCapFactorOfBronze, rounded up the same way. One formula for every road type."
+      "_rule": "medal = limitTime / paceFactor + startAllowanceSeconds + perPlayerCameraAllowanceSeconds x (cameras and vans that enforce the player's carriageway in that run), rounded up to the next roundUpToSeconds. timeCap = max(bronze x timeCapFactorOfBronze, limitTime x timeCapMinFactorOfLimitTime), rounded up the same way, so a driver at the limit always finishes. r1s1: limitTime 242.6, 1 van: gold 156.5 + 7 = 163.5 -> 165; silver 177.1 + 7 = 184.1 -> 185; bronze 207.4 + 7 = 214.4 -> 215; cap max(301, 315.4) -> 320. Pace 1.55 x limit average = 33.8 m/s (76 mph) on r1s1."
     },
+    "_superseded": "T-071 factors (gold 1.05, silver 1.11, bronze 1.27 x limitTime; r1s1 255 / 270 / 310, cap 435) are replaced by D-46.",
     "timeTrial": {
-      "r1s1": { "gold": 255, "silver": 270, "bronze": 310, "timeCap": 435 },
-      "r1s2": { "gold": 240, "silver": 250, "bronze": 290, "timeCap": 410 },
-      "r2s1": { "gold": 140, "silver": 145, "bronze": 165, "timeCap": 235 },
-      "r2s2": { "gold": 215, "silver": 225, "bronze": 260, "timeCap": 365 },
-      "r2s3": { "gold": 195, "silver": 205, "bronze": 235, "timeCap": 330 },
-      "r3s1": { "gold": 250, "silver": 265, "bronze": 305, "timeCap": 430 },
-      "r4s1": { "gold": 300, "silver": 315, "bronze": 360, "timeCap": 505 }
+      "r1s1": { "gold": 165, "silver": 185, "bronze": 215, "timeCap": 320 },
+      "r1s2": { "gold": 150, "silver": 170, "bronze": 200, "timeCap": 295 },
+      "r2s1": { "gold": 90,  "silver": 100, "bronze": 115, "timeCap": 170 },
+      "r2s2": { "gold": 135, "silver": 150, "bronze": 180, "timeCap": 265 },
+      "r2s3": { "gold": 125, "silver": 140, "bronze": 165, "timeCap": 240 },
+      "r3s1": { "gold": 160, "silver": 180, "bronze": 210, "timeCap": 310 },
+      "r4s1": { "gold": 185, "silver": 210, "bronze": 245, "timeCap": 370 }
     },
     "shakeTheTailScore": { "bronze": 3000, "silver": 7000, "gold": 12000 },
     "cleanLicence": { "bronze": "finish clean", "silverMaxTimeFactorOfLimitTime": 1.25, "goldMaxTimeFactorOfLimitTime": 1.10 }

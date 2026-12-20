@@ -32,6 +32,92 @@
     "tierCostMultiplier": { "0": 0.5, "1": 0.8, "2": 1.0, "3": 1.3, "9": 1.0 },
     "_note": "Cost of level n of one stat = round(baseCostByLevel[n-1] * tierCostMultiplier[tier]). Total for all 15 cars is about 122,000 Coins (MONETIZATION budget 120,000)."
   },
+  "handling": {
+    "_scope": "M2",
+    "_doc": "docs/GDD.md#121-driving-model-carsjson-handling",
+    "_note": "M2 arcade-realistic driving model (T-090, built in T-092). Replaces the kinematic bicycle model of T-023. The per-car keys above (topSpeedMps, accelMps2, brakeMps2, gripG, massKg, lengthM) stay the car's headline targets; this block says how the model reaches them. Everything is deterministic Double maths in GameCore (DMath), fixed tick 60 Hz split into physicsSubstepsPerTick substeps.",
+    "model": "dynamicBicycle",
+    "physicsSubstepsPerTick": 4,
+    "longitudinal": {
+      "accelCurveExponent": 2.0,
+      "_rule": "Drive acceleration a(v) = a0 x (1 - (v / topSpeedMps)^accelCurveExponent) x throttle, then limited by the driven axle's traction. a0 is solved once at tuning load so the average from 0 to 26.82 m/s equals accelMps2 (R-DRV-1 still holds, 5%). For exponent 2: t60 = (V / (2 a0)) x ln((1 + x) / (1 - x)), x = 26.82 / V. Test vectors (a0, m/s^2, +-0.005): nippy 4.647, saunter 4.347, errand 4.066, rankedTuning 5.532.",
+      "topSpeedReachedWithinMps": 0.5,
+      "coastDecelBaseMps2": 0.15,
+      "coastDecelPerMpsSquared": 0.0004,
+      "_coastRule": "No pedal: decel = coastDecelBaseMps2 + coastDecelPerMpsSquared x v^2 (0.92 m/s^2 at 44 m/s). Replaces cars[].coastDecelMps2.",
+      "brakeRampSeconds": 0.15,
+      "_brakeRule": "Brake decel ramps linearly from 0 to brakeMps2 x pedal over brakeRampSeconds (weight settles onto the nose), then holds. ABS is always on: the wheels never lock, so steering works under full braking.",
+      "absAlwaysOn": true,
+      "absKeepsLateralFraction": 0.4,
+      "_absRule": "With steer input, ABS caps the braking share of the friction ellipse so at least absKeepsLateralFraction of the axle's lateral grip stays available: full brake plus steer still changes lane.",
+      "reverseAccelMps2": 3.0
+    },
+    "weightTransfer": {
+      "pitchTimeConstantSeconds": 0.15,
+      "rollTimeConstantSeconds": 0.12,
+      "frontShareClamp": [0.30, 0.75],
+      "_rule": "frontShare = staticFrontShare - (longAccel x cgHeightM / wheelbase) / g, low-pass filtered with pitchTimeConstantSeconds, clamped to frontShareClamp. Axle normal load = mass x g x share (plus downforce). Braking moves load forward (sharper turn-in); throttle moves it back (stable exit, power oversteer on rwd)."
+    },
+    "tyres": {
+      "peakSlipAngleDegFront": 7.0,
+      "peakSlipAngleDegRear": 6.0,
+      "slideSlipAngleDeg": 14.0,
+      "slideGripFractionOfPeak": 0.82,
+      "loadSensitivity": 0.10,
+      "combinedSlip": "frictionEllipse",
+      "lowSpeedBlendBelowMps": 3.0,
+      "_rule": "Axle lateral force = mu x Fz x f(alpha). f rises linearly from 0 to 1 at the peak slip angle, falls linearly to slideGripFractionOfPeak at slideSlipAngleDeg, flat beyond. Front mu = gripG x frontGripBias, rear mu = gripG. Load sensitivity: mu x (1 - loadSensitivity x (Fz / FzStatic - 1)). Longitudinal force use shrinks the lateral force on that axle by the friction ellipse. Below lowSpeedBlendBelowMps the model blends to the kinematic bicycle model (no jitter at standstill)."
+    },
+    "aero": {
+      "downforceGripGainPerMpsSquared": 0.00005,
+      "_rule": "Both axles' mu x (1 + gain x v^2): +2% at 20 m/s, +8% at 40 m/s. Keeps the car planted on the fast straights."
+    },
+    "handbrake": {
+      "rearGripFactor": 0.45,
+      "rearBrakeMps2": 3.0,
+      "minSpeedForSlideMps": 12.0,
+      "gripRecoverSeconds": 0.25,
+      "_rule": "While held: rear mu x rearGripFactor and a rear braking decel of rearBrakeMps2. On release, rear mu returns to normal over gripRecoverSeconds. Below minSpeedForSlideMps it is a plain parking brake."
+    },
+    "assists": {
+      "levels": ["casual", "standard", "pro"],
+      "defaultLevel": "casual",
+      "casual":   { "stabilityYawGain": 1.0, "maxRearSlipAngleDeg": 12, "autoCountersteer": 0.6, "counterSteerBoost": 1.5, "tractionControl": true,  "roadAlign": true },
+      "standard": { "stabilityYawGain": 0.5, "maxRearSlipAngleDeg": 25, "autoCountersteer": 0.3, "counterSteerBoost": 1.3, "tractionControl": true,  "roadAlign": false },
+      "pro":      { "stabilityYawGain": 0.0, "maxRearSlipAngleDeg": 90, "autoCountersteer": 0.0, "counterSteerBoost": 1.0, "tractionControl": false, "roadAlign": false },
+      "roadAlign": { "onlyWhenSteerInputBelow": 0.05, "minSpeedMps": 15.0, "maxYawRateDegPerSecond": 3.0 },
+      "postCrashFullAssistSeconds": 1.0,
+      "_rule": "stabilityYawGain: a yaw torque that pulls the body slip angle back towards 0 once rear slip passes half of maxRearSlipAngleDeg, and hard-limits it at maxRearSlipAngleDeg. autoCountersteer: fraction of the countersteer needed to hold the slide that is added to the player's input. counterSteerBoost: player steer input against the slide is multiplied by this (and may exceed the speed limit on wheel angle by the same factor). tractionControl: throttle is cut while driven-axle slip exceeds the peak. roadAlign: with no steer input, heading eases towards the lane direction at most maxYawRateDegPerSecond. After any crash, assists act as casual for postCrashFullAssistSeconds. Ranked runs allow every level (balancer checks pro is at most 2% faster than casual for the skilled bot)."
+    },
+    "surfaces": {
+      "tarmac":      { "gripFactor": 1.00, "extraDragMps2": 0.0, "haptic": "none",  "hapticIntervalSeconds": 0.0 },
+      "rumbleEdge":  { "gripFactor": 0.97, "extraDragMps2": 0.3, "haptic": "light", "hapticIntervalSeconds": 0.08 },
+      "hatching":    { "gripFactor": 1.00, "extraDragMps2": 0.0, "haptic": "none",  "hapticIntervalSeconds": 0.0 },
+      "grassVerge":  { "gripFactor": 0.60, "extraDragMps2": 2.0, "haptic": "light", "hapticIntervalSeconds": 0.06 },
+      "_note": "Dry only (BRIEF producer decision). Wet is later, with weather. grassVerge only where the level data marks a drivable verge between kerb line and barrier; pavements stay undrivable (R-SIDE, 3.2)."
+    },
+    "classDefaults": {
+      "_note": "wheelbase = lengthM x wheelbaseFractionOfLength. frontGripBias < 1 = mild understeer at the limit (safe); 1.0 = neutral. bodyRoll/Pitch are visual only (GameWorld), never physics.",
+      "hatchback":  { "drive": "fwd", "staticFrontShare": 0.62, "cgHeightM": 0.52, "wheelbaseFractionOfLength": 0.64, "frontGripBias": 0.97, "yawInertiaFactor": 1.00, "bodyRollDegPerG": 4.0, "bodyPitchDegPerG": 2.0 },
+      "saloon":     { "drive": "rwd", "staticFrontShare": 0.53, "cgHeightM": 0.50, "wheelbaseFractionOfLength": 0.60, "frontGripBias": 1.00, "yawInertiaFactor": 1.00, "bodyRollDegPerG": 3.0, "bodyPitchDegPerG": 1.6 },
+      "estate":     { "drive": "fwd", "staticFrontShare": 0.58, "cgHeightM": 0.55, "wheelbaseFractionOfLength": 0.60, "frontGripBias": 0.98, "yawInertiaFactor": 1.05, "bodyRollDegPerG": 3.5, "bodyPitchDegPerG": 1.8 },
+      "suv":        { "drive": "awd", "staticFrontShare": 0.56, "cgHeightM": 0.68, "wheelbaseFractionOfLength": 0.60, "frontGripBias": 0.97, "yawInertiaFactor": 1.05, "bodyRollDegPerG": 5.0, "bodyPitchDegPerG": 2.2 },
+      "hotHatch":   { "drive": "fwd", "staticFrontShare": 0.61, "cgHeightM": 0.48, "wheelbaseFractionOfLength": 0.63, "frontGripBias": 0.99, "yawInertiaFactor": 0.95, "bodyRollDegPerG": 3.0, "bodyPitchDegPerG": 1.5 },
+      "van":        { "drive": "fwd", "staticFrontShare": 0.58, "cgHeightM": 0.80, "wheelbaseFractionOfLength": 0.62, "frontGripBias": 0.94, "yawInertiaFactor": 1.10, "bodyRollDegPerG": 6.0, "bodyPitchDegPerG": 2.5 },
+      "cabSpecial": { "drive": "rwd", "staticFrontShare": 0.55, "cgHeightM": 0.70, "wheelbaseFractionOfLength": 0.62, "frontGripBias": 0.98, "yawInertiaFactor": 1.05, "bodyRollDegPerG": 5.0, "bodyPitchDegPerG": 2.2 },
+      "busSpecial": { "drive": "rwd", "staticFrontShare": 0.45, "cgHeightM": 1.30, "wheelbaseFractionOfLength": 0.55, "frontGripBias": 0.95, "yawInertiaFactor": 1.30, "bodyRollDegPerG": 3.0, "bodyPitchDegPerG": 1.5 },
+      "sportsCar":  { "drive": "rwd", "staticFrontShare": 0.48, "cgHeightM": 0.44, "wheelbaseFractionOfLength": 0.58, "frontGripBias": 1.00, "yawInertiaFactor": 0.90, "bodyRollDegPerG": 2.0, "bodyPitchDegPerG": 1.2 }
+    },
+    "_rankedRule": "Ranked runs replace only the headline stats (rankedTuning); each car keeps its own classDefaults (handling character), like its size and looks.",
+    "starterTargets": {
+      "_note": "Acceptance targets for T-092 tests (flat road, no traffic, casual assists, no boost). 0-60 = 26.82 / accelMps2. 70-0 = 31.29^2 / (2 x brakeMps2) + 31.29 x brakeRampSeconds / 2. Skidpad = steady-state lateral g at 20 m/s on a constant-radius circle. Drift entry: handbrake + full steer at 25 m/s.",
+      "tolerances": { "zeroTo60Seconds": 0.35, "topSpeedMph": 1.5, "brake70to0Metres": 3.0, "skidpadG": 0.05 },
+      "nippy":   { "zeroTo60Seconds": 6.7, "topSpeedMph": 98.4,  "brake70to0Metres": 56.7, "skidpadG": 0.95, "driftEntry": "rear slip >= 15 deg within 0.5 s; casual assist back under 5 deg within 1.5 s of release with no steer" },
+      "saunter": { "zeroTo60Seconds": 7.1, "topSpeedMph": 102.9, "brake70to0Metres": 56.7, "skidpadG": 0.92, "driftEntry": "rear slip >= 15 deg within 0.4 s; holds a power slide on throttle at pro assists" },
+      "errand":  { "zeroTo60Seconds": 7.9, "topSpeedMph": 91.7,  "brake70to0Metres": 63.5, "skidpadG": 0.85, "driftEntry": "rear slip >= 12 deg within 0.6 s; never passes maxRearSlipAngleDeg at casual" },
+      "ranked":  { "zeroTo60Seconds": 5.4, "topSpeedMph": 116.3, "brake70to0Metres": 52.2, "skidpadG": 1.00, "driftEntry": "as nippy" }
+    }
+  },
   "rankedTuning": {
     "_note": "Equal tuning for every Game Center leaderboard run (BRIEF 10, MONETIZATION fairness rule). Car size and looks stay the car's own; these stats replace its stats and upgrades. Cars with rankedAllowed=false cannot enter ranked runs.",
     "topSpeedMps": 52,
@@ -47,6 +133,17 @@
     "crashSpinSeconds": 1.2,
     "wreckRespawnDelaySeconds": 2.0,
     "wreckRespawnSpeedFraction": 0.5,
-    "carsAlwaysUpright": true
+    "carsAlwaysUpright": true,
+    "impulseM2": {
+      "_scope": "M2",
+      "_rule": "From T-092: scrape / crash / wreck use the closing speed along the contact normal, not the total relative speed, so a glancing touch along a barrier or a car is a scrape. The response is a plan-view impulse between oriented boxes with these restitution and friction values and traffic masses from traffic.json massKgByType (police use the saloon mass). crashSpeedRetainedFraction and crashSpinSeconds are replaced by the impulse result plus controlLossSecondsOnCrash; wrecks keep the respawn rule.",
+      "restitutionCarCar": 0.20,
+      "restitutionCarWall": 0.10,
+      "frictionCarCar": 0.40,
+      "frictionCarWall": 0.30,
+      "glancingMaxAngleDeg": 20,
+      "controlLossSecondsOnCrash": 0.6,
+      "maxYawRateAfterImpactDegPerSecond": 360
+    }
   }
 }
