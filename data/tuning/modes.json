@@ -101,24 +101,24 @@
   },
   "medals": {
     "_note": "Provisional. Time Trial times are seconds, derived from limitTime with timeTrialFormula, then balanced in playtest. limitTime = time to drive the section at exactly each posted speed limit (Clean Licence uses it too). Gold is always above limitTime, so no medal needs speeding.",
-    "_r1s1Derivation": "T-071: limitTime 242.6 s (5289.78 m; 530.5 m at 40 mph, the rest at 50 mph), shown as 243 s. Gold 1.03 x 242.6 = 249.9 -> 250, silver 1.09 x 242.6 = 264.4 -> 265, bronze 1.23 x 242.6 = 298.4 -> 300, cap 1.4 x 300 = 420. Checked against the T-070 simulated runs. Clean Licence silver <= 1.25 x 242.6 = 303.3 s, gold <= 1.10 x 242.6 = 266.9 s.",
+    "_r1s1Derivation": "T-071: limitTime 242.6 s (5289.78 m; 530.5 m at 40 mph, the rest at 50 mph), shown as 243 s. Gold 1.05 x 242.6 = 254.7 -> 255, silver 1.11 x 242.6 = 269.3 -> 270, bronze 1.27 x 242.6 = 308.1 -> 310, cap 1.4 x 310 = 434 -> 435. Checked against the T-070 simulated runs: the best legal run (251.65 s) earns gold. Clean Licence silver <= 1.25 x 242.6 = 303.3 s, gold <= 1.10 x 242.6 = 266.9 s.",
     "_otherSectionsDerivation": "T-071, estimated lengths. limitTime: r1s2 225 s (level file); r2s1 128.6, r2s2 201.3, r2s3 184.5 s (40 mph); r3s1 237.1, r4s1 281.9 s (50 mph). Where the limits are not verified, the lowest limit observed on the route is used for the whole section, so an error makes medals too easy, never impossible. Re-derive each section when its length and limits are verified; r4s1 will tighten if its 70 mph part is confirmed.",
     "timeTrialFormula": {
-      "goldFactorOfLimitTime": 1.03,
-      "silverFactorOfLimitTime": 1.09,
-      "bronzeFactorOfLimitTime": 1.23,
+      "goldFactorOfLimitTime": 1.05,
+      "silverFactorOfLimitTime": 1.11,
+      "bronzeFactorOfLimitTime": 1.27,
       "timeCapFactorOfBronze": 1.4,
       "roundUpToSeconds": 5,
       "_rule": "medal = limitTime x factor, rounded up to the next roundUpToSeconds. timeCap = rounded bronze x timeCapFactorOfBronze, rounded up the same way. One formula for every road type."
     },
     "timeTrial": {
-      "r1s1": { "gold": 250, "silver": 265, "bronze": 300, "timeCap": 420 },
-      "r1s2": { "gold": 235, "silver": 250, "bronze": 280, "timeCap": 395 },
-      "r2s1": { "gold": 135, "silver": 145, "bronze": 160, "timeCap": 225 },
-      "r2s2": { "gold": 210, "silver": 220, "bronze": 250, "timeCap": 350 },
-      "r2s3": { "gold": 195, "silver": 205, "bronze": 230, "timeCap": 325 },
-      "r3s1": { "gold": 245, "silver": 260, "bronze": 295, "timeCap": 415 },
-      "r4s1": { "gold": 295, "silver": 310, "bronze": 350, "timeCap": 490 }
+      "r1s1": { "gold": 255, "silver": 270, "bronze": 310, "timeCap": 435 },
+      "r1s2": { "gold": 240, "silver": 250, "bronze": 290, "timeCap": 410 },
+      "r2s1": { "gold": 140, "silver": 145, "bronze": 165, "timeCap": 235 },
+      "r2s2": { "gold": 215, "silver": 225, "bronze": 260, "timeCap": 365 },
+      "r2s3": { "gold": 195, "silver": 205, "bronze": 235, "timeCap": 330 },
+      "r3s1": { "gold": 250, "silver": 265, "bronze": 305, "timeCap": 430 },
+      "r4s1": { "gold": 300, "silver": 315, "bronze": 360, "timeCap": 505 }
     },
     "shakeTheTailScore": { "bronze": 3000, "silver": 7000, "gold": 12000 },
     "cleanLicence": { "bronze": "finish clean", "silverMaxTimeFactorOfLimitTime": 1.25, "goldMaxTimeFactorOfLimitTime": 1.10 }
@@ -147,7 +147,7 @@
       "r3": 38,
       "r4": 45
     },
-    "_lengthsUsed": "Metres from data/levels: r1s1 5289.78 (route file, T-037), r1s2 4000, r2s1 2300, r2s2 3600, r2s3 3300, r3s1 5300, r4s1 6300, full routes r1 9300, r2 9200 (estimated; r1s1 + r1s2 = 9289.78 is under the r1 estimate, so r1 stays 67). Example: r1s1 floor(5289.78 x 0.8 / 110) = floor(38.47) = 38 s (unchanged), against a gold time of 250 s."
+    "_lengthsUsed": "Metres from data/levels: r1s1 5289.78 (route file, T-037), r1s2 4000, r2s1 2300, r2s2 3600, r2s3 3300, r3s1 5300, r4s1 6300, full routes r1 9300, r2 9200 (estimated; r1s1 + r1s2 = 9289.78 is under the r1 estimate, so r1 stays 67). Example: r1s1 floor(5289.78 x 0.8 / 110) = floor(38.47) = 38 s (unchanged), against a gold time of 255 s."
   },
   "leaderboards": {
     "_requires": "competitiveSwitch true",
