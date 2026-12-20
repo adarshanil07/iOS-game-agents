@@ -395,7 +395,7 @@ Numbers per event in `feel.json: events` (haptic level, haptic seconds, shake me
 | Crash | Cartoon spin, bounce, wobbly suspension | Stars and puff clouds (no debris, no glass) | Boing + bump | medium 0.2 s | Shake 0.12 m, 0.35 s; FOV −3 | No shake; camera holds heading while car spins |
 | Wreck | Big bounce, spin, car blinks on respawn | Big puff cloud | Comedy boing + horn honk | heavy 0.3 s | Shake 0.25 m, 0.5 s | No shake; fade to respawn |
 | Camera warning | Camera icon + distance counts down | none | Two soft beeps (300 m, 150 m) | none | none | Same |
-| Camera flash (ticket) | White screen flash 0.15 s, ticket card slides in "−5 s · −100 Coins" | Flash bloom at camera | Camera click + "ding" | medium 0.1 s | none | Flash alpha 0.25, card fades in |
+| Camera flash (ticket) | White screen flash 0.15 s, ticket card slides in "+5 s · −100 Coins" (time is added, as on the timer) | Flash bloom at camera | Camera click + "ding" | medium 0.1 s | none | Flash alpha 0.25, card fades in |
 | Camera passed legally (Clean Licence) | "Clean! +150" | Green-blue tick sparkle | Happy chime | light | none | Popup fades |
 | Boost (v1) | Car glows, flame-free blue thrust | Blue streaks | Whoosh + engine roar | medium 0.15 s | FOV +8 for 3 s, shake 0.04 m | No FOV, no shake; boost bar shows |
 | Siren first heard | Police arrow appears at edge | Blue/red light glow on road | Two-tone siren fades in | light | none | Same; lights do not strobe (steady glow) |
