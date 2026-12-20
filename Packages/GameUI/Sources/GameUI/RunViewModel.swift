@@ -49,6 +49,17 @@ public final class RunViewModel: GameEventObserver {
     /// Shown for a moment after the countdown reaches zero.
     public private(set) var goVisibleUntilDriven: Double = 0.8
 
+    /// The HUD message slot: near miss, crash, wreck or ticket. Changes only on an event or when it expires.
+    public private(set) var message: FeedbackMessage?
+    /// True from the moment a finished run is saved until the chequered banner has been shown (or tapped away).
+    /// The result is already applied to the save by then, so leaving the app during the banner loses nothing.
+    public private(set) var showsFinishBanner = false
+    @ObservationIgnored private var messageRemaining = 0.0
+    @ObservationIgnored private var messageSerial = 0
+    @ObservationIgnored private var lastPenaltySeconds = 0.0
+    /// Speaks a line to VoiceOver. Replaced in tests.
+    @ObservationIgnored var announce: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+
     /// True when this run started as the first-launch run with the tutorial.
     public let firstRun: Bool
     private let core: CoreTuning?
@@ -67,6 +78,7 @@ public final class RunViewModel: GameEventObserver {
         var t = TutorialController(tuning: tuning.tutorial)
         if !tutorialEnabled { t.skip() }
         storedTutorial = t
+        lastPenaltySeconds = session.hud.penaltySeconds
         session.addObserver(self)
     }
 
@@ -74,6 +86,14 @@ public final class RunViewModel: GameEventObserver {
 
     public var hud: HUDSnapshot { session.hud }
     public var result: RunResult? { session.result }
+    /// The results card shows once the run is over and, for a finish, the chequered banner has gone.
+    public var showsResults: Bool { (result?.outcome).map { $0 != .quit } == true && !showsFinishBanner }
+    /// Tutorial text for the banner. The camera step only says to slow down when the car is over the limit.
+    public var tutorialPrompt: String? {
+        guard let step = tutorial.activeStep else { return nil }
+        if step.id == "camera", !isOverLimit { return HUDFormatting.tutorialCameraNeutral }
+        return step.prompt
+    }
     public var isPaused: Bool { session.isPaused }
     public var isOverLimit: Bool { tuning.tolerance.isOver(speedMph: hud.speedMph, limitMph: hud.limitMph) }
     public var palette: HUDPalette {
@@ -116,6 +136,10 @@ public final class RunViewModel: GameEventObserver {
     /// Called every frame by the controls view: samples touches into the session and feeds the tutorial.
     public func frame(dt: Double) {
         guard !isPaused, result == nil else { return }
+        if message != nil {
+            messageRemaining -= dt.isFinite ? max(dt, 0) : 0
+            if messageRemaining <= 0 { message = nil }
+        }
         let input = processor.frame(dt: dt)
         feel?.react(to: [], hud: hud)   // engine and wind follow speed every frame, not only on events
         lastInput = input
@@ -155,6 +179,7 @@ public final class RunViewModel: GameEventObserver {
         }
         restartFailed = false
         endApplied = false; summary = nil
+        message = nil; showsFinishBanner = false; lastPenaltySeconds = hud.penaltySeconds
         var t = TutorialController(tuning: tuning.tutorial)
         if settings.tutorialCompleted { t.skip() }
         tutorial = t
@@ -177,18 +202,43 @@ public final class RunViewModel: GameEventObserver {
     public func handle(_ events: [GameEvent], hud: HUDSnapshot) {
         tutorial.handle(events)
         feel?.react(to: events, hud: hud)
+        showMessage(for: events, hud: hud)
         for e in events {
             if case .ended(let result) = e { runEnded(result) }
         }
     }
+
+    /// Picks the message for this batch of events and puts it in the slot if it may replace what shows now.
+    private func showMessage(for events: [GameEvent], hud: HUDSnapshot) {
+        let delta = hud.penaltySeconds - lastPenaltySeconds
+        lastPenaltySeconds = hud.penaltySeconds
+        guard result == nil,
+              let new = Feedback.choose(events: events, penaltyDelta: delta, popups: tuning.feel, serial: messageSerial + 1),
+              Feedback.replaces(new, message) else { return }
+        messageSerial += 1
+        message = new
+        messageRemaining = new.seconds
+        if new.kind.isPenalty { announce(new.text) }
+    }
+
+    /// Ends the chequered banner early or on time (the view's timer calls it). Safe to call twice.
+    public func endFinishBanner() { if showsFinishBanner { showsFinishBanner = false } }
 
     /// The only place a result reaches the save. `.ended` arrives once per run; `endApplied` guards a repeat.
     private func runEnded(_ result: RunResult) {
         accessibilitySteer = 0; processor.releaseAll()
         guard !endApplied else { return }
         endApplied = true
+        message = nil
         guard result.outcome != .quit else { return }
         if !settings.tutorialCompleted { tutorial.skip(); settings.markTutorialCompleted() }
+        defer {
+            // After the save below, never before: the banner is only decoration over an already stored result.
+            if result.outcome == .finished {
+                showsFinishBanner = true
+                announce("Finished. Time \(HUDFormatting.resultTime(result.finalSeconds))")
+            }
+        }
         guard let core else { return }
         let (before, after) = settings.owner.apply(result, core: core)
         // Only a run the plausibility check turned down is "not counted"; an honest run that earns nothing is not.

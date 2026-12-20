@@ -85,16 +85,48 @@ public struct SpeedToleranceTuning: TuningFile {
     }
 }
 
+/// `feel.json: events`, only the on-screen durations GameUI needs (message slot, finish banner).
+public struct FeelPopupTuning: TuningFile {
+    public static let fileName = "feel.json"
+    public struct Event: Decodable, Sendable {
+        public var popupSeconds: Double?
+        public var slowMoSeconds: Double?
+        public init(popupSeconds: Double? = nil, slowMoSeconds: Double? = nil) {
+            self.popupSeconds = popupSeconds; self.slowMoSeconds = slowMoSeconds
+        }
+    }
+    public var events: [String: Event]
+    public init(events: [String: Event] = [:]) { self.events = events }
+
+    /// Used for a penalty message when feel.json has no `popupSeconds` for crash, wreck or cameraFlash yet
+    /// (proposed to the game designer in docs/reports/T-074-platform-ui-engineer.md).
+    public static let defaultPenaltySeconds = 1.6
+    /// Used for the finish banner when `events.finish.slowMoSeconds` is missing.
+    public static let defaultFinishBannerSeconds = 1.0
+
+    public func popupSeconds(_ event: String, fallback: Double) -> Double {
+        guard let s = events[event]?.popupSeconds, s.isFinite, s > 0 else { return fallback }
+        return s
+    }
+    /// How long the chequered banner shows before the results card: the finish slow-mo length from feel.json.
+    public var finishBannerSeconds: Double {
+        guard let s = events["finish"]?.slowMoSeconds, s.isFinite, s > 0 else { return Self.defaultFinishBannerSeconds }
+        return s
+    }
+}
+
 /// Everything GameUI reads from `data/tuning`, loaded once at launch. Loading fails closed.
 public struct UITuning: Sendable {
     public var controls: ControlsTuning
     public var hud: HUDTuning
     public var tutorial: TutorialTuning
     public var tolerance: SpeedToleranceTuning
+    public var feel: FeelPopupTuning
     /// `world.json: mphToMps`, to turn the HUD's whole mph back into m/s for tutorial thresholds.
     public var mphToMps: Double
     public init(controls: ControlsTuning, hud: HUDTuning, tutorial: TutorialTuning, tolerance: SpeedToleranceTuning,
-                mphToMps: Double) {
+                mphToMps: Double, feel: FeelPopupTuning = FeelPopupTuning()) {
+        self.feel = feel
         self.controls = controls; self.hud = hud; self.tutorial = tutorial; self.tolerance = tolerance
         self.mphToMps = mphToMps
     }
@@ -102,7 +134,8 @@ public struct UITuning: Sendable {
     public static func load(_ loader: TuningLoader) throws -> UITuning {
         UITuning(controls: try loader.load(ControlsTuning.self), hud: try loader.load(HUDTuning.self),
                  tutorial: try loader.load(TutorialTuning.self), tolerance: try loader.load(SpeedToleranceTuning.self),
-                 mphToMps: try loader.load(WorldTuning.self).mphToMps)
+                 mphToMps: try loader.load(WorldTuning.self).mphToMps,
+                 feel: try loader.load(FeelPopupTuning.self))
     }
 
     /// The app bundle's `tuning/` folder (ARCHITECTURE 7.1).

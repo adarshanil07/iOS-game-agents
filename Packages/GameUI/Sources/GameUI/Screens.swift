@@ -136,6 +136,7 @@ struct ResultsView: View {
     let result: RunResult
     let summary: RunSummary?
     let palette: HUDPalette
+    var reduceMotion = false
     var onNext: () -> Void
     var onAgain: () -> Void
 
@@ -147,7 +148,7 @@ struct ResultsView: View {
                     Text(HUDFormatting.outcomeTitle(result.outcome)).font(.title.bold())
                     Text(HUDFormatting.resultTime(result.finalSeconds)).font(.system(size: 54, weight: .heavy, design: .rounded))
                         .monospacedDigit().accessibilityLabel("Final time \(HUDFormatting.resultTime(result.finalSeconds))")
-                    row("Driven", HUDFormatting.resultTime(result.drivenSeconds))
+                    row("Driving time", HUDFormatting.resultTime(result.drivenSeconds))
                     ForEach(Array(result.penalties.enumerated()), id: \.offset) { _, p in
                         row(HUDFormatting.penaltyName(p), HUDFormatting.penalties(p.timeSeconds) ?? "")
                     }
@@ -164,7 +165,11 @@ struct ResultsView: View {
                     .accessibilityIdentifier("coinsRow")
                     if let summary {
                         if let best = summary.bestSeconds {
-                            row(summary.isNewBest ? "New best" : "Best", HUDFormatting.resultTime(best))
+                            row(summary.isNewBest ? "New best!" : "Best", HUDFormatting.resultTime(best))
+                                .scaleEffect(summary.isNewBest && !reduceMotion && !entered ? 1.5 : 1)
+                                .opacity(summary.isNewBest && !entered ? 0 : 1)
+                                .animation(reduceMotion ? .easeIn(duration: 0.2).delay(0.5) : .spring(duration: 0.4, bounce: 0.5).delay(0.5),
+                                           value: entered)
                                 .accessibilityIdentifier("bestRow")
                         }
                         if summary.notCounted {
@@ -175,8 +180,12 @@ struct ResultsView: View {
                     HStack(spacing: 8) {
                         Image(systemName: result.medal == nil ? "xmark.circle" : "medal.fill").font(.title)
                             .foregroundStyle(medalColour)
+                            .rotationEffect(.degrees(reduceMotion || entered ? 0 : -200))
+                            .scaleEffect(reduceMotion || entered ? 1 : 0.2)
                         Text(HUDFormatting.medalName(result.medal)).font(.title2.bold())
                     }
+                    .opacity(result.medal == nil || entered ? 1 : 0)
+                    .animation(reduceMotion ? .easeIn(duration: 0.2).delay(0.3) : .spring(duration: 0.5, bounce: 0.4).delay(0.3), value: entered)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("medalRow")
                     HStack {
@@ -194,7 +203,9 @@ struct ResultsView: View {
             .padding()
         }
         .accessibilityIdentifier("results")
+        .onAppear { entered = true }
     }
+    @State private var entered = false
 
     private var medalColour: Color {
         switch result.medal {

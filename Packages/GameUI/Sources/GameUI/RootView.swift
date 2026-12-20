@@ -182,6 +182,7 @@ struct GameView: View {
     var onExit: () -> Void
     var onRestart: () -> Void
     var onAgain: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     var body: some View {
         ZStack {
@@ -199,11 +200,21 @@ struct GameView: View {
             }
             BuildLabel()
             if model.isPaused && model.result == nil { PauseView(model: model, onRestart: onRestart) }
-            if let result = model.result, result.outcome != .quit {
-                ResultsView(result: result, summary: model.summary, palette: model.palette, onNext: onExit, onAgain: onAgain)
+            if let result = model.result, model.showsFinishBanner {
+                FinishBanner(result: result, reduceMotion: model.settings.reduceMotion(system: systemReduceMotion))
+                    .contentShape(.rect).onTapGesture { model.endFinishBanner() }
+            }
+            if let result = model.result, model.showsResults {
+                ResultsView(result: result, summary: model.summary, palette: model.palette,
+                            reduceMotion: model.settings.reduceMotion(system: systemReduceMotion), onNext: onExit, onAgain: onAgain)
             }
         }
         .task { await frameLoop() }
+        .task(id: model.showsFinishBanner) {
+            guard model.showsFinishBanner else { return }
+            try? await Task.sleep(for: .seconds(model.tuning.feel.finishBannerSeconds))
+            if !Task.isCancelled { model.endFinishBanner() }
+        }
         .onChange(of: model.result) { _, r in if r?.outcome == .quit { onExit() } }
         .onDisappear { model.leave() }
     }

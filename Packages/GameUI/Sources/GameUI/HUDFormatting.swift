@@ -83,6 +83,9 @@ public enum HUDFormatting {
         }
     }
 
+    /// Tutorial camera step while the car is at or under the limit: no instruction to slow down.
+    public static let tutorialCameraNeutral = "Cameras check your speed"
+
     /// Spoken version of the speedometer, for VoiceOver.
     public static func speedAccessibility(speed: Int, limit: Int, over: Bool) -> String {
         "Speed \(speed) miles per hour, limit \(limit)" + (over ? ", over the limit" : "")
