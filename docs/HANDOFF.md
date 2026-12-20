@@ -1,20 +1,22 @@
 # Handoff: Milestone 1 to internal TestFlight
-Owner: producer · Written 2026-12-20 about 05:50. Statuses live in docs/TASKS.md.
+Owner: producer · Written 2026-12-20 about 07:35. Statuses live in docs/TASKS.md.
 
 ## Resume
 Say "continue". Look at each worktree in `.claude/worktrees/` first (`git log`, `git status`); commit anything left over. Builds need `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 
 ## State
-- The whole slice is on `main`: driving, traffic, roundabout, lane drops, saves, medals, on-screen messages. Full gate passed on be49ced (clean build, quiet Mac, no test app restarts).
-- Running: T-032 part B (QA of Release, iPad, small iPhone; branch task/T-032-part-b) and the T-055 final security pass (branch task/T-055-final).
-- **Nothing has been uploaded.**
+- The build for internal TestFlight is on `main` and pushed. Gate passed on a41eded (clean build, quiet Mac); QA (T-032) passed; security approved 61a46c4 and later commits that only touch docs/.
+- **Nothing has been uploaded.** The only thing missing is the user's signing decision.
 
 ## Left before the upload
-1. Fix any blocker from those two; after a code change, gate again and repeat the security pass on the changed files.
-2. **The user decides App Store signing (D-P17, open).** The options are in docs/release/testflight.md, "Two ways forward on App Store signing". Do not add `-allowProvisioningUpdates` before that.
-3. `scripts/testflight.sh archive`, then `upload <full commit hash>` (allowed by D-P16: internal testers only, all checks passed).
-4. The user creates an internal tester group in App Store Connect (there is none yet) and adds themselves.
-5. After the upload: revoke the `londondrive-upload` key and delete the .p8 from this Mac.
+1. **The user decides App Store signing (D-P17, open).** Options: docs/release/testflight.md, "Two ways forward on App Store signing". Do not add `-allowProvisioningUpdates` before that. If it is approved, the script change needs a code and security review.
+2. `scripts/testflight.sh archive`; check that `grep -ac /Users/ <archived app>/LondonDrive` prints 0; then `upload <full commit hash>` (allowed by D-P16: internal testers only).
+3. If Apple rejects the iPad settings (ITMS-90474), see T-081.
+4. The user creates an internal tester group in App Store Connect (none yet) and adds themselves.
+5. After the upload: the user revokes the `londondrive-upload` key; delete the .p8 from this Mac.
+
+## Next after the upload
+T-080 (memory grows about 15 MB per run) before anyone outside the team; then T-075, T-078, T-079, T-082 and the older follow-ups in docs/TASKS.md.
 
 ## Decisions waiting for the user
 - A run takes about 4:30; the GDD aims for 2 to 3 minutes (T-070 F3). docs/MONETIZATION.md line 91 (200 Coin bonus, 2 to 3 minute run) follows from that choice.
