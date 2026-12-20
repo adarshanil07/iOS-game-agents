@@ -829,7 +829,7 @@ acceptance:
 # Milestone 2: roads and driving (D-P18). Plan: docs/reports/T-092-technical-architect.md §5, docs/reports/T-090-game-designer.md
 
 ## T-093 Contracts M2a + M2b (C1-C7, C9; DMath move; route formatVersion 2)
-owner: technical-architect · status: review
+owner: technical-architect · status: done
 paths: Packages/GameCore/Sources/CoreContracts/**, the call-site files listed in T-092 C1, docs/ARCHITECTURE.md, docs/DECISIONS.md (D-A entries only)
 depends: T-092
 spec: docs/reports/T-092-technical-architect.md §4 (C1-C7, C9); absorbs T-041 and T-096
@@ -859,7 +859,7 @@ acceptance:
 - code-reviewer and security-compliance approve
 
 ## T-095 Vehicle dynamics: arcade-realistic single-track model (absorbs the T-094 spike)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Tuning/CoreTuning.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, docs/reports/T-095-*.md
 depends: T-093
 spec: docs/GDD.md §12 (M2 driving), docs/reports/T-090-game-designer.md §1-2, docs/reports/T-092-technical-architect.md §1
@@ -871,7 +871,7 @@ acceptance:
 - A debug overlay (DEBUG only) shows slip angles, assists firing and speed
 
 ## T-097 Map pipeline v2: whole junctions, scenery roads, edges, structures
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: tools/MapPipeline/** (not sanitiser files), data/routes/**, docs/reports/T-097-*.md
 depends: T-093
 spec: docs/reports/T-092-technical-architect.md §2; docs/GDD.md §12 roads; RouteDataV2 contracts
