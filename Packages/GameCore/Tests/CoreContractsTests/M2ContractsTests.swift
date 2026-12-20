@@ -101,8 +101,8 @@ private let v2RouteJSON: String = {
     }
 
     @Test func realR1S1Format1FileStillLoads() throws {
-        let loader = TuningLoader(source: .directory(repoRoot.appending(path: "data/routes")))
-        let route = try loader.loadRoute("r1s1")
+        let loader = TuningLoader(source: .directory(repoRoot.appending(path: "Packages/GameCore/Tests/Fixtures/routes-v1")))
+        let route = try loader.loadRoute("r1s1")  // frozen v1 copy of the old data/routes/r1s1.route.json (git ee3a31d)
         #expect(route.formatVersion == 1)
         #expect(!route.roads.isEmpty)
         #expect(route.roads.allSatisfy { $0.edges == nil && $0.pairedRoad == nil && $0.reservationWidthMetres == nil })

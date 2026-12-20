@@ -68,8 +68,30 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
         #expect(route.roads.contains { $0.startTaper != nil }, "r1s1 should carry tapers on rt09 and rt15")
         for i in route.roads.indices { route.roads[i].startTaper = nil }
         let f = meshFingerprint(RouteGeometry(route: route))
-        #expect(f.vertices == 364_737, "vertices \(f.vertices)")
-        #expect(String(f.hash, radix: 16) == "24144a1425fe09f", "hash \(String(f.hash, radix: 16))")
+        // Structural checks that do not depend on the pinned hash.
+        #expect(f.vertices > 10_000 && f.vertices < 3_000_000, "vertices \(f.vertices)")
+        #expect(f.indices > 0 && f.indices % 3 == 0, "indices \(f.indices)")
+        #expect(f.vertices == 1_282_695, "vertices \(f.vertices)")
+        #expect(String(f.hash, radix: 16) == "4229c9c3906eeba", "hash \(String(f.hash, radix: 16))")
+    }
+
+    @Test("r1s1 mesh is finite and has junction surfaces for the roundabout and side junctions (T-097b)")
+    func r1s1MeshIsStructurallySound() throws {
+        let route = try loadRoute()
+        let geo = RouteGeometry(route: route)
+        #expect(geo.clipper.surfaces.count > 50, "junction surfaces \(geo.clipper.surfaces.count)")
+        #expect(route.junctions.contains { $0.surface != nil }, "format 2 junction polygons expected")
+        var tris = 0
+        for (_, batches) in geo.sink.tiles {
+            for (_, b) in batches {
+                tris += b.indices.count / 3
+                #expect(b.indices.allSatisfy { Int($0) < b.positions.count })
+                #expect(b.positions.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+                #expect(b.normals.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+            }
+        }
+        #expect(tris > 5_000 && tris < 1_500_000, "triangles \(tris)")
+        #expect(!centroids(geo, .kerb).isEmpty)
     }
 
     @Test("the tapers add geometry only on the two drops")
@@ -255,9 +277,9 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
     @Test("clipping r1s1 makes a bounded number of point-to-segment tests")
     func clippingWorkIsBounded() throws {
         let geo = RouteGeometry(route: try loadRoute())
-        // 445,621 today; the bound leaves headroom but would catch a return to whole-road scans.
+        // 938,769 on the v2 map (T-097b; was 445,621 on v1); the bound leaves headroom but would catch a return to whole-road scans.
         #expect(geo.clipper.segmentTests > 0)
-        #expect(geo.clipper.segmentTests < 600_000, "segment tests: \(geo.clipper.segmentTests)")
+        #expect(geo.clipper.segmentTests < 1_250_000, "segment tests: \(geo.clipper.segmentTests)")
     }
 
     @Test("a strip far from every other road is accepted without any segment test")
