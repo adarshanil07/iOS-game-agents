@@ -46,6 +46,21 @@ extension TrafficDirector {
             }
             k += 1
         }
+        // Across the joint: whatever is on the road this lane carries on to counts as ahead, too.
+        let next = link(slot: me.slot, lane: lane)
+        if next.hasNext, front + Self.lookaheadMetres > next.length {
+            k = 0
+            while k < order.count {
+                let other = scratch[order[k]]
+                let d = other.distance + next.length
+                if d - maxHalfLength >= front + bestGap || d - maxHalfLength > front + Self.lookaheadMetres { break }
+                if other.slot == next.nextSlot, other.lanes.0 == next.nextLane || other.lanes.1 == next.nextLane {
+                    let gap = d - other.length / 2 - front
+                    if gap < bestGap { bestGap = gap; bestSpeed = other.speed }
+                }
+                k += 1
+            }
+        }
         return bestGap == .infinity ? nil : (bestGap, bestSpeed)
     }
 

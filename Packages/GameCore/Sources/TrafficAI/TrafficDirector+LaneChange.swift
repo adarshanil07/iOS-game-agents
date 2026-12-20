@@ -6,26 +6,29 @@ extension TrafficDirector {
     /// Gap rules for moving `car` into `lane`: room ahead and behind, and never alongside the player.
     func laneIsClear(for car: TrafficCar, lane: Int, config: Config) -> Bool {
         let lc = config.tuning.laneChange
+        // `shift` puts cars on a neighbouring road (across a joint) on this car's distance scale.
         func clear(distance: Double, length: Double) -> Bool {
             if distance >= car.distance {
                 return (distance - length / 2) - (car.distance + car.length / 2) >= lc.minGapAheadMetres
             }
             return (car.distance - car.length / 2) - (distance + length / 2) >= lc.minGapBehindMetres
         }
-        for other in cars where other.road == car.road && other.state.id != car.state.id && other.occupies(lane) {
-            if !clear(distance: other.distance, length: other.length) { return false }
+        for other in cars where other.state.id != car.state.id {
+            guard let s = shift(slot: car.roadSlot, lane: lane, otherSlot: other.roadSlot, otherLanes: (other.lane, other.movingTarget ?? other.lane)) else { continue }
+            if !clear(distance: other.distance + s, length: other.length) { return false }
         }
-        for o in obstacles where o.road == car.road && o.occupies(lane) {
-            if !clear(distance: o.distance, length: o.length) { return false }
-            if o.isPlayer, closestApproach(of: o, to: car, within: lc.durationSeconds) < lc.neverIntoPlayerWithinMetres { return false }
+        for o in obstacles {
+            guard let s = shift(slot: car.roadSlot, lane: lane, otherSlot: o.roadSlot, otherLanes: (o.lane, o.otherLane ?? o.lane)) else { continue }
+            if !clear(distance: o.distance + s, length: o.length) { return false }
+            if o.isPlayer, closestApproach(of: o, shift: s, to: car, within: lc.durationSeconds) < lc.neverIntoPlayerWithinMetres { return false }
         }
         return true
     }
 
     /// Smallest centre-to-centre distance along the road between `car` and `o` during the next `seconds`, if both keep
     /// their speed. The player must never be alongside while the car is crossing into the player's lane.
-    private func closestApproach(of o: TrafficObstacle, to car: TrafficCar, within seconds: Double) -> Double {
-        let start = o.distance - car.distance
+    private func closestApproach(of o: TrafficObstacle, shift: Double, to car: TrafficCar, within seconds: Double) -> Double {
+        let start = o.distance + shift - car.distance
         let end = start + (o.speed - car.state.speedMps) * seconds
         return start * end <= 0 ? 0 : min(abs(start), abs(end))
     }

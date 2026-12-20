@@ -36,6 +36,9 @@ public struct TrafficDirector: TrafficModel {
     /// Lane-width sum per road slot (nil = not measured yet).
     var laneWidthSums: [Double?] = []
     var tickCounter: UInt64 = 0
+    /// Per road slot, per lane: where the lane carries on (`TrafficDirector+Perception`). Filled once per road.
+    var joints: [[JointLink]] = []
+    var jointsReady: [Bool] = []
 
     /// A director with no tuning: it never spawns. The simulation must use `init(tuning:...)`.
     public init() {}
@@ -71,6 +74,7 @@ public struct TrafficDirector: TrafficModel {
         var events: [GameEvent] = []
         let dt = world.dt
         gatherObstacles(world, police: police, config: config)
+        ensureJoints(world)
         let player = obstacles.first(where: \.isPlayer)
         updateFrames(world, config: config, player: player)
 
@@ -78,6 +82,7 @@ public struct TrafficDirector: TrafficModel {
         move(world, config: config, dt: dt)
         despawn(world, config: config, events: &events)
         for k in frames.indices { spawn(world, config: config, frame: frames[k], ids: &ids, rng: &rng, events: &events) }
+        ensureJoints(world)
         moveOutOfEndingLanes(world, config: config)
         decideLaneChanges(world, config: config, dt: dt, rng: &rng)
         publish(world, config: config)

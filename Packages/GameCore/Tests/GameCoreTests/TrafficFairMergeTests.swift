@@ -60,3 +60,21 @@ extension TrafficFairMergeTests {
         try lines.joined(separator: "\n").write(toFile: ProcessInfo.processInfo.environment["T072_TRACE"]!, atomically: true, encoding: .utf8)
     }
 }
+
+extension TrafficFairMergeTests {
+    @Test("geo", .enabled(if: ProcessInfo.processInfo.environment["T072_GEO"] != nil))
+    func geo() throws {
+        let graph = try loadR1S1Graph()
+        var out = ""
+        for r in ["rt14", "rt15"] {
+            let road = RoadID(r)
+            out += "\(r) len \(graph.length(of: road)) lanes \(graph.lanes(of: road).map { "\($0.kind) \($0.widthMetres)" })\n"
+            for l in graph.lanes(of: road).indices {
+                let ref = LaneRef(road: road, lane: l)
+                let e = graph.pose(on: ref, atDistance: graph.length(of: road))!, b = graph.pose(on: ref, atDistance: 0)!
+                out += "  lane \(l) start (\(b.position.x),\(b.position.z)) end (\(e.position.x),\(e.position.z)) succ \(graph.successors(of: ref))\n"
+            }
+        }
+        try out.write(toFile: ProcessInfo.processInfo.environment["T072_GEO"]!, atomically: true, encoding: .utf8)
+    }
+}
