@@ -857,3 +857,25 @@ acceptance:
 - Audit reads only image metadata (JPEG APPn/COM, PNG tEXt/iTXt/zTXt, KTX key/value), not compressed pixels; a test proves a banned word in a JPEG COM segment is caught and random pixel bytes are not
 - The .png allowlist clause in testflight.sh is removed; *.jpg is never allowlisted by entry number
 - code-reviewer and security-compliance approve
+
+## T-095 Vehicle dynamics: arcade-realistic single-track model (absorbs the T-094 spike)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Tuning/CoreTuning.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, docs/reports/T-095-*.md
+depends: T-093
+spec: docs/GDD.md §12 (M2 driving), docs/reports/T-090-game-designer.md §1-2, docs/reports/T-092-technical-architect.md §1
+acceptance:
+- Single-track model with tyre slip curves, weight transfer, gears, handbrake, ABS/TC/stability assists from tuning; 4 substeps per 60 Hz tick; deterministic (DMath only; lint passes)
+- Each starter car meets the GDD targets (0-60, top speed, 70-0 braking, lateral g, drift entry) in headless tests, within ±10%
+- Collisions are impulse-based (scrape vs crash), kerbs and verges change grip, barriers stop the car without tunnelling at 70 mph
+- The r1s1 bot still completes the route; SimulationVersion bumped to 2 (architect signs off); M1 replays are handled per C9
+- A debug overlay (DEBUG only) shows slip angles, assists firing and speed
+
+## T-097 Map pipeline v2: whole junctions, scenery roads, edges, structures
+owner: gameplay-engineer · status: todo
+paths: tools/MapPipeline/** (not sanitiser files), data/routes/**, docs/reports/T-097-*.md
+depends: T-093
+spec: docs/reports/T-092-technical-architect.md §2; docs/GDD.md §12 roads; RouteDataV2 contracts
+acceptance:
+- r1s1 rebuilt as formatVersion 2: the whole Charlie Brown's roundabout ring and its slip roads, paired carriageways, scenery roads that don't end in slabs, junction polygons, edge bands (shoulder, kerb, verge, barrier, central reservation), structures (flyover, underpass) and terrain
+- Checks against OSM for each feature in GDD §12 roads; name audit fails closed as before; attribution present
+- A route render check: the pipeline writes a top-down PNG of r1s1 to docs/reports/screens/T-097-r1s1-topdown.png
