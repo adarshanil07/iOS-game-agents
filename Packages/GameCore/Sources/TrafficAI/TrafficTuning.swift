@@ -24,6 +24,8 @@ public struct TrafficTuning: TuningFile {
         public var accelMps2: Double
         public var comfortableBrakeMps2: Double
         public var maxBrakeMps2: Double
+        /// Seconds a human takes to start braking when a car pulls out in front; traffic leaves room for it (player only).
+        public var playerReactionSeconds: Double
     }
 
     public struct AfterContact: Decodable, Sendable {
@@ -60,6 +62,7 @@ public struct TrafficTuning: TuningFile {
         guard following.timeHeadwaySeconds > 0, following.comfortableBrakeMps2 > 0, following.maxBrakeMps2 > 0 else {
             throw fail("following values must be positive")
         }
+        guard following.playerReactionSeconds >= 0 else { throw fail("following.playerReactionSeconds must not be negative") }
         guard following.accelMps2 > 0 else { throw fail("following.accelMps2 must be positive") }
         guard (0...1).contains(laneChange.laneOwnershipThreshold) else { throw fail("laneChange.laneOwnershipThreshold must be 0...1") }
         guard laneChange.durationSeconds > 0 else { throw fail("laneChange.durationSeconds must be positive") }

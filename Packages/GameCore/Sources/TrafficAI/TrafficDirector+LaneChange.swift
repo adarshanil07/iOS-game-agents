@@ -6,12 +6,14 @@ extension TrafficDirector {
     /// Gap rules for moving `car` into `lane`: room ahead and behind, and never alongside the player.
     ///
     /// `braking` is for a car that has waited at the end of its lane: the fixed gaps are replaced by the room the other car needs to
-    /// stop (closing speed squared over twice the hard brake, plus the minimum gap), the same for traffic and the player.
+    /// stop (closing speed squared over twice the hard brake, plus the minimum gap). A player coming up behind also needs time to react
+    /// and brakes only comfortably, so it gets room for closing speed times `playerReactionSeconds` plus a comfortable stop, in every
+    /// lane change (forced or normal).
     func laneIsClear(for car: TrafficCar, lane: Int, config: Config, braking: Bool = false) -> Bool {
         let lc = config.tuning.laneChange
         let f = config.tuning.following
         // `shift` puts cars on a neighbouring road (across a joint) on this car's distance scale.
-        func clear(distance: Double, length: Double, speed: Double) -> Bool {
+        func clear(distance: Double, length: Double, speed: Double, isPlayer: Bool = false) -> Bool {
             if distance >= car.distance {
                 let gap = (distance - length / 2) - (car.distance + car.length / 2)
                 let closing = max(0, car.state.speedMps - speed)
@@ -19,7 +21,11 @@ extension TrafficDirector {
             }
             let gap = (car.distance - car.length / 2) - (distance + length / 2)
             let closing = max(0, speed - car.state.speedMps)
-            return gap >= (braking ? f.minGapMetres + closing * closing / (2 * f.maxBrakeMps2) : lc.minGapBehindMetres)
+            var needed = braking ? f.minGapMetres + closing * closing / (2 * f.maxBrakeMps2) : lc.minGapBehindMetres
+            if isPlayer {
+                needed = max(needed, f.minGapMetres + closing * f.playerReactionSeconds + closing * closing / (2 * f.comfortableBrakeMps2))
+            }
+            return gap >= needed
         }
         for other in cars where other.state.id != car.state.id {
             guard let s = shift(slot: car.roadSlot, lane: lane, otherSlot: other.roadSlot, otherLanes: (other.lane, other.movingTarget ?? other.lane)) else { continue }
@@ -27,7 +33,7 @@ extension TrafficDirector {
         }
         for o in obstacles {
             guard let s = shift(slot: car.roadSlot, lane: lane, otherSlot: o.roadSlot, otherLanes: (o.lane, o.otherLane ?? o.lane)) else { continue }
-            if !clear(distance: o.distance + s, length: o.length, speed: o.speed) { return false }
+            if !clear(distance: o.distance + s, length: o.length, speed: o.speed, isPlayer: o.isPlayer) { return false }
             if o.isPlayer, closestApproach(of: o, shift: s, to: car, within: lc.durationSeconds) < lc.neverIntoPlayerWithinMetres { return false }
         }
         return true
