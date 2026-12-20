@@ -7,7 +7,7 @@ final class SliceFlowTests: XCTestCase {
 
     /// Saves a screenshot to $SLICE_SHOTS_DIR/<name>.png when that variable is set (TEST_RUNNER_SLICE_SHOTS_DIR on the
     /// command line); a no-op in the normal gate run.
-    private func shot(_ name: String) {
+    @MainActor private func shot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["SLICE_SHOTS_DIR"] else { return }
         let png = XCUIScreen.main.screenshot().pngRepresentation   // raw portrait pixels; rotate afterwards with sips -r 270
         try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
