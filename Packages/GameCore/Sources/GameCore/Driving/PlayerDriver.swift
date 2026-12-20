@@ -75,6 +75,11 @@ struct PlayerDriver: Sendable {
         }
         let taperN = RoadEdges.taperNormal(at: point, car: car, road: road)
         let n = taperN ?? RoadEdges.outwardNormal(at: point, car: car, road: road)
+        if taperN == nil, crossesFinish(car, wallNormal: n, road: road) {
+            barrierTouching = false
+            barrierNormal = nil
+            return
+        }
         barrierNormal = n
         let f = DMath.forward(yaw: car.pose.yaw)
         let velocity = f * car.speedMps
@@ -97,6 +102,16 @@ struct PlayerDriver: Sendable {
                          at: point, tick: tick, fx: &fx)
         }
         barrierTouching = true
+    }
+
+    /// The finish is judged after the car has moved, and a fast car's nose can be past the road end (plus kerb
+    /// slack) on that tick. The end of the route's last road is therefore no wall to a car driving forwards onto
+    /// it: only the head-on end normal near the finish is waived, never a side kerb, a block or another end.
+    private func crossesFinish(_ car: VehicleState, wallNormal n: Vec2, road: any RoadQuerying) -> Bool {
+        guard mode != .freeRoam, car.speedMps >= 0, !car.spinning,
+              let route = road.routePosition(of: car.pose.position), !route.onSideRoad else { return false }
+        guard route.distanceAlongMetres + car.size.x / 2 >= road.routeLengthMetres - 2 else { return false }
+        return dot(n, DMath.forward(yaw: route.routeYaw)) > 0.9
     }
 
     /// At a bend in the centre line the slide along a taper kerb can end just off the road: nudge it 0.05 m in
