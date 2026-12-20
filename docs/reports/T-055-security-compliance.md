@@ -170,3 +170,15 @@ Part 1 "should" list: C6 done. C4 mostly done (debug names added; no readable-te
 - **T-066 may stop the upload itself.** The built Info.plist lists landscape only for iPad and has no `UIRequiresFullScreen`. Apple's upload check has rejected such apps (error ITMS-90474), not just warned. The sources I found are old, so I cannot say whether it still applies with the iOS 27 SDK. If it is rejected, technical-architect sets `UIRequiresFullScreen` to YES or allows all four iPad orientations. Either is a Config change and needs a new commit, gate and delta check. Source: https://developer.apple.com/forums/thread/19215
 
 Open items B1 to B9 and the open "should" items are unchanged. App Store signing (D-P17) is still the user's decision.
+
+# Part 4: iPad settings (T-081)
+2026-12-20 · audited: `61a46c4aab7279ab8c9c462cae97c775cb6aefe6` (code identical to `a41eded`) and an unsigned Release simulator build made from it.
+
+**Verdict: APPROVE `61a46c4` for internal TestFlight only.** It also covers later commits that only touch `docs/`. **Push: safe**, fast-forward from GitHub `main` (`7d5c642`).
+
+- **Delta since `ca566c3`:** outside `docs/`, only `Config/App-Info.plist` (new) and `Config/App.xcconfig` changed.
+- **B1 closed, from the setting:** the built Info.plist has `UIApplicationSupportsMultipleScenes` false, and no code asks for a second window. Nobody tried to open one by hand. The one-window advice to iPad testers can go.
+- **Built Info.plist: pass.** iPhone and iPad icons, encryption key false, iPhone landscape only, iPad all four orientations, no `UIRequiresFullScreen`, launch screen present. The partial plist adds only the scene manifest: no comment, path or personal data.
+- **`verify-app`:** all pass except entitlements, which an unsigned build cannot show. Name audit: 53 files, 51 names, the same 6 accepted hits (entries 10 and 11). A looser search of mine also found 3-letter entry 20 twice in the binary, each in a 4-character run: most likely noise, and the code has not changed since part 3.
+- **Secrets, `origin/main..HEAD` (5 commits):** no key, token, Team ID, key ID, issuer ID or local path. The 4 new screenshots show only the game.
+- **Still to confirm:** on the real archive, `grep -ac /Users/ <archived app>/LondonDrive` prints 0 (this plain build prints 1, as Part 3 explains). Only the upload shows whether Apple accepts the iPad settings (ITMS-90474). B2 to B9 are unchanged.
