@@ -420,7 +420,7 @@ struct BridgeClearanceTests {
     @Test("no solid prop overlaps the surface of a route, opposing or junction road")
     func noSolidPropOnACarriageway() throws {
         let route = try BuildR1S1Tests.load()
-        let carriageways = route.roads.filter { $0.role != .sideRoad }
+        let carriageways = route.roads.filter { $0.role != .sideRoad && $0.role != .scenery }   // the test name: route, opposing, junction
         for p in route.props where p.solid {
             #expect(BridgeClearance.overlaps(p, carriageways).isEmpty, "\(p.kind) at \(p.pose.position.x), \(p.pose.position.z)")
         }

@@ -11,7 +11,7 @@ public enum OverpassFetcher {
     ]
     public static let userAgent = "map-pipeline/0.1 (offline map converter for a game)"
     /// Margin added around the section bounds (ARCHITECTURE §8).
-    public static let marginMetres = 300.0
+    public static let marginMetres = 500.0
 
     public static func query(for b: LevelSection.Bounds) -> String {
         let midLat = (b.south + b.north) / 2 * .pi / 180

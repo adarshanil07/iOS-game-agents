@@ -38,6 +38,7 @@ public enum RouteBuilder {
         public var finishSnapMetres = 0.0
         public var routeLengthMetres = 0.0
         public var sideRoads = 0
+        public var sceneryRoads = 0
         public var droppedShops: [String] = []
         public var notes: [String] = []
     }
@@ -106,6 +107,7 @@ public enum RouteBuilder {
         var routeGrid = PointGrid(cell: 100)
         for r in routeRoads { routeGrid.add(line: r.line) }
         var opposing: [BuiltRoad] = [], rings: [BuiltRoad] = []
+        var ringWayIDs: Set<Int64> = []
         for id in model.sortedIDs where !routeWayIDs.contains(id) {
             guard let w = model.ways[id] else { continue }
             let pts = w.nodes.indices.map { model.point(id, $0) }
@@ -113,8 +115,21 @@ public enum RouteBuilder {
             if w.highway == "trunk", w.ref == ref, w.oneway, near {
                 opposing.append(makeRoad(id: "op\(id)", role: .opposing, way: w, points: pts, drivable: nil, block: nil, tuning: tuning))
             } else if w.roundabout, pts.contains(where: { routeGrid.nearest(to: Plan.xz($0), within: 60) != nil }) {
-                rings.append(makeRoad(id: "jr\(id)", role: .junction, way: w, points: pts, drivable: nil, block: nil, tuning: tuning))
+                ringWayIDs.insert(id)
             }
+        }
+        // Whole junction clusters (T-092 §2): a roundabout is taken as a complete ring, not only the ways near the route.
+        var grew = true
+        while grew {
+            grew = false
+            for id in model.sortedIDs where !ringWayIDs.contains(id) && !routeWayIDs.contains(id) {
+                guard let w = model.ways[id], w.roundabout else { continue }
+                if w.nodes.contains(where: { n in (model.nodeWays[n] ?? []).contains { ringWayIDs.contains($0) } }) { ringWayIDs.insert(id); grew = true }
+            }
+        }
+        for id in model.sortedIDs where ringWayIDs.contains(id) {
+            guard let w = model.ways[id] else { continue }
+            rings.append(makeRoad(id: "jr\(id)", role: .junction, way: w, points: w.nodes.indices.map { model.point(id, $0) }, drivable: nil, block: nil, tuning: tuning))
         }
 
         // 3. Side roads and slips from every node of the route, opposing carriageway and rings.
@@ -138,6 +153,17 @@ public enum RouteBuilder {
             props.append(PropData(kind: "block.\(kind)", pose: Pose(position: q(at.pos), yaw: q(yaw(from: at.dir))), solid: true, size: q(Vec3(width, 1.2, 1.0))))
         }
         report.sideRoads = sideRoads.count
+
+        // 3b. Scenery: every other drivable way in the visible band (never drivable, T-097).
+        var coveredNodes: Set<Int64> = []
+        var builtWays = routeWayIDs
+        for r in opposing + rings { for wid in r.ways { builtWays.insert(wid) } }
+        for wid in builtWays { for n in model.ways[wid]?.nodes ?? [] { coveredNodes.insert(n) } }
+        for c in chains { for n in c.nodes { coveredNodes.insert(n) } }
+        var viewGrid = PointGrid(cell: 100)
+        for r in routeRoads + opposing + rings + sideRoads { viewGrid.add(line: r.line) }
+        let scenery = sceneryRoads(model: model, excludedWays: builtWays, coveredNodes: coveredNodes, grid: viewGrid, tuning: tuning)
+        report.sceneryRoads = scenery.count
 
         // 4. Junction links.
         let allRoads = routeRoads + opposing + rings + sideRoads
@@ -180,19 +206,21 @@ public enum RouteBuilder {
         let route = RouteSectionData(
             section: SectionID(level.id), route: RouteID(inputs.routeID), name: level.name, origin: level.start.geo,
             originOffset: .zero,
-            provenance: Provenance(attributions: [Defaults.attribution], osmExtractDate: inputs.osm.extractDate,
+            provenance: Provenance(attributions: [Provenance.osmAttribution], osmExtractDate: inputs.osm.extractDate,
                                    pipelineVersion: Defaults.pipelineVersion, verified: verified),
             roads: roadData, junctions: junctions, routePath: path, signals: signals.map(\.data), cameras: cameras,
             signs: signs, markings: [], buildings: built.buildings, shopSlots: built.slots, coverZones: cover,
             props: props.sorted { ($0.kind, $0.pose.position.x, $0.pose.position.z) < ($1.kind, $1.pose.position.x, $1.pose.position.z) },
             areas: [], bounds: bounds)
-        return (try BridgeClearance.apply(route), report)
+        let cleared = try BridgeClearance.apply(route)
+        let v2 = try applyV2(cleared, scenery: scenery, allRoads: allRoads, sideRoads: sidePairs, model: model, report: &report)
+        return (v2, report)
     }
 
     // MARK: - Roads
 
     static func makeRoad(id: String, role: RoadRole, way w: DWay, points: [Vec3], drivable: Double?, block: String?, tuning: BuildTuning) -> BuiltRoad {
-        let line = Polyline(points.map(q))
+        let line = Polyline(Structures.smoothedHeights(points.map(q)))
         let limit = RoadRules.limitMph(w)
         let data = RoadData(
             id: RoadID(id), roadClass: RoadRules.roadClass(w), role: role, ref: w.tags["ref"] ?? w.tags["name"],
@@ -200,7 +228,8 @@ public enum RouteBuilder {
             speedLimits: [LimitSpan(fromMetres: 0, toMetres: q(line.total), mph: limit.mph, verified: false)],
             drivableLengthMetres: drivable, blockKind: block, isBusRoute: RoadRules.isBusRoute(w),
             structure: RoadRules.structure(w), kerbs: .init(left: true, right: true),
-            source: [SourceRef(kind: .osmWay, id: String(w.id))])
+            source: [SourceRef(kind: .osmWay, id: String(w.id))],
+            edges: RoadEdges.profile(w, cls: RoadRules.roadClass(w), structure: RoadRules.structure(w)))
         return BuiltRoad(data: data, line: line, ways: [w.id])
     }
 
