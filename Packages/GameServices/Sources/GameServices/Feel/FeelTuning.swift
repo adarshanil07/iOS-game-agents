@@ -43,7 +43,24 @@ public struct FeelTuning: TuningFile {
         public var crashSpinCameraFollows: Bool
     }
 
+    /// Continuous engine and wind layers of the placeholder synth (`placeholderSynthMix`).
+    public struct SynthMix: Decodable, Sendable, Equatable {
+        public struct Engine: Decodable, Sendable, Equatable {
+            public var pitchRangeCents: Double
+            public var volumeAtRest: Double
+            public var volumeGainAtFullSpeed: Double
+        }
+        public struct Wind: Decodable, Sendable, Equatable {
+            public var volumeAtRest: Double
+            public var volumeGainAtFullSpeed: Double
+            public var onlyAtHighSpeed: Bool
+        }
+        public var engine: Engine
+        public var wind: Wind
+    }
+
     public var haptics: [String: HapticLevel]
+    public var placeholderSynthMix: SynthMix
     public var events: [String: EventFeel]
     public var speedEffects: SpeedEffects
     public var reduceMotion: ReduceMotion

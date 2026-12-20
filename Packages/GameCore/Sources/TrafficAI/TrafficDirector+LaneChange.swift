@@ -1,4 +1,5 @@
 // Owner: gameplay-engineer. Lane changes (R-TRF-5) and publishing poses.
+import Foundation
 import CoreContracts
 
 extension TrafficDirector {
@@ -34,7 +35,7 @@ extension TrafficDirector {
         let lc = config.tuning.laneChange
         let chance = min(1, max(0, lc.chancePer10Seconds * dt / 10))
         for i in cars.indices {
-            guard case .idle = cars[i].phase, !cars[i].isSpinning else { continue }
+            guard case .idle = cars[i].phase, !cars[i].isSpinning, !cars[i].isEasing else { continue }
             guard rng.nextUnitDouble() < chance else { continue }
             let leftFirst = rng.next() & 1 == 0
             let lane = cars[i].lane
@@ -42,6 +43,10 @@ extension TrafficDirector {
             for target in leftFirst ? [lane - 1, lane + 1] : [lane + 1, lane - 1] {
                 guard lanes.indices.contains(target), lanes[target].kind == .general,
                       laneIsClear(for: cars[i], lane: target, config: config) else { continue }
+                // Never into a lane that ends, once near the end of the road.
+                let ref = LaneRef(road: cars[i].road, lane: target)
+                if Self.laneEnds(ref, on: world.road),
+                   world.road.length(of: cars[i].road) - cars[i].distance <= dropZone(of: cars[i], config: config) { continue }
                 cars[i].phase = .indicating(target: target, secondsLeft: lc.indicatorBeforeSeconds)
                 cars[i].state.indicator = target < lane ? .left : .right
                 break
@@ -65,6 +70,17 @@ extension TrafficDirector {
                     pose.position += (b.position - pose.position) * s
                 }
                 if progress >= lc.laneOwnershipThreshold { laneRef = there }
+            }
+            if car.pastDeadEnd {
+                let over = car.distance - world.road.length(of: car.road)
+                pose.position.x -= over * sin(pose.yaw)
+                pose.position.z -= over * cos(pose.yaw)
+            }
+            if car.isEasing {
+                let s = car.joinProgress * car.joinProgress * (3 - 2 * car.joinProgress)
+                let side = car.joinOffset * (1 - s)
+                pose.position.x += side * cos(pose.yaw)
+                pose.position.z -= side * sin(pose.yaw)
             }
             cars[i].state.pose = pose
             cars[i].state.lane = laneRef

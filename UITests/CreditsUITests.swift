@@ -7,7 +7,7 @@ final class CreditsUITests: XCTestCase {
     @MainActor
     func testSplashShowsOSMAttributionAndDismisses() throws {
         let app = XCUIApplication()
-        app.launch()
+        app.launchArguments = ["-uiFreshSave", "YES"]; app.launch()
         XCTAssertTrue(app.staticTexts[osm].waitForExistence(timeout: 20), "OSM credit missing on splash")
         // The splash auto-dismisses after 5 s; tolerate it closing before the tap.
         let cont = app.buttons["creditsContinue"]
@@ -18,11 +18,12 @@ final class CreditsUITests: XCTestCase {
     @MainActor
     func testAboutDataLicencesListsOSMAttribution() throws {
         let app = XCUIApplication()
-        app.launch()
+        app.launchArguments = ["-uiFreshSave", "YES"]; app.launch()
         let cont = app.buttons["creditsContinue"]
         if cont.waitForExistence(timeout: 5) && cont.isHittable { cont.tap() }  // may already have timed out
         let pause = app.buttons["Pause"]
         XCTAssertTrue(pause.waitForExistence(timeout: 30))
+        pause.waitUntilHittable("Pause button")
         let settings = app.buttons["Settings"]
         for _ in 0..<3 where !settings.exists {
             pause.tap()

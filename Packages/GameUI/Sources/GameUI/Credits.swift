@@ -12,25 +12,33 @@ public struct CreditsContent: Equatable, Sendable {
     public static let cameraNote = "Camera positions are illustrative and may not match real enforcement cameras."
 
     public var dataLines: [String]
-    public init(routeAttributions: [String] = []) {
+    /// Route files whose credits could not be read. The other files' credits are still listed.
+    public var unreadableFiles: [String]
+    public init(routeAttributions: [String] = [], unreadableFiles: [String] = []) {
+        self.unreadableFiles = unreadableFiles
         var lines = [Provenance.osmAttribution, Self.ogl, Self.fonts]
         for a in routeAttributions where !lines.contains(a) { lines.append(a) }
         dataLines = lines
     }
 
-    /// Reads only `provenance` from each `*.route.json` in the folder. A missing folder or unreadable file
-    /// throws (fails closed); the screen then shows the static lines plus an error note.
+    /// Reads only `provenance` from each `*.route.json` in the folder. A missing folder throws (fails closed). A
+    /// malformed file is skipped and named in `unreadableFiles`, so one bad file never hides the other credits.
     public static func load(routesFolder: URL) throws -> CreditsContent {
         struct Header: Decodable { let provenance: Provenance }
         let files = try FileManager.default.contentsOfDirectory(at: routesFolder, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasSuffix(".route.json") }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         var all: [String] = []
+        var failed: [String] = []
         for file in files {
-            let header = try JSONDecoder().decode(Header.self, from: Data(contentsOf: file))
-            all += header.provenance.attributions
+            do {
+                let header = try JSONDecoder().decode(Header.self, from: Data(contentsOf: file))
+                all += header.provenance.attributions
+            } catch {
+                failed.append(file.lastPathComponent)
+            }
         }
-        return CreditsContent(routeAttributions: all)
+        return CreditsContent(routeAttributions: all, unreadableFiles: failed)
     }
 
     public static func loadFromBundle(_ bundle: Bundle = .main) throws -> CreditsContent {
@@ -46,7 +54,7 @@ final class CreditsModel {
     private(set) var loadFailed = false
     func load() async {
         let result = await Task.detached { try? CreditsContent.loadFromBundle() }.value
-        if let result { content = result } else { loadFailed = true }
+        if let result { content = result; loadFailed = !result.unreadableFiles.isEmpty } else { loadFailed = true }
     }
 }
 
@@ -73,8 +81,17 @@ struct CreditsSplash: View {
         ZStack {
             LinearGradient(colors: [.indigo, .black], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             VStack(spacing: 16) {
-                ScrollView { CreditLines(content: model.content).frame(maxWidth: .infinity, alignment: .leading) }
-                    .font(.footnote).foregroundStyle(.white)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        CreditLines(content: model.content)
+                        if model.loadFailed {
+                            Text("Some route credits could not be loaded.").foregroundStyle(.yellow)
+                                .accessibilityIdentifier("creditsLoadFailed")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .font(.footnote).foregroundStyle(.white)
                 Button("Continue", action: onDone).buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("creditsContinue")
                     .accessibilityHint("Closes the credits and starts the game")

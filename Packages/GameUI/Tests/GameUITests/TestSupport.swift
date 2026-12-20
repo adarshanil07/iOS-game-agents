@@ -11,3 +11,7 @@ enum TestData {
 
     static func tuning() throws -> UITuning { try UITuning.load(TuningLoader(source: .directory(tuningURL))) }
 }
+
+extension TestData {
+    static func config() throws -> GameConfig { try GameConfig.load(TuningLoader(source: .directory(tuningURL))) }
+}

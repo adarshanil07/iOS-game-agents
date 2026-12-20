@@ -29,15 +29,10 @@ extension TrafficDirector {
             var remove = false
             let roadLength = world.road.length(of: car.road)
             if car.distance > roadLength {
-                if let next = world.road.successors(of: LaneRef(road: car.road, lane: car.lane)).first {
-                    car.distance -= roadLength
-                    car.road = next.road
-                    car.roadSlot = slotOf(next.road)
-                    car.lane = next.lane
-                    car.phase = .idle
-                    refreshStop(&car, world)
-                } else {
-                    remove = true
+                if !carryOn(&car, roadLength: roadLength, world, config: config) {
+                    // No road to carry on to: the car drives on past the end until it is out of the player's view, so it never vanishes in sight.
+                    car.pastDeadEnd = true
+                    remove = !isVisible(position: car.state.pose.position, yaw: car.state.pose.yaw, length: car.length, in: world.view)
                 }
             }
             if !remove {
@@ -127,6 +122,7 @@ extension TrafficDirector {
         guard hasRoom(at: car, speed: speed, config: config) else { return }
         car.state.speedMps = speed
         refreshStop(&car, world)
+        refreshJoint(&car, world)
         car.state.id = ids.allocate()
         cars.append(car)
         events.append(.vehicleSpawned(car.state.id))

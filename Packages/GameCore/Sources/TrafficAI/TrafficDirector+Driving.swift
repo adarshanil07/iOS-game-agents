@@ -127,6 +127,12 @@ extension TrafficDirector {
                     if forSignal < target { target = forSignal; brake = stop.brakeMps2 }
                 }
             }
+            if car.laneEnds, car.movingTarget == nil, !car.isSpinning {
+                // A lane that ends is a parked leader at the end of the road: hold `minGap + v * headway` short of it until there is room to move over.
+                let gap = world.road.length(of: car.road) - (car.distance + car.length / 2)
+                let wanted = f.minGapMetres + car.state.speedMps * f.timeHeadwaySeconds
+                target = min(target, max(0, (gap - wanted) / f.timeHeadwaySeconds))
+            }
             let v = car.state.speedMps
             let dv = min(max(target - v, -brake * dt), f.accelMps2 * dt)
             newSpeeds.append(max(0, v + dv))
@@ -142,6 +148,10 @@ extension TrafficDirector {
             cars[i].state.speedMps = v
             cars[i].distance += v * dt
             cars[i].state.lights = v < old - 1e-9 ? [.brake] : []
+            if cars[i].isEasing {
+                cars[i].joinProgress = min(1, cars[i].joinProgress + dt / cars[i].joinSeconds)
+                if !cars[i].isEasing { cars[i].joinOffset = 0 }
+            }
             if cars[i].isSpinning {
                 cars[i].spinSecondsLeft = max(0, cars[i].spinSecondsLeft - dt)
                 if !cars[i].isSpinning {
@@ -166,6 +176,7 @@ extension TrafficDirector {
                 if next >= 1 {
                     cars[i].lane = target
                     refreshStop(&cars[i], world)
+                    refreshJoint(&cars[i], world)
                     cars[i].phase = .idle
                     cars[i].state.indicator = .none
                 } else {

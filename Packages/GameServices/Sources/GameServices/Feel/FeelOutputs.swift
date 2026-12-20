@@ -122,6 +122,34 @@ enum PlaceholderSynth {
 
 // MARK: Audio output
 
+/// Activates the audio session. The live one does it on a background queue because `setActive(true)` can block
+/// for a while and must never run on the main thread. Tests substitute a fake.
+protocol FeelAudioSession: Sendable {
+    /// Returns true when the session is active. Never throws; a failure means "stay silent".
+    func activate() async -> Bool
+}
+
+struct LiveFeelAudioSession: FeelAudioSession {
+    func activate() async -> Bool {
+        #if os(iOS)
+        await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let session = AVAudioSession.sharedInstance()
+                do {
+                    try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+                    try session.setActive(true)
+                    continuation.resume(returning: true)
+                } catch {
+                    continuation.resume(returning: false)
+                }
+            }
+        }
+        #else
+        true
+        #endif
+    }
+}
+
 /// One player node per cue plus two looping layers (engine, wind). Uses the ambient session category, so the
 /// silent switch mutes effects and other apps' audio keeps playing.
 @MainActor
@@ -141,7 +169,23 @@ public final class SynthFeelAudio: FeelAudioOutput {
     // box, which is safe because nothing else touches them after init.
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
 
-    public init() {
+    private let mix: FeelTuning.SynthMix
+    private let session: any FeelAudioSession
+    /// True once the session activated. The engine starts only when this is set.
+    private(set) var sessionActive = false
+    private var activationTask: Task<Void, Never>?
+    private var activationFailed = false
+    /// Bumped by stopAll, interruptions and each new activation, so a late result is dropped.
+    private var activationGeneration = 0
+    private(set) var engineStartAttempts = 0
+
+    public convenience init(mix: FeelTuning.SynthMix) {
+        self.init(mix: mix, session: LiveFeelAudioSession())
+    }
+
+    init(mix: FeelTuning.SynthMix, session: any FeelAudioSession) {
+        self.mix = mix
+        self.session = session
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.handleEngineReset() }
@@ -156,15 +200,42 @@ public final class SynthFeelAudio: FeelAudioOutput {
 
     deinit { for token in observers { NotificationCenter.default.removeObserver(token) } }
 
-    public func warmUp() { prepare() }
+    public func warmUp() {
+        prepare()
+        activationFailed = false   // an explicit warm-up may retry after an earlier failure
+        beginActivationIfNeeded()
+    }
+
+    /// Starts one asynchronous activation unless one is pending, done, or failed. Never blocks the main thread.
+    private func beginActivationIfNeeded() {
+        guard !sessionActive, activationTask == nil, !activationFailed else { return }
+        activationGeneration += 1
+        let generation = activationGeneration
+        let session = session
+        activationTask = Task { [weak self] in
+            let ok = await session.activate()
+            self?.activationFinished(ok: ok, generation: generation)
+        }
+    }
+
+    private func activationFinished(ok: Bool, generation: Int) {
+        guard generation == activationGeneration else { return }   // stopAll or an interruption won
+        activationTask = nil
+        sessionActive = ok
+        activationFailed = !ok
+    }
+
+    /// Drops any pending or finished activation so nothing starts until the next explicit request.
+    private func invalidateSession() {
+        activationGeneration += 1
+        activationTask?.cancel()
+        activationTask = nil
+        sessionActive = false
+    }
 
     private func prepare() {
         guard !prepared else { return }
         prepared = true
-        #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        #endif
         for cue in FeelCue.allCases {
             guard let buffer = PlaceholderSynth.buffer(PlaceholderSynth.spec(for: cue)) else { continue }
             let node = AVAudioPlayerNode()
@@ -182,17 +253,17 @@ public final class SynthFeelAudio: FeelAudioOutput {
             engine.connect(windLoop, to: engine.mainMixerNode, format: windBuffer.format)
             windLoopBuffer = windBuffer
         }
-        scheduleLoops()
+        scheduleLoops(afterReset: false)
     }
 
     /// (Re)queues the looping buffers. Players drop their queue when the engine stops, so this runs after resets too.
-    private func scheduleLoops() {
+    private func scheduleLoops(afterReset: Bool = true) {
         engineLoop.stop(); windLoop.stop()
         if let buffer = engineLoopBuffer { engineLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
         if let buffer = windLoopBuffer { windLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
         engineLoop.volume = 0; windLoop.volume = 0
         loopsStarted = false
-        loopsNeedRestart = true
+        loopsNeedRestart = afterReset
     }
 
     /// Engine configuration changed (route change, interruption end): the engine has stopped and the loop players
@@ -206,9 +277,12 @@ public final class SynthFeelAudio: FeelAudioOutput {
         guard prepared else { return }
         #if os(iOS)
         if typeRaw == AVAudioSession.InterruptionType.began.rawValue {
+            invalidateSession()
             scheduleLoops()
         } else if typeRaw == AVAudioSession.InterruptionType.ended.rawValue {
-            try? AVAudioSession.sharedInstance().setActive(true)
+            invalidateSession()
+            activationFailed = false
+            beginActivationIfNeeded()
             scheduleLoops()
         }
         #endif
@@ -216,7 +290,10 @@ public final class SynthFeelAudio: FeelAudioOutput {
 
     private func ensureRunning() -> Bool {
         prepare()
+        beginActivationIfNeeded()
+        guard sessionActive else { return false }   // not active yet (or failed): stay silent, game keeps playing
         if engine.isRunning { return true }
+        engineStartAttempts += 1
         do { try engine.start() } catch { return false }
         // The engine was down, so any loop that was "started" is not playing any more.
         if loopsStarted { scheduleLoops() }
@@ -234,9 +311,11 @@ public final class SynthFeelAudio: FeelAudioOutput {
         guard ensureRunning() else { return }
         if !loopsStarted { engineLoop.play(); windLoop.play(); loopsStarted = true; loopsNeedRestart = false }
         // Engine pitch follows speed (cents), wind fades in at high speed. Placeholder mix values.
-        enginePitch.pitch = Float(speedFraction * 1_200)
-        engineLoop.volume = Float(0.3 + 0.5 * speedFraction)
-        windLoop.volume = highSpeed ? Float(0.2 + 0.6 * speedFraction) : 0
+        // The mix comes from feel.json placeholderSynthMix.
+        let e = mix.engine, w = mix.wind
+        enginePitch.pitch = Float(speedFraction * e.pitchRangeCents)
+        engineLoop.volume = Float(e.volumeAtRest + e.volumeGainAtFullSpeed * speedFraction)
+        windLoop.volume = (highSpeed || !w.onlyAtHighSpeed) ? Float(w.volumeAtRest + w.volumeGainAtFullSpeed * speedFraction) : 0
     }
 
     public func setEffectsVolume(_ volume: Double) {
@@ -244,6 +323,10 @@ public final class SynthFeelAudio: FeelAudioOutput {
     }
 
     public func stopAll() {
+        // A pending activation is dropped so it cannot start sound later; a finished one is kept so the next
+        // run's first cue is not lost. A failed one may retry once, on the next request.
+        if activationTask != nil { invalidateSession() }
+        activationFailed = false
         silenceLoops()
         for (_, entry) in oneShots { entry.node.stop() }
     }
@@ -264,7 +347,7 @@ extension FeelPlayer {
         #else
         let system: @MainActor () -> Bool = { false }
         #endif
-        return FeelPlayer(tuning: tuning, mphPerMps: mphPerMps, haptics: CoreHapticsOutput(), audio: SynthFeelAudio(),
+        return FeelPlayer(tuning: tuning, mphPerMps: mphPerMps, haptics: CoreHapticsOutput(), audio: SynthFeelAudio(mix: tuning.placeholderSynthMix),
                           systemReduceMotion: system)
     }
 }
