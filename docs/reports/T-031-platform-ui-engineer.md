@@ -14,8 +14,15 @@
 - `GameView` calls `RunWorldView(session:reduceMotion:)` (T-043 merged into this branch).
 - Merged `task/T-046-events-traffic` (cameraPassed, seeds) and `task/T-043-junctions`.
 
+## Final pass (last)
+- Real finish proven: `SliceFlowTests` drives r1s1 with the DEBUG autopilot (first-run tutorial, pause and resume, then the finish). Results show "Finished" (4:33.77, no penalties, +402 Coins), the menu shows Coins and `Best time`, and both are identical after a relaunch. Wait bound 400 s; the test passed in about 296-315 s. Cost to the gate: about +5 minutes (the old run-to-time-cap test took about 37 s of waiting in the same place), so the gate is roughly 8 minutes now instead of 3.5. It only waits because the simulated run takes about 285 s at 1x.
+- Pedal accessibility: hosted SwiftUI elements cannot be read in a unit test, so the hold logic is a small `PedalHold` struct (both touch and the VoiceOver activation use it) with unit tests (`PedalAccessibilityTests`), and the UI test checks that "Gas pedal" and "Brake pedal" are buttons on screen. Finding: ControlsView/HUDView put an identifier on the container, which overrides the children's identifiers (`gasPedal`, `brakePedal` are not reachable by id, only by label). Left as is because existing UI tests use "controls" and "hud"; worth a follow-up.
+- Screenshot fix found by looking: the pause panel was clipped top and bottom on a landscape phone. It now has one column when tall, two columns when short, and scrolls if still too small. Screens are saved by the UI test itself when `TEST_RUNNER_SLICE_SHOTS_DIR` is set (raw portrait pixels, rotate with `sips -r 270`): docs/reports/screens/T-031-{tutorial,driving,pause,results,menu}.png. No Dynamic Island overlap: HUD controls start at x=74 pt, clear of it, in the simulator (iPhone 17 Pro, landscape). Not checked on a device.
+- Release simulator build: succeeded, no compiler warnings (one tool note from appintentsmetadataprocessor). The binary has no "-autopilot", "-uiFreshSave", "-uiScenario" or SLICE strings, and the BuildLabel text is absent (only the empty `BuildLabel` type name remains).
+
 ## Not done / for others
-- `SynthFeelAudio` still has the engine/wind mix literals (feel.json `placeholderSynthMix` not read).
-- World sky/clear colour (GameWorld). Pedal accessibility-action test not added.
-- The DEBUG autopilot (GameWorld) cannot pass roadworks barriers, so it never finishes r1s1 (ends at the 310 s time cap, a real `.ended`). A finish with a best time was not driven by hand; best-time persistence is covered by unit tests (SaveOwner, FileSaveStore).
+- Menu still shows the text "Internal build" under the title (Screens.swift, not DEBUG-gated); decide before external TestFlight (naming and security audit).
+- `SynthFeelAudio` engine/wind literals: done earlier per the brief (placeholderSynthMix read).
+- World sky/clear colour belongs to GameWorld.
 - Release device tests, VoiceOver pass, Dynamic Island check on a device.
+- Identifier override on the controls and HUD containers (above).
