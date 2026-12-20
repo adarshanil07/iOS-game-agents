@@ -423,7 +423,7 @@ acceptance:
 - It stays on the route (no closed slip roads) and yields to traffic and red lights; nothing of it is in a Release build
 
 ## T-057 Lane drops taper instead of ending in a wall: contract
-owner: technical-architect · status: doing
+owner: technical-architect · status: done
 paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-057-technical-architect.md
 depends: T-052
 spec: docs/reports/T-052-gameplay-engineer.md (lane scan). r1s1 drops: 1750 m rt08->rt09 5->3 lanes, 3807 m rt14->rt15 3->2 lanes
@@ -432,7 +432,7 @@ acceptance:
 - Old route files, saves and pinned digests still decode; roads without a drop are unchanged
 
 ## T-058a Lane drops taper: driving and route data
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, Packages/GameCore/Tests/{RoadNetworkTests,GameCoreTests}/**, tools/MapPipeline/**, data/routes/r1s1.route.json, data/tuning/world.json (only the key laneDropTaperMetres = 80), docs/reports/T-058a-gameplay-engineer.md
 depends: T-057
 spec: docs/reports/T-057-technical-architect.md, call sites 1 to 3
@@ -442,7 +442,7 @@ acceptance:
 - Only rt09 and rt15 change in the route file
 
 ## T-058b Lane drops taper: rendering
-owner: gameplay-engineer (second copy) · status: doing
+owner: gameplay-engineer (second copy) · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/**, docs/reports/T-058b-gameplay-engineer.md, docs/reports/screens/T-058-*
 depends: T-057, T-043; screenshots need T-058a's route file
 spec: docs/reports/T-057-technical-architect.md, call site 4
