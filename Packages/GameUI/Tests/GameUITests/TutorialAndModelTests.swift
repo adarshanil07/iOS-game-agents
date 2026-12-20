@@ -39,9 +39,24 @@ import Testing
         t.update(dt: 0.1, obs(speed: 30, camera: 100, over: true))
         #expect(t.activeStep?.id == "brake")                    // step 4b
         #expect(t.highlight == "brakePedal")
-        t.handle([.cameraPassedLegally("c")])
+        t.handle([.cameraPassed("c")])
         t.update(dt: 0.1, obs(speed: 20))
         #expect(t.activeStep == nil)
+        #expect(t.isFinished)
+    }
+
+    @Test func onlyCameraPassedEndsTheCameraStep() throws {
+        var t = try make()
+        t.handle([.go, .nearMiss(.init(vehicle: VehicleID(5), gapMetres: 0.5, points: 10, chain: 1, multiplier: 1))])
+        t.update(dt: 0.1, obs(speed: 12)); t.update(dt: 2.0, obs(speed: 12))
+        for _ in 0..<40 { t.update(dt: 0.02, obs(speed: 12, steer: 0.8)) }
+        t.update(dt: 0.1, obs(speed: 12, camera: 250))
+        #expect(t.activeStep?.id == "camera")
+        t.handle([.cameraFlash("c"), .cameraPassedLegally("c")])   // an outcome alone is not the end of the pass
+        t.update(dt: 0.1, obs(speed: 12, camera: 250))
+        #expect(t.activeStep?.id == "camera")
+        t.handle([.cameraPassed("c")])
+        t.update(dt: 0.1, obs(speed: 12))
         #expect(t.isFinished)
     }
 
@@ -122,7 +137,7 @@ import Testing
 
     @Test func restartAndQuitGoToSession() throws {
         let (m, s, _) = try make()
-        m.restart(); m.quit()
+        m.restartSameRun(); m.quit()
         #expect(s.restartCount == 1 && s.quitCount == 1)
     }
 

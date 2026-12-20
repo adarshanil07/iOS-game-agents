@@ -73,6 +73,19 @@ private struct SteerHint: View {
     }
 }
 
+/// The hold state of one pedal. Touch and the accessibility activation both go through it.
+struct PedalHold: Equatable {
+    private(set) var held = false
+    /// Returns the new value when it changed, nil when nothing changed.
+    mutating func set(_ now: Bool) -> Bool? {
+        guard now != held else { return nil }
+        held = now
+        return now
+    }
+    /// VoiceOver / Switch Control activation: flips the hold.
+    mutating func toggle() -> Bool? { set(!held) }
+}
+
 struct Pedal: View {
     var title: String
     var icon: String
@@ -83,14 +96,13 @@ struct Pedal: View {
     var isPaused = false
     var id: String
     var onHold: (Bool) -> Void
-    @State private var held = false
+    @State private var hold = PedalHold()
+    private var held: Bool { hold.held }
     @ScaledMetric(relativeTo: .title) private var textScale: CGFloat = 1
     @State private var pulse = false
 
     private func setHeld(_ now: Bool) {
-        guard now != held else { return }
-        held = now
-        onHold(now)
+        if let changed = hold.set(now) { onHold(changed) }
     }
 
     var body: some View {
@@ -116,9 +128,9 @@ struct Pedal: View {
         .accessibilityHint("Hold to \(title == "GAS" ? "accelerate" : "brake")")
         .accessibilityValue(held ? "Held" : "Released")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { setHeld(!held) }   // VoiceOver / Switch Control: activate toggles the hold
+        .accessibilityAction { if let changed = hold.toggle() { onHold(changed) } }   // VoiceOver / Switch Control: activate toggles the hold
         .accessibilityIdentifier(id)
-        .onChange(of: isPaused) { _, paused in if paused { held = false } }  // model already released the input
+        .onChange(of: isPaused) { _, paused in if paused { _ = hold.set(false) } }  // model already released the input
         .onChange(of: highlighted) { _, now in
             if now && !reduceMotion { withAnimation(.easeInOut(duration: 0.6).repeatForever()) { pulse = true } }
             else { withAnimation(nil) { pulse = false } }

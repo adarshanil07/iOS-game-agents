@@ -27,7 +27,7 @@ final class FakeKeys: SaveKeyStoring, @unchecked Sendable { // @unchecked: all a
 @Suite struct SaveStoreTests {
     static let starter: CarID = "nippy"
     static let limits = SaveLimits(maxCoins: 1_000_000, maxXP: 1_000_000, knownCars: ["nippy", "brute"],
-                                   minimumSeconds: 60, controlScale: 0.8...1.4, colourBlindModes: ["off", "protanopia"])
+                                   minimumSecondsBySection: ["r1s1": 60], controlScale: 0.8...1.4, colourBlindModes: ["off", "protanopia"])
 
     func tempDir() -> URL {
         FileManager.default.temporaryDirectory.appending(path: "savetests-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -76,6 +76,18 @@ final class FakeKeys: SaveKeyStoring, @unchecked Sendable { // @unchecked: all a
         #expect(loaded.save.xp == 40)
         #expect(loaded.save.ownedCars == ["nippy", "brute"])
         #expect(loaded.save.bests.first?.bestFinalSeconds == 143.5)
+    }
+
+    @Test func bestTimeForSectionWithoutMinimumIsRemoved() async throws {
+        let dir = tempDir()
+        var save = sample()
+        save.bests.append(SectionBest(section: "r9s9", mode: .timeTrial, ranked: false, bestFinalSeconds: 500,
+                                      bestPoints: nil, bestMedal: nil, ghostFile: nil))
+        try await store(dir).save(save)
+        let loaded = await store(dir).load(starterCar: Self.starter)
+        #expect(loaded.save.bests.first { $0.section == "r1s1" }?.bestFinalSeconds == 143.5)
+        #expect(loaded.save.bests.first { $0.section == "r9s9" }?.bestFinalSeconds == nil)
+        #expect(loaded.repairedFields == ["bests.r9s9.timeTrial.bestFinalSeconds"])
     }
 
     @Test func impossibleTimeUnknownCarAndBadSettingRepairIndividually() async throws {

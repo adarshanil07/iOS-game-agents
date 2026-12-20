@@ -7,54 +7,57 @@ import Observation
 import os
 import SwiftUI
 
-/// Player settings, persisted through the `SaveStore` (the slice uses the in-memory store until T-029/T-031).
+/// Player settings and the tutorial flag. They live in the save: every change goes through the one `SaveOwner`.
 @MainActor @Observable
 public final class SettingsModel {
-    public var values: PlayerSettings { didSet { if values != oldValue { persist() } } }
-    public private(set) var tutorialCompleted: Bool
-    private let store: any SaveStore
-    private let starterCar: CarID
-    private let feel: (any FeelPlaying)?
-    private var persistTask: Task<Void, Never>?
-    private static let log = Logger(subsystem: "GameUI", category: "settings")
+    public var values: PlayerSettings {
+        didSet { if values != oldValue, !isLoading { apply() } }
+    }
+    public var tutorialCompleted: Bool { owner.save.tutorialCompleted }
+    public let owner: SaveOwner
+    @ObservationIgnored private let feel: (any FeelPlaying)?
+    @ObservationIgnored private var isLoading = false
 
-    public init(store: any SaveStore, starterCar: CarID = "nippy", feel: (any FeelPlaying)? = nil,
-                initial: PlayerSettings = .defaults, tutorialCompleted: Bool = false) {
-        self.store = store; self.starterCar = starterCar; self.feel = feel
-        self.values = initial; self.tutorialCompleted = tutorialCompleted
-        feel?.setHapticsEnabled(initial.hapticsEnabled)
+    public init(owner: SaveOwner, feel: (any FeelPlaying)? = nil) {
+        self.owner = owner; self.feel = feel
+        values = owner.save.settings
+        pushToFeel()
     }
 
-    /// Reads the saved settings. Unknown colour-blind modes fall back to "off".
+    public convenience init(store: any SaveStore, starterCar: CarID = "nippy", feel: (any FeelPlaying)? = nil) {
+        self.init(owner: SaveOwner(store: store, starterCar: starterCar), feel: feel)
+    }
+
+    /// Loads the save and takes the settings from it. Unknown colour-blind modes fall back to "off".
     public func load(validModes: [String]) async {
-        let r = await store.load(starterCar: starterCar)
-        var s = r.save.settings
+        await owner.load()
+        var s = owner.save.settings
         if !validModes.contains(s.colourBlindMode) { s.colourBlindMode = "off" }
-        tutorialCompleted = r.save.tutorialCompleted
+        isLoading = true
         values = s
-        feel?.setHapticsEnabled(s.hapticsEnabled)
+        isLoading = false
+        pushToFeel()
+        if s != owner.save.settings { apply() }
     }
 
-    isolated deinit { persistTask?.cancel() }
-
-    public func markTutorialCompleted() { guard !tutorialCompleted else { return }; tutorialCompleted = true; persist() }
+    public func markTutorialCompleted() {
+        guard !tutorialCompleted else { return }
+        owner.mutate { $0.tutorialCompleted = true }
+    }
 
     /// Effective Reduce Motion: the in-game switch OR the system setting.
     public func reduceMotion(system: Bool) -> Bool { values.reduceMotion || system }
 
-    private func persist() {
+    private func apply() {
+        pushToFeel()
+        let settings = values
+        owner.mutate { $0.settings = settings }
+    }
+
+    private func pushToFeel() {
         feel?.setHapticsEnabled(values.hapticsEnabled)
-        let previous = persistTask
-        previous?.cancel()   // a newer snapshot supersedes it; `values` always holds the latest
-        let settings = values, done = tutorialCompleted, store = store, car = starterCar
-        persistTask = Task {
-            await previous?.value
-            guard !Task.isCancelled else { return }
-            var r = await store.load(starterCar: car)
-            r.save.settings = settings; r.save.tutorialCompleted = done
-            do { try await store.save(r.save) }
-            catch { Self.log.error("Settings save failed: \(String(describing: type(of: error)), privacy: .public)") }
-        }
+        feel?.setReduceMotion(values.reduceMotion)
+        feel?.setEffectsVolume(values.effectsVolume)
     }
 }
 
@@ -67,6 +70,9 @@ public final class PreviewRunSession: RunSessionDriving {
     public var result: RunResult?
     public private(set) var restartCount = 0
     public private(set) var quitCount = 0
+    /// Set to make `restart()` fail like a real session whose rebuild threw.
+    public var restartFailure: (any Error)?
+    public private(set) var restartError: (any Error)?
     @ObservationIgnored private var observers: [WeakObserver] = []
 
     public init(hud: HUDSnapshot = .previewRunning, result: RunResult? = nil) { self.hud = hud; self.result = result }
@@ -85,7 +91,11 @@ public final class PreviewRunSession: RunSessionDriving {
         return PreviewRunSession()
     }
 
-    public func restart() { restartCount += 1; result = nil; isPaused = false; hud = .previewCountdown }
+    public func restart() {
+        restartCount += 1
+        if let restartFailure { restartError = restartFailure; isPaused = true; return }
+        restartError = nil; result = nil; isPaused = false; hud = .previewCountdown
+    }
     public func quit() { quitCount += 1 }
     public func addObserver(_ observer: any GameEventObserver) { observers.append(WeakObserver(observer)) }
 

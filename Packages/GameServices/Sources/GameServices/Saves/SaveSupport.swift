@@ -12,14 +12,15 @@ public struct SaveLimits: Sendable, Hashable {
     public var maxCoins: Int
     public var maxXP: Int
     public var knownCars: Set<CarID>
-    /// A time faster than this is physically impossible, so it is treated as tampered.
-    public var minimumSeconds: Double
+    /// A best time faster than the section's minimum is physically impossible, so it is removed. A section that is
+    /// not in the map has no known minimum, so its best time is removed too (fail closed).
+    public var minimumSecondsBySection: [SectionID: Double]
     public var controlScale: ClosedRange<Double>
     public var colourBlindModes: Set<String>
-    public init(maxCoins: Int, maxXP: Int, knownCars: Set<CarID>, minimumSeconds: Double,
+    public init(maxCoins: Int, maxXP: Int, knownCars: Set<CarID>, minimumSecondsBySection: [SectionID: Double],
                 controlScale: ClosedRange<Double>, colourBlindModes: Set<String>) {
         self.maxCoins = maxCoins; self.maxXP = maxXP; self.knownCars = knownCars
-        self.minimumSeconds = minimumSeconds; self.controlScale = controlScale; self.colourBlindModes = colourBlindModes
+        self.minimumSecondsBySection = minimumSecondsBySection; self.controlScale = controlScale; self.colourBlindModes = colourBlindModes
     }
 }
 
@@ -50,7 +51,8 @@ enum SaveRepair {
 
         for index in save.bests.indices {
             let id = "\(save.bests[index].section.rawValue).\(save.bests[index].mode.rawValue)"
-            if let t = save.bests[index].bestFinalSeconds, !t.isFinite || t < limits.minimumSeconds {
+            if let t = save.bests[index].bestFinalSeconds,
+               !t.isFinite || t < (limits.minimumSecondsBySection[save.bests[index].section] ?? .infinity) {
                 save.bests[index].bestFinalSeconds = nil; fixed.append("bests.\(id).bestFinalSeconds")
             }
             if let p = save.bests[index].bestPoints, p < 0 {

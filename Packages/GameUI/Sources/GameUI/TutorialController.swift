@@ -49,7 +49,7 @@ public struct TutorialController: Sendable {
             switch e {
             case .go: countdownEnded()
             case .nearMiss: nearMissSeen = true
-            case .cameraPassedLegally, .cameraFlash, .ticket: cameraPassed = true
+            case .cameraPassed: cameraPassed = true   // legal, ticketed or unseen: the pass itself ends step 4
             default: break
             }
         }

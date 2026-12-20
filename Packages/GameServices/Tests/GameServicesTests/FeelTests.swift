@@ -59,6 +59,15 @@ final class FakeAudio: FeelAudioOutput {
                          .cameraWarning, .cameraFlash, .boostStart])
     }
 
+    @Test func cameraPassedHasNoCue() {
+        #expect(FeelPlanner.cues(for: [.cameraPassed("cam-1")]).isEmpty)
+    }
+
+    @Test func synthMixComesFromFeelJson() throws {
+        let m = try Self.loadTuning().placeholderSynthMix
+        #expect(m.engine.pitchRangeCents == 1200 && m.engine.volumeAtRest == 0.3 && m.wind.onlyAtHighSpeed)
+    }
+
     @Test func firstNearMissOfAChainHasNoChainUp() {
         let nm = GameEvent.NearMiss(vehicle: VehicleID(3), gapMetres: 0.6, points: 100, chain: 1, multiplier: 1)
         #expect(FeelPlanner.cues(for: [.nearMiss(nm)]) == [.nearMiss])
@@ -227,8 +236,8 @@ final class FakeAudio: FeelAudioOutput {
         #expect(spy.warmed == 1)
     }
 
-    @MainActor @Test func synthAudioResetRequeuesLoopsAndSurvivesNoDevice() {
-        let audio = SynthFeelAudio()
+    @MainActor @Test func synthAudioResetRequeuesLoopsAndSurvivesNoDevice() throws {
+        let audio = SynthFeelAudio(mix: try Self.loadTuning().placeholderSynthMix)
         audio.warmUp()
         audio.warmUp()   // idempotent
         audio.loopsStarted = true
