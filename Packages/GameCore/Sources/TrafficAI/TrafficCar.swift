@@ -33,6 +33,10 @@ struct TrafficCar: Sendable {
     var laneEnds = false
     /// Neighbouring lane that carries on, to move into before the end when `laneEnds`.
     var escapeLane: Int?
+    /// Seconds the car has stood still at the end of an ending lane waiting for room (`TrafficDirector+Joints`).
+    var heldSeconds = 0.0
+    /// Held for longer than a lane change takes: the car may now move over by the stopping-room rule, and traffic in the lane it wants makes room.
+    var waitedLong = false
     /// Sideways distance (right of the lane centre, metres) left over from the last road joint, eased out as `joinProgress` goes 0...1
     /// over `joinSeconds`, so a joint never moves a car sideways in one step.
     var joinOffset = 0.0
@@ -52,6 +56,12 @@ struct TrafficCar: Sendable {
         return nil
     }
 
+    /// The lane a car that has waited long is asking for room in.
+    var yieldTarget: Int? {
+        if waitedLong, case .indicating(let target, _) = phase { return target }
+        return nil
+    }
+
     func occupies(_ laneIndex: Int) -> Bool { lane == laneIndex || movingTarget == laneIndex }
 }
 
@@ -66,6 +76,9 @@ struct TrafficObstacle: Sendable {
     var length: Double
     var speed: Double
     var isPlayer: Bool
+    /// Metres right of the lane centre, and half the body width.
+    var lateral = 0.0
+    var halfWidth = 0.9
 
     func occupies(_ laneIndex: Int) -> Bool { lane == laneIndex || otherLane == laneIndex }
 }
@@ -79,4 +92,6 @@ struct TrafficFollowTarget: Sendable {
     var distance: Double
     var length: Double
     var speed: Double
+    /// Where a free-steering vehicle lies on the next road if it keeps straight on (`TrafficDirector.projection`).
+    var proj: (slot: Int, a: Int, b: Int)?
 }
