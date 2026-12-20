@@ -1,5 +1,6 @@
 // Owner: qa-engineer (starter written by technical-architect in T-003).
 import Foundation
+import CoreContracts
 
 /// Hand-written data in the exact on-disk format, so tests prove the Codable shape (plain-string ids,
 /// `[x, y, z]` vectors) instead of only round-tripping what Swift itself wrote.
@@ -14,7 +15,7 @@ public enum Fixtures {
       "origin": { "lat": 51.6, "lon": -0.03 },
       "originOffset": [0, 0, 0],
       "provenance": {
-        "attributions": ["© OpenStreetMap contributors, ODbL"],
+        "attributions": ["\#(Provenance.osmAttribution)"],
         "osmExtractDate": "2026-12-01",
         "pipelineVersion": "test",
         "verified": false
