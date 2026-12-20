@@ -20,3 +20,6 @@ Harness (not in the repo): a throwaway git repo with a copy of the script, fake 
 - Should 8: paging followed (highest 900 from page 2); a clock value above the bound stops.
 - Should 9/10: Apple error text and ids absent from output; no token on curl's argv; archive failing with no matching log lines and a failing altool both reach the clear error.
 - Should 11: no embedded profile, development certificate, device-listing profile, unreadable profile, other team: all rejected.
+
+## Real `archive` run (end of round)
+ASC GET checks passed (app record found, 0 builds, 0 beta groups). The xcodebuild archive step signed with the existing development identity and succeeded. The export step stopped: `No signing certificate "iOS Distribution" found`. The Mac has only an Apple Development identity and no provisioning profiles. Export for App Store needs an Apple Distribution certificate plus an App Store profile for the bundle id. Without `-allowProvisioningUpdates` this cannot be done by the script; the flag with the API key would create the distribution certificate (or cloud-managed signing equivalent), the App Store profile and possibly change the App ID capabilities. Not added; producer decides.
