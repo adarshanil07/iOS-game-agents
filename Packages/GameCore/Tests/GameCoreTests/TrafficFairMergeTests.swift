@@ -35,3 +35,28 @@ import RoadNetwork
         }
     }
 }
+
+extension TrafficFairMergeTests {
+    @Test("T-072 trace (diagnostic)", .enabled(if: ProcessInfo.processInfo.environment["T072_TRACE"] != nil))
+    func trace() throws {
+        let graph = try loadR1S1Graph()
+        var sim = try Simulation(setup: driveSetup(mode: .timeTrial, section: "r1s1", seed: Self.seed, vanSeed: 11), tuning: loadTuning(), road: graph)
+        var ap = AutopilotPort(road: graph)
+        ap.cruiseFactor = 1.0; ap.cruiseCap = 100
+        var lines: [String] = []
+        for _ in 0..<(60 * 400) {
+            _ = sim.tick(ap.input(sim.state))
+            let d = sim.state.route.distanceAlongMetres
+            if d > 3700, d < 3830, sim.state.tick % 15 == 0 {
+                let p = sim.state.player
+                lines.append("t=\(sim.state.tick) d=\(Int(d)) v=\(Double(Int(p.speedMps*10))/10) road=\(sim.state.player.lane.map { "\($0.road):\($0.lane)" } ?? "-")")
+                for v in sim.state.vehicles where v.id != p.id {
+                    let dx = v.pose.position.x - p.pose.position.x, dz = v.pose.position.z - p.pose.position.z
+                    if dx*dx+dz*dz < 60*60 { lines.append("   \(v.id) dx=\(Int(dx)) dz=\(Int(dz)) v=\(Double(Int(v.speedMps*10))/10) lane=\(v.lane.map { "\($0.road):\($0.lane)" } ?? "-") ind=\(v.indicator)") }
+                }
+            }
+            if d > 3830 { break }
+        }
+        try lines.joined(separator: "\n").write(toFile: ProcessInfo.processInfo.environment["T072_TRACE"]!, atomically: true, encoding: .utf8)
+    }
+}
