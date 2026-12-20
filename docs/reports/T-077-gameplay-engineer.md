@@ -53,3 +53,7 @@ Budgets: tiles/parts unchanged, so draw calls unchanged; triangles 121,943 -> 12
 ## Follow-ups (not done)
 - T-junction hairlines between ground tiles.
 - Oblique rays on side roads and junction roads (the coverage test samples only route and opposing roads).
+
+## Round 2 proof (iPhone Air, QA drive, windows 210-245 and 255-262, about 9 shots per second)
+Walls checked frame by frame at 3:38.9, 3:40.0, 3:41.0, 3:42.0, 3:43.0, 3:45.0, 3:47.0, 3:50.0, 3:53.0 (every picture opened, left and right wall): no sky slit in either wall; the 3:41 frame that showed the slit before is solid. Pictures: docs/reports/screens/T-077-after2-clock-*.png and T-077-after2-laneadd-*.png (4:12.9, 4:14.9; also 4:16.9 looked at). In the lane-add frames the left carriageway edge and kerb are continuous, no gap; I could not point out the exact step line on screen. Only about 1 of 9 shots per second was opened (a frame every 1 s, plus a few extra).
+Seen but not fixed: at 3:53.0 a hairline of sky colour shows between ground tiles at the right (x about 830, y about 370): the known T-junction tile hairline follow-up.
