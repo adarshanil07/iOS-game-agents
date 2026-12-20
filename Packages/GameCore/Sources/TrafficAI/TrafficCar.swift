@@ -76,6 +76,9 @@ struct TrafficObstacle: Sendable {
     var length: Double
     var speed: Double
     var isPlayer: Bool
+    /// Metres right of the lane centre, and half the body width.
+    var lateral = 0.0
+    var halfWidth = 0.9
 
     func occupies(_ laneIndex: Int) -> Bool { lane == laneIndex || otherLane == laneIndex }
 }
@@ -89,4 +92,6 @@ struct TrafficFollowTarget: Sendable {
     var distance: Double
     var length: Double
     var speed: Double
+    /// Where a free-steering vehicle lies on the next road if it keeps straight on (`TrafficDirector.projection`).
+    var proj: (slot: Int, a: Int, b: Int)?
 }

@@ -6,6 +6,10 @@ struct JointLink: Sendable {
     var nextSlot = -1
     var nextLane = 0
     var length = 0.0
+    /// How far right of the next lane's centre this lane's end lies, and the next lane's width (metres).
+    var offset = 0.0
+    var nextWidth = 0.0
+    var nextLaneCount = 0
     var hasNext: Bool { nextSlot >= 0 }
 }
 
@@ -29,6 +33,10 @@ extension TrafficDirector {
                     if let next = Self.continuation(of: LaneRef(road: road, lane: lane), on: world.road) {
                         link.nextSlot = slotOf(next.next.road)
                         link.nextLane = next.next.lane
+                        link.offset = next.offset
+                        let nextLanes = world.road.lanes(of: next.next.road)
+                        link.nextLaneCount = nextLanes.count
+                        link.nextWidth = nextLanes.indices.contains(next.next.lane) ? nextLanes[next.next.lane].widthMetres : 0
                     }
                     links.append(link)
                 }
@@ -56,5 +64,21 @@ extension TrafficDirector {
             if behind.nextSlot == slot, behind.nextLane == lane { return -behind.length }
         }
         return nil
+    }
+}
+
+extension TrafficDirector {
+    /// Where a free-steering vehicle (the player, police) that keeps straight on past the joint will lie in the next road: its lane there and
+    /// the neighbouring lane its body reaches into, if any. Traffic does not need this: it keeps to its lane (and eases over).
+    func projection(slot: Int, lane: Int, lateral: Double, halfWidth: Double) -> (slot: Int, a: Int, b: Int)? {
+        let link = link(slot: slot, lane: lane)
+        guard link.hasNext else { return nil }
+        let side = lateral + link.offset
+        var other = link.nextLane
+        if abs(side) + halfWidth > link.nextWidth / 2 {
+            let n = link.nextLane + (side > 0 ? 1 : -1)
+            if n >= 0, n < link.nextLaneCount { other = n }
+        }
+        return (link.nextSlot, link.nextLane, other)
     }
 }

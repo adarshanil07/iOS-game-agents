@@ -24,7 +24,8 @@ extension TrafficDirector {
             }
         }
         return TrafficObstacle(road: loc.lane.road, roadSlot: slotOf(loc.lane.road), lane: loc.lane.lane, otherLane: other, distance: loc.distance,
-                               length: vehicle.size.x, speed: vehicle.speedMps, isPlayer: isPlayer)
+                               length: vehicle.size.x, speed: vehicle.speedMps, isPlayer: isPlayer,
+                               lateral: loc.lateralOffset, halfWidth: vehicle.size.y / 2)
     }
 
     /// Bumper-to-bumper gap and speed of the nearest thing ahead of car `i` in `lane`, if any.
@@ -48,6 +49,17 @@ extension TrafficDirector {
         }
         // Across the joint: whatever is on the road this lane carries on to counts as ahead, too.
         let next = link(slot: me.slot, lane: lane)
+        // A free-steering vehicle (player, police) beside this car's way on, or about to be alongside it: it counts as ahead, so the
+        // car slows instead of closing in on its side where the lanes shift.
+        if next.hasNext {
+            for o in obstacles where o.roadSlot == me.slot && o.distance + Self.lookaheadMetres > next.length {
+                guard let p = projection(slot: o.roadSlot, lane: o.lane, lateral: o.lateral, halfWidth: o.halfWidth),
+                      p.slot == next.nextSlot, p.a == next.nextLane || p.b == next.nextLane,
+                      o.distance > me.distance - (me.length + o.length) / 2 else { continue }
+                let gap = o.distance - o.length / 2 - front
+                if gap < bestGap { bestGap = gap; bestSpeed = o.speed }
+            }
+        }
         if next.hasNext, front + Self.lookaheadMetres > next.length {
             k = 0
             while k < order.count {
@@ -209,12 +221,13 @@ extension TrafficDirector {
     mutating func fillScratch() {
         scratch.removeAll(keepingCapacity: true)
         for car in cars {
-            scratch.append(.init(id: car.state.id, slot: car.roadSlot, lanes: (car.lane, car.movingTarget ?? car.lane),
+            scratch.append(.init(id: car.state.id, slot: car.roadSlot, lanes: (car.lane, car.movingTarget ?? car.yieldTarget ?? car.lane),
                                  distance: car.distance, length: car.length, speed: car.state.speedMps))
         }
         for o in obstacles {
             scratch.append(.init(id: .player, slot: o.roadSlot, lanes: (o.lane, o.otherLane ?? o.lane),
-                                 distance: o.distance, length: o.length, speed: o.speed))
+                                 distance: o.distance, length: o.length, speed: o.speed,
+                                 proj: projection(slot: o.roadSlot, lane: o.lane, lateral: o.lateral, halfWidth: o.halfWidth)))
         }
         // Sort indices by distance (index breaks ties) and remember each entry's place in that order.
         var sorted = order
