@@ -605,6 +605,7 @@ depends: T-058a
 spec: T-058a and T-057 code reviews, 2026-12-20
 acceptance:
 - taperNormal picks by distance, then segment index, then the taper rule, so the result never depends on visit order; a test covers a tie at a bend
+- Finish-line waiver tests: freeRoam still hits the end wall, a long car (Decker), a reversing and a spinning car, and the last road piece is never shortened
 - A barrier hit scans for a taper once per tick; tests cover rt15's normal, and no normal near the ends of rt08 and rt14
 - The pipeline fails on an edge crossing a taper, counts prop radius, and throws when a lane drop's road ends do not meet; the decoder's taper length check allows 1e-6 m of rounding
 
