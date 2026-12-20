@@ -623,3 +623,21 @@ depends: T-059
 spec: T-059 code review, 2026-12-20
 acceptance:
 - The clock scan also covers test-support sources; the gate fails if any scheme has parallelizable = "YES"
+
+## T-063 Traffic keeps its line across road joints
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/{TrafficAITests,GameCoreTests}/**, tools/MapPipeline/**, data/routes/r1s1.route.json (lane links only), docs/reports/T-063-gameplay-engineer.md
+depends: T-058a
+spec: docs/reports/T-058b-gameplay-engineer.md (lane links): vehicles step 3.65 m (rt08->rt09) or 1.8 m (rt14->rt15) sideways in one tick
+acceptance:
+- No vehicle on r1s1 moves sideways faster than in a normal lane change at any route joint, drops and widenings included; a test scans a whole run
+- A car in a lane that ends moves over only when there is room for it, and never into the player; no vehicle vanishes in view
+- Traffic step time stays under its 0.5 ms bound
+
+## T-064 Start line: road and scenery behind the car
+owner: gameplay-engineer · status: todo (cosmetic, not blocking)
+paths: tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameWorld/Sources/GameWorld/Geometry/**
+depends: T-058b
+spec: docs/reports/screens/T-031-tutorial.png: the road begins under the car, with grass and an empty blue area beside it
+acceptance:
+- At the start the tarmac runs at least 30 m behind the car and no empty area is visible from the driving camera; the start position and distances do not change
