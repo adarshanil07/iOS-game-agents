@@ -1,6 +1,9 @@
 # Decisions
 owner: technical-architect (tech) and producer (scope). Newest first.
 
+## 2026-12-20 · D-A21 iPad lists all four orientations, iPhone landscape only, one window (producer, technical-architect)
+Apple TN3192 asks resizable apps to support all orientations and drop `UIRequiresFullScreen`, so the iPad lists all four and the key is not used; `UIApplicationSupportsMultipleScenes` is false (partial `Config/App-Info.plist`, merged by the build) because two windows would share one save file. Rules out: assuming a landscape shape in iPad layouts, and a second window.
+
 ## 2026-12-19 · D-P06 Foundation checkpoint approved (producer, delegated)
 Approved docs/ARCHITECTURE.md and the starter project (T-003): gate PASS on iPhone 17 Pro, code-reviewer approve (after fix round 1), security-compliance approve. Min iOS 26.0. Vertical slice follows the architect's 4-wave plan (docs/reports/T-003-technical-architect.md) with at most 3 agents at once; order by critical path T-020 → T-022 → T-023 → T-026 → T-031.
 

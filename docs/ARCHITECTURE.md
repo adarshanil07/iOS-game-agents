@@ -9,7 +9,7 @@ Working title "Slip Away" is never used in identifiers. Bundle id, target, schem
 |---|---|
 | Minimum iOS | **iOS 26.0** (iPadOS 26.0). Covers iPhone 11 and later, so all iPhone 13+ target hardware. Gives `MeshInstancesComponent`, RealityView post-processing and the Declared Age Range API without availability forks (D-A01). |
 | SDK / Xcode | iOS 27.3 SDK, Xcode 27.3 (27C47), Swift 6.4 toolchain. |
-| Devices | Universal iPhone + iPad, **landscape only**. iPhone is the target; iPad gets the same game scaled. |
+| Devices | Universal iPhone + iPad. iPhone is the target and **landscape only**; iPad gets the same game scaled, in all four orientations and any window size, without `UIRequiresFullScreen` (Apple TN3192). One window per app: `UIApplicationSupportsMultipleScenes` is false in `Config/App-Info.plist`, which holds only the Info.plist keys that have no build setting (D-A21). |
 | Performance target | 60 fps on iPhone 13 (A15), 120 fps where ProMotion allows; no thermal throttling in a 15-minute session. |
 | Language | Swift 6 language mode, strict concurrency `complete`, **warnings are errors** (Xcode targets via `Config/Shared.xcconfig`; every package target via `.treatAllWarnings(as: .error)`). |
 | Gate simulator | `SIM="iPhone 17 Pro"` (iOS 26.1 runtime). Parallel tasks: `"iPhone 17"`, `"iPhone Air"` (also `"iPhone 17 Pro Max"`, `"iPhone 16e"`). The iOS 18.2 simulators (iPhone 16 family) cannot run an iOS 26 app. |
