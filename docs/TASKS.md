@@ -808,7 +808,7 @@ acceptance:
 - A test proves that a finished or abandoned run's session and scene are released
 
 ## T-081 iPad settings that App Store Connect accepts
-owner: technical-architect · status: doing (blocks the upload)
+owner: technical-architect · status: done
 paths: Config/**, App/*.plist, LondonDrive.xcodeproj/**, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-081-technical-architect.md, docs/reports/screens/T-081-*
 depends: T-055 part 3 (ITMS-90474 risk); takes the one-window point over from T-066
 spec: docs/reports/T-055-security-compliance.md Part 3 and B1; Apple TN3192 (UIRequiresFullScreen is deprecated from iPadOS 26)
@@ -817,3 +817,11 @@ acceptance:
 - UIApplicationSupportsMultipleScenes is false
 - On an iPad simulator the app runs in portrait and landscape, and after turning during a run; the iPhone stays landscape
 - No other Info.plist key changes
+
+## T-082 Comfort in portrait on iPad
+owner: gameplay-engineer · status: todo (minor, not blocking)
+paths: Packages/GameWorld/Sources/**, Packages/GameUI/Sources/**, their Tests
+depends: T-081
+spec: docs/reports/T-081-technical-architect.md and its code review
+acceptance:
+- The road ahead is as wide in portrait as it needs to be to see both neighbouring lanes; steering feels the same in both orientations
