@@ -136,7 +136,12 @@ public final class RunViewModel: GameEventObserver {
     /// Called every frame by the controls view: samples touches into the session and feeds the tutorial.
     public func frame(dt: Double) {
         guard !isPaused, result == nil else { return }
-        if message != nil {
+        #if DEBUG
+        let holdMessage = DebugLaunch.flag("-uiHoldMessage")   // screenshots: keep the message on screen
+        #else
+        let holdMessage = false
+        #endif
+        if message != nil, !holdMessage {
             messageRemaining -= dt.isFinite ? max(dt, 0) : 0
             if messageRemaining <= 0 { message = nil }
         }

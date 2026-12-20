@@ -85,6 +85,15 @@ public final class PreviewRunSession: RunSessionDriving {
         switch scenario {
         case "speeding": return PreviewRunSession(hud: .previewSpeeding)
         case "results": return PreviewRunSession(hud: .previewRunning, result: .previewFinished)
+        // T-074 screenshots: the run starts clean, then one frame's events arrive as the model attaches.
+        case "msgNearMiss":
+            return scripted([.nearMiss(.init(vehicle: VehicleID(1), gapMetres: 0.4, points: 225, chain: 2, multiplier: 1.25))])
+        case "msgCrash": return scripted([.contact(.init(severity: .crash, other: .barrier, relativeSpeedMps: 9, position: Vec3(0, 0, 0)))], penalty: 2)
+        case "msgWreck": return scripted([.contact(.init(severity: .wreck, other: .barrier, relativeSpeedMps: 20, position: Vec3(0, 0, 0)))], penalty: 6)
+        case "msgTicket":
+            let p = Penalty(reason: .ticket("r1s1_cam1", .speeding), atTick: 5, timeSeconds: 5, coinFine: 100)
+            return scripted([.cameraFlash("r1s1_cam1"), .ticket(p)], penalty: 5)
+        case "finishBanner": return scripted([.ended(.previewFinished)], result: .previewFinished)
         default: break
         }
         #endif
@@ -97,7 +106,25 @@ public final class PreviewRunSession: RunSessionDriving {
         restartError = nil; result = nil; isPaused = false; hud = .previewCountdown
     }
     public func quit() { quitCount += 1 }
-    public func addObserver(_ observer: any GameEventObserver) { observers.append(WeakObserver(observer)) }
+    public func addObserver(_ observer: any GameEventObserver) {
+        observers.append(WeakObserver(observer))
+        #if DEBUG
+        if let script = debugScript {
+            debugScript = nil
+            hud = script.hud; result = script.result
+            observer.handle(script.events, hud: script.hud)
+        }
+        #endif
+    }
+    #if DEBUG
+    @ObservationIgnored private var debugScript: (hud: HUDSnapshot, events: [GameEvent], result: RunResult?)?
+    private static func scripted(_ events: [GameEvent], penalty: Double = 0, result: RunResult? = nil) -> PreviewRunSession {
+        let session = PreviewRunSession(hud: .previewClean)
+        var after = HUDSnapshot.previewClean; after.penaltySeconds = penalty
+        session.debugScript = (after, events, result)
+        return session
+    }
+    #endif
 
     /// Plays events to observers like a real frame would.
     public func emit(_ events: [GameEvent]) {
@@ -127,6 +154,7 @@ extension HUDSnapshot {
 
     public static let previewCountdown = make(phase: .countdown(secondsLeft: 2.4), speedMps: 0, limit: 50, driven: 0,
                                               points: 0, chain: 0, camera: nil)
+    static let previewClean = make(phase: .running, speedMps: 20, limit: 50, driven: 47.3, points: 12_450, chain: 3, camera: nil)
     public static let previewRunning = make(
         phase: .running, speedMps: 20, limit: 50, driven: 47.3,
         penalties: [Penalty(reason: .crash, atTick: 100, timeSeconds: 2, coinFine: 0)],

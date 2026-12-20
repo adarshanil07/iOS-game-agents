@@ -88,7 +88,7 @@ private struct MessageSlot: View {
                 Banner(icon: Self.icon(m.kind), text: m.text,
                        colour: Color(m.kind == .nearMiss ? palette.good : palette.warning))
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 340, alignment: .leading)
+                    .frame(maxWidth: 440, alignment: .leading)
                     .id(m.serial)
                     .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
                     .accessibilityHidden(m.kind == .nearMiss)   // the model announces penalties; near misses would flood VoiceOver
@@ -97,7 +97,7 @@ private struct MessageSlot: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.top, 62)
+        .padding(.top, 84)
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.2), value: model.message?.serial)
         .allowsHitTesting(false)
     }
@@ -139,6 +139,7 @@ struct FinishBanner: View {
                 .foregroundStyle(.white).padding(.horizontal, 28).padding(.vertical, 8)
                 strip()
             }
+            .frame(maxWidth: 360)
             .background(.black.opacity(0.85))
             .clipShape(.rect(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 2))
