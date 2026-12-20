@@ -423,7 +423,7 @@ acceptance:
 - It stays on the route (no closed slip roads) and yields to traffic and red lights; nothing of it is in a Release build
 
 ## T-057 Lane drops taper instead of ending in a wall: contract
-owner: technical-architect · status: doing
+owner: technical-architect · status: done
 paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-057-technical-architect.md
 depends: T-052
 spec: docs/reports/T-052-gameplay-engineer.md (lane scan). r1s1 drops: 1750 m rt08->rt09 5->3 lanes, 3807 m rt14->rt15 3->2 lanes
@@ -431,14 +431,25 @@ acceptance:
 - One shared, pure rule gives the drivable left and right edge of a road at any distance, including a taper after a lane drop; physics and rendering both use it
 - Old route files, saves and pinned digests still decode; roads without a drop are unchanged
 
-## T-058 Lane drops taper: driving, route data and rendering
-owner: gameplay-engineer · status: todo
-paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameWorld/Sources/GameWorld/Geometry/**, matching Tests/**, docs/reports/T-058-gameplay-engineer.md
-depends: T-057, T-043
+## T-058a Lane drops taper: driving and route data
+owner: gameplay-engineer · status: done
+paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, Packages/GameCore/Tests/{RoadNetworkTests,GameCoreTests}/**, tools/MapPipeline/**, data/routes/r1s1.route.json, data/tuning/world.json (only the key laneDropTaperMetres = 80), docs/reports/T-058a-gameplay-engineer.md
+depends: T-057
+spec: docs/reports/T-057-technical-architect.md, call sites 1 to 3
 acceptance:
-- Holding any lane through every lane drop on r1s1 at 22 and 30 m/s on an empty road gives no wall contact when the driver merges within the taper; a car that never merges meets an angled kerb (a scrape), not a wall across the lane
-- The visible tarmac and kerbs match the drivable edge within 0.1 m; screenshots from the driver's seat at both drops
-- The T-052 lane scan covers the full length of every road, with no 2 m exception
+- Holding any lane straight on through both r1s1 lane drops at 22 and 30 m/s gives only scrapes, never a crash or wreck, and the car keeps moving; merging within the taper gives no contact
+- The lane scan covers the full length of every road except the end of the last one (rt20); there, a car in every lane finishes the run before it reaches the end of the road
+- Only rt09 and rt15 change in the route file
+
+## T-058b Lane drops taper: rendering
+owner: gameplay-engineer (second copy) · status: done
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/**, docs/reports/T-058b-gameplay-engineer.md, docs/reports/screens/T-058-*
+depends: T-057, T-043; screenshots need T-058a's route file
+spec: docs/reports/T-057-technical-architect.md, call site 4
+acceptance:
+- The visible tarmac and kerbs match drivableEdges within 0.1 m; roads without a taper give the same mesh as before
+- Screenshots from the driver's seat at both drops; traffic there does not visibly jump sideways (report it if it does)
+- printsBuildMetrics is removed or made a real test
 
 ## T-059 Gate times the benchmarks without other tests competing
 owner: technical-architect · status: done
@@ -605,6 +616,7 @@ depends: T-058a
 spec: T-058a and T-057 code reviews, 2026-12-20
 acceptance:
 - taperNormal picks by distance, then segment index, then the taper rule, so the result never depends on visit order; a test covers a tie at a bend
+- Finish-line waiver tests: freeRoam still hits the end wall, a long car (Decker), a reversing and a spinning car, and the last road piece is never shortened
 - A barrier hit scans for a taper once per tick; tests cover rt15's normal, and no normal near the ends of rt08 and rt14
 - The pipeline fails on an edge crossing a taper, counts prop radius, and throws when a lane drop's road ends do not meet; the decoder's taper length check allows 1e-6 m of rounding
 
@@ -623,3 +635,51 @@ depends: T-059
 spec: T-059 code review, 2026-12-20
 acceptance:
 - The clock scan also covers test-support sources; the gate fails if any scheme has parallelizable = "YES"
+
+## T-063 Traffic keeps its line across road joints
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/{TrafficAITests,GameCoreTests}/**, tools/MapPipeline/**, data/routes/r1s1.route.json (lane links only), docs/reports/T-063-gameplay-engineer.md
+depends: T-058a
+spec: docs/reports/T-058b-gameplay-engineer.md (lane links): vehicles step 3.65 m (rt08->rt09) or 1.8 m (rt14->rt15) sideways in one tick
+acceptance:
+- No vehicle on r1s1 moves sideways faster than in a normal lane change at any route joint, drops and widenings included; a test scans a whole run
+- A car in a lane that ends moves over only when there is room for it, and never into the player; no vehicle vanishes in view
+- Traffic step time stays under its 0.5 ms bound
+
+## T-064 Start line: road and scenery behind the car
+owner: gameplay-engineer · status: todo (cosmetic, not blocking)
+paths: tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameWorld/Sources/GameWorld/Geometry/**
+depends: T-058b
+spec: docs/reports/screens/T-031-tutorial.png: the road begins under the car, with grass and an empty blue area beside it
+acceptance:
+- At the start the tarmac runs at least 30 m behind the car and no empty area is visible from the driving camera; the start position and distances do not change
+
+## T-065 Save safety before anyone outside the team plays
+owner: platform-ui-engineer · status: todo (blocks external TestFlight, not internal)
+paths: Packages/GameServices/Sources/**, Packages/GameUI/Sources/**, matching Tests/**
+depends: T-031
+spec: docs/reports/T-055-security-compliance.md B6, C1, C2, C3, C5
+acceptance:
+- A temporary read error never leads to a good save being overwritten; a test proves it
+- The save is flushed when the app goes to the background; ghost file names are checked before loading
+- The app type name behind audit entry 10 is renamed and the exception removed from scripts/testflight.sh
+
+## T-066 Bundle and scene settings before external testing
+owner: technical-architect · status: todo (blocks external TestFlight, not internal)
+paths: Config/**, *.xcodeproj, data bundling
+depends: none
+spec: docs/reports/T-055-security-compliance.md B1, B5
+acceptance:
+- One window only on iPad, so two save owners cannot share a file
+- Shipped tuning files carry no internal notes or unused files
+
+## T-067 HUD redraws only on change; pause, results and save message fixes
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameUI/**, UITests/**, docs/reports/T-067-platform-ui-engineer.md
+depends: T-031
+spec: T-031 code review, 2026-12-20
+acceptance:
+- HUDView and ControlsView bodies are not re-run when nothing they show has changed; a test or measurement gives the rate before and after
+- Pause works on every one of 20 taps in a UI test, with and without heavy CPU load; UI tests wait until Pause can be tapped
+- A run whose loading ends while the app is not active starts paused
+- "Not counted" shows only for a rejected run; the save failure message is true

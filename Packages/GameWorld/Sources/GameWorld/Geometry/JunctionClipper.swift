@@ -11,6 +11,9 @@ struct JunctionClipper: Sendable {
         var priority: Int
         var points: [Vec3]
         var halfWidth: Double
+        /// Edge offsets at each point (left negative) when the road starts with a taper; empty otherwise.
+        var left: [Double] = []
+        var right: [Double] = []
     }
 
     /// One segment of one surface, with its plan box padded by the half width (nothing farther can lie on it).
@@ -37,10 +40,14 @@ struct JunctionClipper: Sendable {
 
     mutating func add(owner: Int, priority: Int, ribbon: RoadRibbon, halfWidth: Double) {
         let index = Int32(surfaces.count)
-        surfaces.append(Surface(owner: owner, priority: priority, points: ribbon.points, halfWidth: halfWidth))
+        let tapered = ribbon.hasTaper
+        surfaces.append(Surface(owner: owner, priority: priority, points: ribbon.points, halfWidth: halfWidth,
+                                left: tapered ? ribbon.leftOffset : [], right: tapered ? ribbon.rightOffset : []))
         let pts = ribbon.points
         for i in 0..<max(0, pts.count - 1) {
             let a = pts[i], b = pts[i + 1]
+            var halfWidth = halfWidth
+            if tapered { halfWidth = max(halfWidth, -ribbon.leftOffset[i], -ribbon.leftOffset[i + 1], ribbon.rightOffset[i], ribbon.rightOffset[i + 1]) }
             let e = Entry(surface: index, segment: Int32(i),
                           minX: min(a.x, b.x) - halfWidth, maxX: max(a.x, b.x) + halfWidth,
                           minZ: min(a.z, b.z) - halfWidth, maxZ: max(a.z, b.z) + halfWidth)
@@ -83,7 +90,13 @@ struct JunctionClipper: Sendable {
         let a2 = Vec2(a.x, a.z), d = Vec2(b.x, b.z) - a2
         let len2 = simd_dot(d, d)
         let t = len2 > 1e-12 ? min(max(simd_dot(p - a2, d) / len2, 0), 1) : 0
-        let r = s.halfWidth - margin, off = p - (a2 + d * t)
+        let off = p - (a2 + d * t)
+        var r = s.halfWidth - margin
+        if !s.left.isEmpty {
+            // Tapered start: the edge on each side is interpolated along the segment. Right of travel is (-d.y, d.x).
+            let onRight = len2 > 1e-12 ? (-d.y * off.x + d.x * off.y) >= 0 : true
+            r = (onRight ? s.right[i] + (s.right[i + 1] - s.right[i]) * t : -(s.left[i] + (s.left[i + 1] - s.left[i]) * t)) - margin
+        }
         guard r > 0, simd_dot(off, off) < r * r else { return false }
         return abs(a.y + (b.y - a.y) * t - y) < heightTolerance
     }
@@ -109,8 +122,8 @@ struct JunctionClipper: Sendable {
     /// Sub-intervals of `[t0, t1]` along segment `i` of `ribbon` (strip centred at lateral `offset`) that stay off
     /// every other surface (for lines: every surface that outranks `priority`). Strips that touch no other segment
     /// return the whole interval without sampling.
-    mutating func visibleRuns(owner: Int, priority: Int = .max, ribbon: RoadRibbon, segment i: Int, _ t0: Double, _ t1: Double, offset: Double) -> [(Double, Double)] {
-        let a = ribbon.edge(i, offset), b = ribbon.edge(i + 1, offset)
+    mutating func visibleRuns(owner: Int, priority: Int = .max, ribbon: RoadRibbon, segment i: Int, _ t0: Double, _ t1: Double, offset: Double, endOffset: Double? = nil) -> [(Double, Double)] {
+        let a = ribbon.edge(i, offset), b = ribbon.edge(i + 1, endOffset ?? offset)
         let lo = SIMD2(min(a.x, b.x) - 0.5, min(a.z, b.z) - 0.5), hi = SIMD2(max(a.x, b.x) + 0.5, max(a.z, b.z) + 0.5)
         let near = segmentsNear(owner: owner, priority: priority, lo: lo, hi: hi)
         guard !near.isEmpty else { return [(t0, t1)] }

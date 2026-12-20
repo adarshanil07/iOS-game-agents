@@ -42,6 +42,13 @@ enum WorldView {
         .init(id: "Flyovers", position: [60, 20, -300], yawDegrees: 75, pitchDegrees: -6),
         .init(id: "Charlie close", position: [-140, 24, -380], yawDegrees: 0, pitchDegrees: -50),
         .init(id: "Merge", position: [-2270, 2.2, -850], yawDegrees: 56, pitchDegrees: -5),
+        // The two lane drops (route 1750 m and 3807 m): driver's seat 45 m before, 25 m into, and 28 m up above.
+        .init(id: "Drop1 approach", position: [-1353.9, 1.3, -615.8], yawDegrees: 97, pitchDegrees: -2),
+        .init(id: "Drop1 inside", position: [-1423.4, 1.3, -607.2], yawDegrees: 97, pitchDegrees: -2),
+        .init(id: "Drop1 high", position: [-1368.8, 28, -613.9], yawDegrees: 97, pitchDegrees: -30),
+        .init(id: "Drop2 approach", position: [-3264.9, 1.3, -1180.7], yawDegrees: 90.9, pitchDegrees: -2),
+        .init(id: "Drop2 inside", position: [-3334.9, 1.3, -1179.6], yawDegrees: 90.9, pitchDegrees: -2),
+        .init(id: "Drop2 high", position: [-3279.9, 28, -1180.5], yawDegrees: 90.9, pitchDegrees: -30),
         .init(id: "Mid", position: [-2400, 8, -1000], yawDegrees: 70, pitchDegrees: -8),
     ]
 }
