@@ -707,3 +707,11 @@ acceptance:
 - A car held at a lane end always gets going again without leaving view; a test proves there is no deadlock
 - Tests cover wrong headings, no candidates, the turn limit and dead-end removal
 Known issue until then: a short queue can form where a lane ends (rt14)
+
+## T-070 Balance pass on the Milestone 1 slice
+owner: playtester-balancer · status: doing
+paths: docs/reports/T-070-playtester-balancer.md
+depends: T-063
+acceptance:
+- Simulated drivers of several skill levels over r1s1, many seeds: finish rate, times against the medal times, crashes, tickets, Coins per run
+- Any soft-lock, unfair crash or impossible medal is reported with its seed and place; tuning changes are proposed, not made
