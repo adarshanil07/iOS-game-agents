@@ -17,7 +17,7 @@ struct TempRepo {
         }
         let section = Fixture.sectionJSON(cameras: [Fixture.route1Camera])
         try Data(#"{"id":"t","osmRef":"A999","sections":[\#(section)]}"#.utf8).write(to: root.appending(path: "data/levels/t.json"))
-        try Data(#"{"defaultLaneWidthMetres":3.65,"defaultSlipLaneWidthMetres":3.5,"sideRoads":{"drivableLengthMetres":200,"minDrivableLengthMetres":30,"blockKinds":["roadworks"],"sceneryBeyondBlockMetres":60}}"#.utf8)
+        try Data(#"{"defaultLaneWidthMetres":3.65,"laneDropTaperMetres":80,"defaultSlipLaneWidthMetres":3.5,"sideRoads":{"drivableLengthMetres":200,"minDrivableLengthMetres":30,"blockKinds":["roadworks"],"sceneryBeyondBlockMetres":60}}"#.utf8)
             .write(to: root.appending(path: "data/tuning/world.json"))
         try Data(#"{"signals":{"greenSeconds":20,"amberSeconds":3,"redSeconds":25,"redAmberSeconds":2},"mobileVan":{"verge":{"lateralOffsetOutsideEdgeLineMetres":1.5}}}"#.utf8)
             .write(to: root.appending(path: "data/tuning/enforcement.json"))

@@ -5,6 +5,7 @@
   "mapScale": 1.0,
   "mphToMps": 0.44704,
   "defaultLaneWidthMetres": 3.65,
+  "laneDropTaperMetres": 80,
   "defaultSlipLaneWidthMetres": 3.5,
   "sideRoads": {
     "drivableLengthMetres": 200,
