@@ -109,6 +109,15 @@ actor SlowStore: SaveStore {
         #expect(settings.owner.save.coins == 0 && settings.owner.save.bests.isEmpty)
     }
 
+    @Test func honestRunThatEarnsNothingIsNotReportedAsRejected() async throws {
+        let (model, session, settings, _) = try make()
+        await settings.load(validModes: ["off"])
+        var caught = RunResult.previewFinished
+        caught.outcome = .caught; caught.drivenSeconds = 5; caught.finalSeconds = 5; caught.coinsEarned = 0
+        session.emit([.ended(caught)])
+        #expect(try #require(model.summary).notCounted == false)
+    }
+
     @Test func failedWriteIsReportedAndRetried() async throws {
         let store = SlowStore()
         await store.setFail(true)

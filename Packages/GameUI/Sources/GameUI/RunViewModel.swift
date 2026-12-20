@@ -22,8 +22,25 @@ public final class RunViewModel: GameEventObserver {
     public let session: any RunSessionDriving
     public let tuning: UITuning
     public let settings: SettingsModel
-    public private(set) var processor: InputProcessor
-    public private(set) var tutorial: TutorialController
+    /// Touch state. No view reads it, so it stays out of observation (it changes on every frame).
+    @ObservationIgnored public private(set) var processor: InputProcessor
+    /// The tutorial state machine. Views read only `highlight`, `isFinished` and `activeStep`, so observers are
+    /// told only when one of those changes, not on every frame the tutorial advances its timers.
+    public private(set) var tutorial: TutorialController {
+        get { access(keyPath: \.tutorial); return storedTutorial }
+        set {
+            if Self.shown(newValue) != Self.shown(storedTutorial) {
+                withMutation(keyPath: \.tutorial) { storedTutorial = newValue }
+            } else {
+                storedTutorial = newValue
+            }
+        }
+    }
+    @ObservationIgnored private var storedTutorial: TutorialController
+    private struct TutorialShown: Equatable { var id: String?; var prompt: String?; var highlight: String?; var finished: Bool }
+    private static func shown(_ t: TutorialController) -> TutorialShown {
+        TutorialShown(id: t.activeStep?.id, prompt: t.activeStep?.prompt, highlight: t.highlight, finished: t.isFinished)
+    }
     public var showSettings = false
     /// Set once, when `.ended` arrives for a run that is not a quit.
     public private(set) var summary: RunSummary?
@@ -37,7 +54,7 @@ public final class RunViewModel: GameEventObserver {
     private let core: CoreTuning?
     private let feel: (any FeelPlaying)?
     private var endApplied = false
-    private var lastInput: PlayerInput = .neutral
+    @ObservationIgnored private var lastInput: PlayerInput = .neutral
     /// VoiceOver / Switch Control steering: -1 left, 0 centre, 1 right. Held until changed or released.
     public private(set) var accessibilitySteer = 0
 
@@ -49,7 +66,7 @@ public final class RunViewModel: GameEventObserver {
         processor = InputProcessor(config: .init(tuning.controls, autoThrottle: tuning.controls.autoThrottle.defaultOn))
         var t = TutorialController(tuning: tuning.tutorial)
         if !tutorialEnabled { t.skip() }
-        tutorial = t
+        storedTutorial = t
         session.addObserver(self)
     }
 
@@ -89,7 +106,8 @@ public final class RunViewModel: GameEventObserver {
         setAccessibilitySteer(accessibilitySteer + delta)
     }
     public func setAccessibilitySteer(_ value: Int) {
-        accessibilitySteer = min(max(value, -1), 1)
+        let clamped = min(max(value, -1), 1)
+        if clamped != accessibilitySteer { accessibilitySteer = clamped }
         if accessibilitySteer == 0 { processor.endDrag() }
         else { processor.drag(offsetPoints: Double(accessibilitySteer) * processor.config.fullLockDragPoints) }
     }
@@ -102,13 +120,15 @@ public final class RunViewModel: GameEventObserver {
         feel?.react(to: [], hud: hud)   // engine and wind follow speed every frame, not only on events
         lastInput = input
         session.input = input
-        guard case .running = hud.phase else { return }
+        guard case .running = hud.phase, !storedTutorial.isFinished else { return }
         let h = hud
-        tutorial.update(dt: dt, TutorialObservation(
+        var next = storedTutorial
+        next.update(dt: dt, TutorialObservation(
             speedMps: Double(h.speedMph) * tuning.mphToMps, steerAbs: abs(input.steer), brake: input.brakeQ > 0,
             trafficAheadWithinMetres: h.nearestTrafficAheadMetres.map(Double.init),
             cameraDistanceMetres: h.camera?.distanceMetres,
             overTolerance: tuning.tolerance.isOver(speedMph: h.speedMph, limitMph: h.limitMph)))
+        tutorial = next
         if tutorial.isFinished, !settings.tutorialCompleted { settings.markTutorialCompleted() }
     }
 
@@ -116,7 +136,8 @@ public final class RunViewModel: GameEventObserver {
 
     public func pause() {
         guard result == nil else { return }
-        accessibilitySteer = 0; processor.releaseAll(); session.isPaused = true
+        if accessibilitySteer != 0 { accessibilitySteer = 0 }
+        processor.releaseAll(); session.isPaused = true
         feel?.stopAll()
     }
     public func resume() { showSettings = false; session.isPaused = false }
@@ -170,12 +191,14 @@ public final class RunViewModel: GameEventObserver {
         if !settings.tutorialCompleted { tutorial.skip(); settings.markTutorialCompleted() }
         guard let core else { return }
         let (before, after) = settings.owner.apply(result, core: core)
+        // Only a run the plausibility check turned down is "not counted"; an honest run that earns nothing is not.
+        let rejected = RunPlausibility.rejects(result, rules: core.modeRules)
         func best(_ save: SaveGame) -> Double? {
             save.bests.first { $0.section == result.setup.sections.first && $0.mode == result.setup.mode && $0.ranked == result.setup.ranked }?
                 .bestFinalSeconds
         }
         let improved = result.outcome == .finished && best(after) != nil && best(after) != best(before)
         summary = RunSummary(coinsGained: after.coins - before.coins, totalCoins: after.coins, bestSeconds: best(after),
-                             isNewBest: improved, notCounted: after == before)
+                             isNewBest: improved, notCounted: rejected)
     }
 }
