@@ -101,3 +101,17 @@ None new (no blocker, no major, no minor filed).
 - Item 6: the QA_FULL walk-through was not run in part B.
 - Release and 9+ were built and audited but not launched on a simulator.
 - Item 3 covers one autopilot run at 45 mph only.
+
+# Part C (internal TestFlight check) - qa-engineer, branch task/T-032-part-b
+New opt-in UI test file UITests/DeviceCheckQAUITests.swift (TEST_RUNNER_QA_C=1; C1 flow, C2 scenarios, C3 banner timing). Debug build, simulators only.
+
+## Item 1: iPad (A16, iOS 27.3), landscape (done)
+- Splash/credits, loading, countdown, HUD, pause (Resume, Restart, Reset car, Settings, Quit all present and hittable, 328x58 pt buttons), pause settings, quit confirm (popover), menu, menu settings: all complete, nothing clipped or unreachable. Run, pause and quit work. Quit returns to the menu; second run starts from the menu.
+- Message popups (near miss, crash, ticket, wreck) and finish banner/results through -uiScenario: all fit, top-left slot clear of Pause/Skip, banner top-centre. Pictures: T-032c-ipad-run-pause-menu.png, T-032c-ipad-messages-finish.png.
+- Minor (cosmetic, MIN-C1): on iPad the menu and pause card stay phone-sized (menu buttons 320 pt wide on a 1180 pt screen, HUD pedals and speed ring same size as the phone): usable, looks small. The results card sits in the lower half of the screen in the scenario capture instead of centred.
+- Note: XCUITest/simctl screenshots of iPad landscape are the raw portrait framebuffer rotated 90 degrees (not an app bug); my contact sheets are rotated back.
+- Observation (not a bug, for the producer): the first launch of the iPad simulator ran the app in PORTRAIT (device was in portrait; the Info.plist lists landscape only but has no UIRequiresFullScreen, so iPadOS may allow portrait/resizable windows). The portrait layout was fine (HUD, pedals, speed ring all visible). Apple may reject Landscape-only iPad apps without UIRequiresFullScreen only as a warning; flag to release-manager.
+- Autopilot first run starts straight from credits (fresh save has no menu step): by design, tutorial run.
+
+## Item 7: finish banner length (done)
+Measured by polling the `finishBanner` element in the finishBanner scenario with no captures: 1.00 s, 0.96 s (and 0.95 s with a screenshot every poll in the scenario). The app does exactly feel.json's 1.0 s. The roughly 4 s seen in part B was the slow capture loop (3D scene plus a screenshot every 0.1 s on the main thread stretches wall time vs the run clock). Not a bug.
