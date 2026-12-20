@@ -33,6 +33,10 @@ struct TrafficCar: Sendable {
     var laneEnds = false
     /// Neighbouring lane that carries on, to move into before the end when `laneEnds`.
     var escapeLane: Int?
+    /// Seconds the car has stood still at the end of an ending lane waiting for room (`TrafficDirector+Joints`).
+    var heldSeconds = 0.0
+    /// Held for longer than a lane change takes: the car may now move over by the stopping-room rule, and traffic in the lane it wants makes room.
+    var waitedLong = false
     /// Sideways distance (right of the lane centre, metres) left over from the last road joint, eased out as `joinProgress` goes 0...1
     /// over `joinSeconds`, so a joint never moves a car sideways in one step.
     var joinOffset = 0.0
@@ -49,6 +53,12 @@ struct TrafficCar: Sendable {
     /// The lane being moved into, once the move has started.
     var movingTarget: Int? {
         if case .changing(let target, _) = phase { return target }
+        return nil
+    }
+
+    /// The lane a car that has waited long is asking for room in.
+    var yieldTarget: Int? {
+        if waitedLong, case .indicating(let target, _) = phase { return target }
         return nil
     }
 

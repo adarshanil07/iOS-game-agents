@@ -142,7 +142,7 @@ extension TrafficDirector {
                     if forSignal < target { target = forSignal; brake = stop.brakeMps2 }
                 }
             }
-            if car.laneEnds, car.movingTarget == nil, !car.isSpinning {
+            if car.laneEnds, car.escapeLane != nil, car.movingTarget == nil, !car.isSpinning {
                 // A lane that ends is a parked leader at the end of the road: hold `minGap + v * headway` short of it until there is room to move over.
                 let gap = world.road.length(of: car.road) - (car.distance + car.length / 2)
                 let wanted = f.minGapMetres + car.state.speedMps * f.timeHeadwaySeconds
@@ -163,6 +163,8 @@ extension TrafficDirector {
             cars[i].state.speedMps = v
             cars[i].distance += v * dt
             cars[i].state.lights = v < old - 1e-9 ? [.brake] : []
+            cars[i].heldSeconds = cars[i].laneEnds && v < Self.heldBelowMps ? cars[i].heldSeconds + dt : 0
+            cars[i].waitedLong = cars[i].heldSeconds >= lc.indicatorBeforeSeconds + lc.durationSeconds
             if cars[i].isEasing {
                 cars[i].joinProgress = min(1, cars[i].joinProgress + dt / cars[i].joinSeconds)
                 if !cars[i].isEasing { cars[i].joinOffset = 0 }
@@ -180,7 +182,7 @@ extension TrafficDirector {
             case .indicating(let target, let left):
                 if left - dt > 0 {
                     cars[i].phase = .indicating(target: target, secondsLeft: left - dt)
-                } else if laneIsClear(for: cars[i], lane: target, config: config) {
+                } else if laneIsClear(for: cars[i], lane: target, config: config, braking: cars[i].waitedLong) {
                     cars[i].phase = .changing(target: target, progress: 0)
                 } else {
                     cars[i].phase = .idle

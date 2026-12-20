@@ -12,6 +12,8 @@ struct JointLink: Sendable {
 extension TrafficDirector {
     /// How far past a road end a car looks for a leader (metres).
     static let lookaheadMetres = 200.0
+    /// A car in an ending lane that goes slower than this counts as held (waiting for room to move over).
+    static let heldBelowMps = 1.5
 
     /// Fills the joint table for every road slot seen so far (slots added on the way are filled too). Deterministic: slot order.
     mutating func ensureJoints(_ world: WorldTick) {

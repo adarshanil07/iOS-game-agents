@@ -106,7 +106,7 @@ extension TrafficDirector {
         for i in cars.indices where cars[i].laneEnds {
             guard case .idle = cars[i].phase, !cars[i].isSpinning, !cars[i].isEasing, let escape = cars[i].escapeLane else { continue }
             let remaining = world.road.length(of: cars[i].road) - cars[i].distance - cars[i].length / 2
-            guard remaining <= dropZone(of: cars[i], config: config), laneIsClear(for: cars[i], lane: escape, config: config) else { continue }
+            guard remaining <= dropZone(of: cars[i], config: config), laneIsClear(for: cars[i], lane: escape, config: config, braking: cars[i].waitedLong) else { continue }
             cars[i].phase = .indicating(target: escape, secondsLeft: lc.indicatorBeforeSeconds)
             cars[i].state.indicator = escape < cars[i].lane ? .left : .right
         }
