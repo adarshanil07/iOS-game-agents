@@ -829,7 +829,7 @@ acceptance:
 # Milestone 2: roads and driving (D-P18). Plan: docs/reports/T-092-technical-architect.md §5, docs/reports/T-090-game-designer.md
 
 ## T-093 Contracts M2a + M2b (C1-C7, C9; DMath move; route formatVersion 2)
-owner: technical-architect · status: doing
+owner: technical-architect · status: review
 paths: Packages/GameCore/Sources/CoreContracts/**, the call-site files listed in T-092 C1, docs/ARCHITECTURE.md, docs/DECISIONS.md (D-A entries only)
 depends: T-092
 spec: docs/reports/T-092-technical-architect.md §4 (C1-C7, C9); absorbs T-041 and T-096
@@ -839,7 +839,7 @@ acceptance:
 - ARCHITECTURE §5.3, §7, §8 updated; gate passes with no test weakened
 
 ## T-106 Material library: PBR textures, shared materials, facade atlas
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, Assets/Source/**, docs/CREDITS.md, docs/reports/T-106-art-audio.md
 depends: T-091
 spec: docs/ART_STYLE.md; docs/reports/T-092-technical-architect.md §3
