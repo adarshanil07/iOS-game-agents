@@ -642,3 +642,22 @@ depends: T-058b
 spec: docs/reports/screens/T-031-tutorial.png: the road begins under the car, with grass and an empty blue area beside it
 acceptance:
 - At the start the tarmac runs at least 30 m behind the car and no empty area is visible from the driving camera; the start position and distances do not change
+
+## T-065 Save safety before anyone outside the team plays
+owner: platform-ui-engineer · status: todo (blocks external TestFlight, not internal)
+paths: Packages/GameServices/Sources/**, Packages/GameUI/Sources/**, matching Tests/**
+depends: T-031
+spec: docs/reports/T-055-security-compliance.md B6, C1, C2, C3, C5
+acceptance:
+- A temporary read error never leads to a good save being overwritten; a test proves it
+- The save is flushed when the app goes to the background; ghost file names are checked before loading
+- The app type name behind audit entry 10 is renamed and the exception removed from scripts/testflight.sh
+
+## T-066 Bundle and scene settings before external testing
+owner: technical-architect · status: todo (blocks external TestFlight, not internal)
+paths: Config/**, *.xcodeproj, data bundling
+depends: none
+spec: docs/reports/T-055-security-compliance.md B1, B5
+acceptance:
+- One window only on iPad, so two save owners cannot share a file
+- Shipped tuning files carry no internal notes or unused files
