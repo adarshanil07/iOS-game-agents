@@ -766,14 +766,14 @@ acceptance:
 - Run time and the simulation are not changed by slow-mo
 
 ## T-076 Kerb and road edge gap where a lane is added
-owner: gameplay-engineer · status: doing (together with T-077)
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/**
 spec: docs/reports/T-032-qa-engineer.md QA-A1
 acceptance:
 - The road edge and kerb are continuous at every lane add on r1s1; screenshots before and after
 
 ## T-077 Holes in the ground and walls at the underpass
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/**, docs/reports/T-077-gameplay-engineer.md, docs/reports/screens/T-077-*
 depends: T-043, T-058
 spec: docs/reports/screens/T-077-before-*.png (found by the producer, run clock 3:37, 3:42 and 3:52)
