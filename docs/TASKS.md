@@ -159,7 +159,7 @@ owner: platform-ui-engineer · status: done
 depends: T-026, T-027, T-028, T-029
 
 ## T-032 Slice QA
-owner: qa-engineer · status: doing
+owner: qa-engineer · status: done (pass for internal TestFlight)
 depends: T-031
 acceptance:
 - As in the architect report T-032
@@ -798,3 +798,11 @@ spec: docs/reports/T-032-qa-engineer.md MIN-C1 to MIN-C4
 acceptance:
 - Results card labels are not cut off at accessibility-large; messages and the penalty badge do not touch; every Settings row can be reached
 - On iPad the menu and pause card use the space; the results card is centred
+
+## T-080 Memory is not returned after a run
+owner: performance-engineer · status: todo (major; before external testers, not blocking internal)
+paths: Packages/GameWorld/Sources/**, Packages/GameUI/Sources/**, Packages/*/Tests/**, docs/reports/T-080-performance-engineer.md
+spec: docs/reports/T-032-qa-engineer.md BUG-C-MEM (81, 97, 113, 128, 144 MB in the menu after 5 runs, Debug, simulator; leaks finds 29 KB)
+acceptance:
+- What is kept is named and proven; the menu footprint after 10 runs stays within 10 MB of the footprint after the first
+- A test proves that a finished or abandoned run's session and scene are released
