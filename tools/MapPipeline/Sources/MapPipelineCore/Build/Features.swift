@@ -15,7 +15,8 @@ extension RouteBuilder {
                 if pr.offset <= Defaults.signalMatchMetres, pr.offset < (best?.off ?? .infinity) { best = (r, pr.along, pr.offset) }
             }
             guard let b = best else { continue }
-            let line = crossLine(b.road.line.sample(b.along), halfWidth: b.road.halfWidth + 0.5)
+            let extent = b.road.lineExtent(at: b.along, margin: 0.5)
+            let line = crossLine(b.road.line.sample(b.along), left: extent.left, right: extent.right)
             out.append(BuiltSignal(node: n.id, data: SignalData(
                 id: SignalID("sg\(n.id)"), stopLines: [.init(road: b.road.data.id, distance: q(b.along), line: line)],
                 cycleSeconds: tuning.signalCycle, greenSeconds: tuning.signalGreen, source: [SourceRef(kind: .osmNode, id: String(n.id))])))
@@ -92,12 +93,13 @@ extension RouteBuilder {
                 guard !onRoute, !nearerRoute else { throw PipelineError.build("camera \(c.id) does not enforce the player but would land on a route road") }
             }
             let at = b.road.line.sample(b.along)
+            let extent = b.road.lineExtent(at: b.along, margin: 0.5)
             let source = c.osmNode.map { SourceRef(kind: .osmNode, id: String($0)) } ?? SourceRef(kind: .levelData, id: c.id)
             out.append(CameraData(
                 id: CameraID(c.id), type: .fixedSpeed, origin: c.source == "osm" ? .osm : .design, illustrative: c.illustrative,
                 position: q(Vec3(p.x, at.pos.y + 5, p.y)), enforcesRoad: b.road.data.id,
                 facingVerified: c.verified && (c.facing ?? "unknown") != "unknown",
-                triggerLine: crossLine(at, halfWidth: b.road.halfWidth + 0.5), triggerDistance: q(b.along),
+                triggerLine: crossLine(at, left: extent.left, right: extent.right), triggerDistance: q(b.along),
                 exitLine: nil, exitDistance: nil, limitMph: limit, anchor: nil, source: [source]))
         }
         return out.sorted { $0.id < $1.id }
@@ -118,12 +120,14 @@ extension RouteBuilder {
             let at = road.line.sample(local)
             guard v.side == "left" || v.side == "right" else { throw PipelineError.build("van candidate \(v.id) has unknown side \(v.side)") }
             let sign: Double = v.side == "left" ? -1 : 1
-            let lateral = rightOf(at.dir) * (sign * (road.halfWidth + tuning.vanVergeOffset))
+            let extent = road.lineExtent(at: local, margin: 0.5)
+            let edges = road.data.drivableEdges(atDistance: local)
+            let lateral = rightOf(at.dir) * (sign * ((sign < 0 ? -edges.left : edges.right) + tuning.vanVergeOffset))
             return CameraData(
                 id: CameraID(v.id), type: .mobileVan, origin: .design, illustrative: v.illustrative,
                 position: q(Vec3(at.pos.x + lateral.x, at.pos.y + Defaults.vanHeadHeightMetres, at.pos.z + lateral.y)),
                 enforcesRoad: road.data.id, facingVerified: false,
-                triggerLine: crossLine(at, halfWidth: road.halfWidth + 0.5), triggerDistance: q(local),
+                triggerLine: crossLine(at, left: extent.left, right: extent.right), triggerDistance: q(local),
                 exitLine: nil, exitDistance: nil, limitMph: v.limitMph, anchor: nil, source: [SourceRef(kind: .levelData, id: v.id)])
         }
     }

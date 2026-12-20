@@ -86,7 +86,8 @@ struct RoadGraphBuilder {
                 pieces.append(Segment(ax: a.x, az: a.z, ay: a.y, bx: b.x, bz: b.z, by: b.y, dx: dx / len, dz: dz / len,
                                       len: len, usable: len, cum: cum, yaw: atan2(-dx, -dz), road: Int32(index),
                                       isRoute: road.role == .route, leftEdge: left, rightEdge: left + width,
-                                      laneStart: Int32(firstLane), laneCount: Int32(offsets.count)))
+                                      laneStart: Int32(firstLane), laneCount: Int32(offsets.count),
+                                      taper: cum < (road.startTaper?.lengthMetres ?? 0) ? road.startTaper : nil))
                 cum += len
             }
         }
@@ -137,7 +138,8 @@ struct RoadGraphBuilder {
         // Scenery is visible but never drivable: keep it out of the locate grid.
         let driveBoxes: [Box?] = segments.map { s in
             if records[Int(s.road)].role == .scenery { return nil }
-            let h = Swift.max(abs(s.leftEdge), abs(s.rightEdge))
+            var h = Swift.max(abs(s.leftEdge), abs(s.rightEdge))
+            if let t = s.taper { h += Swift.max(t.leftMetres, t.rightMetres) }
             return Box(minX: Swift.min(s.ax, s.bx) - h, minZ: Swift.min(s.az, s.bz) - h, maxX: Swift.max(s.ax, s.bx) + h, maxZ: Swift.max(s.az, s.bz) + h)
         }
         let solidBoxes: [Box?] = solids.map { Box(minX: $0.minX, minZ: $0.minZ, maxX: $0.maxX, maxZ: $0.maxZ) }

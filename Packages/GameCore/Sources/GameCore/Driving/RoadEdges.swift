@@ -25,9 +25,18 @@ enum RoadEdges {
         return off(lead, side) ?? off(lead, -side) ?? off(0, side) ?? off(0, -side)
     }
 
+    /// Normal of an angled lane-drop kerb at `point`, only if the car is moving into it (D-A19). Near the joint
+    /// with the wider road the generic rule can pick that road's end and give a head-on normal; this one cannot.
+    static func taperNormal(at point: Vec3, car: VehicleState, road: any RoadQuerying) -> Vec2? {
+        guard let n = road.taperNormal(near: point, maxDistance: 1) else { return nil }
+        let v = DMath.forward(yaw: car.pose.yaw) * car.speedMps
+        return dot(v, n) > 0 ? n : nil
+    }
+
     /// Unit vector in plan view pointing from the road surface towards `point`: the barrier's outward normal.
     /// Falls back to the car's own heading (a head-on hit) when the road cannot be found.
     static func outwardNormal(at point: Vec3, car: VehicleState, road: any RoadQuerying) -> Vec2 {
+        if let n = taperNormal(at: point, car: car, road: road) { return n }
         let reach = car.size.x + car.size.y
         if let loc = road.locate(point, maxDistance: reach), let q = road.pose(on: loc.lane, atDistance: loc.distance) {
             // Which way is the point outside: past the end of the road piece, or beyond the outer lane edge?

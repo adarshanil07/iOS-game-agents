@@ -32,6 +32,16 @@ public protocol RoadQuerying: Sendable {
     func routePosition(of position: Vec3) -> RoutePosition?
     /// Enforcement cameras in the loaded sections, in route order.
     var cameras: [CameraData] { get }
+    /// Outward unit normal (plan view) of the angled kerb of a lane-drop taper, for a point just off the road.
+    /// Nil when the nearest drivable surface within `maxDistance` (distance to the surface, not to a lane centre)
+    /// has no taper at that point; a surface with a taper wins ties within 0.05 m, so the joint with the wider
+    /// road never reads as an end wall. Callers use their normal rule when it is nil.
+    func taperNormal(near position: Vec3, maxDistance: Double) -> Vec2?
+}
+
+extension RoadQuerying {
+    /// Roads without tapers (fakes, old route files).
+    public func taperNormal(near position: Vec3, maxDistance: Double) -> Vec2? { nil }
 }
 
 public struct RoadLocation: Hashable, Sendable {
