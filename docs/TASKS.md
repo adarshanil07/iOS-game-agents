@@ -415,7 +415,7 @@ acceptance:
 - The player's route, medal distances, cameras, vans and signals are unchanged; cut side roads end in a closure the player can see
 
 ## T-052 DEBUG autopilot reaches the finish
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift, Packages/GameWorld/Tests/GameWorldTests/**, docs/reports/T-052-gameplay-engineer.md
 depends: T-027
 acceptance:
@@ -441,7 +441,7 @@ acceptance:
 - The T-052 lane scan covers the full length of every road, with no 2 m exception
 
 ## T-059 Gate times the benchmarks without other tests competing
-owner: technical-architect · status: doing
+owner: technical-architect · status: done
 paths: scripts/gate.sh, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-059-technical-architect.md
 depends: none
 spec: measured 2026-12-19 on merge/m1-b: dual-road benchmark alone passes 3/3; whole TrafficAI bundle in parallel 0.39 to 0.60 ms; whole bundle serial 0.147 ms. Limit 0.5 ms
@@ -474,7 +474,7 @@ acceptance:
 - Head and tail lamps no longer share a plane with the body on any vehicle; nothing else in the models changes
 
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
-owner: gameplay-engineer · status: review
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
 depends: T-027
 spec: docs/GDD.md §9.1 (Charlie Brown's Roundabout), docs/reports/T-027-code-reviewer.md
@@ -615,3 +615,11 @@ depends: none
 spec: T-058a code review: road or rules changes make an old run log replay differently
 acceptance:
 - Run logs and ghosts carry a rules and route-data version; a mismatch is refused with a clear reason
+
+## T-062 Gate timing scan follow-ups
+owner: technical-architect · status: todo (not blocking)
+paths: scripts/gate.sh, docs/ARCHITECTURE.md
+depends: T-059
+spec: T-059 code review, 2026-12-20
+acceptance:
+- The clock scan also covers test-support sources; the gate fails if any scheme has parallelizable = "YES"
