@@ -152,4 +152,20 @@ final class SliceQAUITests: XCTestCase {
         }
         print("QA-TIMING tap-to-countdown seconds: \(seconds.map { String(format: "%.2f", $0) })")
     }
+
+    /// Opt-in (QA_FPS=1): hold the gas for 20 s with hitch, CPU and memory metrics (Release app: no autopilot there).
+    @MainActor
+    func testHoldGasHitchAndMemory() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["QA_FPS"] == "1", "metrics only")
+        let app = launchIntoRun(extra: [])
+        let gas = app.buttons["Gas pedal"]
+        XCTAssertTrue(gas.waitForExistence(timeout: 120))
+        _ = app.descendants(matching: .any)["countdown"].waitForNonExistence(timeout: 30)
+        Thread.sleep(forTimeInterval: 4)
+        let options = XCTMeasureOptions(); options.iterationCount = 1
+        measure(metrics: [XCTHitchMetric(application: app), XCTCPUMetric(application: app), XCTMemoryMetric(application: app)], options: options) {
+            gas.press(forDuration: 20)
+        }
+        shot("T-032-after-gas-hold")
+    }
 }
