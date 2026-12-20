@@ -1,0 +1,201 @@
+{
+  "_note": "Hand-written per-set data. build_materials.py merges this with polyhaven.lock.json and the split textures to produce materials_manifest.json.",
+  "header": {
+    "_owner": "art-audio",
+    "_task": "T-106",
+    "_uv": "1 UV unit = tileMetres metres; engineer sets uvScale = 1/tileMetres on world-space UVs."
+  },
+  "parametric": [
+    {
+      "material": "mat_glass_shopfront",
+      "intendedUse": "Shopfront and window glass",
+      "textures": null,
+      "baseColor": [
+        0.55,
+        0.65,
+        0.72
+      ],
+      "opacity": 0.35,
+      "roughness": 0.05,
+      "metallic": 0.0,
+      "specular": 0.8,
+      "licence": "Original (parameters only)"
+    },
+    {
+      "material": "mat_paint_marking_white",
+      "intendedUse": "Road-marking paint",
+      "textures": [
+        "road_marking_dash.png",
+        "road_marking_solid.png"
+      ],
+      "baseColor": [
+        0.92,
+        0.92,
+        0.9
+      ],
+      "roughness": 0.7,
+      "metallic": 0.0,
+      "note": "Existing own-work markings; apply as decals/second layer over asphalt.",
+      "licence": "Original (existing files)"
+    },
+    {
+      "material": "mat_paint_marking_yellow",
+      "intendedUse": "Kerbside restrictions / box junction",
+      "textures": null,
+      "baseColor": [
+        0.9,
+        0.72,
+        0.1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.0,
+      "note": "Colour only; reuse marking alpha textures.",
+      "licence": "Original (parameters only)"
+    }
+  ],
+  "sets": {
+    "mat_asphalt": {
+      "tileMetres": 4.0,
+      "suggestedTintSRGB": [
+        0.333,
+        0.341,
+        0.357
+      ],
+      "intendedUse": "Main carriageway surface, default for all lanes",
+      "usageNote": "Tint to #55575B; multiply wheel-track decal strips on top",
+      "metallicScale": 0.0,
+      "priority": 1,
+      "zone": "road"
+    },
+    "mat_asphalt_worn": {
+      "tileMetres": 4.0,
+      "suggestedTintSRGB": [
+        0.275,
+        0.282,
+        0.298
+      ],
+      "intendedUse": "Worn stretches, slip roads, car parks, hard shoulder",
+      "usageNote": "Blend with mat_asphalt by vertex colour or alternate tiles",
+      "metallicScale": 0.0,
+      "priority": 2,
+      "zone": "road"
+    },
+    "mat_asphalt_patched": {
+      "tileMetres": 4.0,
+      "suggestedTintSRGB": [
+        0.333,
+        0.341,
+        0.357
+      ],
+      "intendedUse": "Patched/repaired road patches and junction approaches (decal quads or tile variant)",
+      "usageNote": "Use sparingly; strong pattern repeats visibly",
+      "metallicScale": 0.0,
+      "priority": 3,
+      "zone": "road"
+    },
+    "mat_concrete": {
+      "tileMetres": 2.0,
+      "suggestedTintSRGB": [
+        0.725,
+        0.722,
+        0.698
+      ],
+      "intendedUse": "Central-reservation concrete barrier faces, bridge abutments, retaining and noise walls",
+      "usageNote": "Vertical surfaces; 2 m per tile",
+      "metallicScale": 0.0,
+      "priority": 2,
+      "zone": "roadside"
+    },
+    "mat_kerb": {
+      "tileMetres": 2.0,
+      "suggestedTintSRGB": [
+        0.725,
+        0.722,
+        0.698
+      ],
+      "intendedUse": "Footway paving and kerb top/face (pale concrete slabs)",
+      "usageNote": "Slab pattern suits pavement; for a kerb face stretch UV V to 0.15 m",
+      "metallicScale": 0.0,
+      "priority": 1,
+      "zone": "road"
+    },
+    "mat_verge_grass": {
+      "tileMetres": 4.0,
+      "suggestedTintSRGB": [
+        0.435,
+        0.541,
+        0.333
+      ],
+      "intendedUse": "Grass verges, islands, embankments",
+      "usageNote": "Tint to #6F8A55 and desaturate slightly",
+      "metallicScale": 0.0,
+      "priority": 1,
+      "zone": "road"
+    },
+    "mat_steel_barrier": {
+      "tileMetres": 1.0,
+      "suggestedTintSRGB": [
+        0.663,
+        0.682,
+        0.702
+      ],
+      "intendedUse": "Steel W-beam safety barrier, lighting columns, gantry steel (galvanised, metallic via ARM blue)",
+      "usageNote": "Run corrugation along the barrier length",
+      "metallicScale": 1.0,
+      "priority": 2,
+      "zone": "roadside"
+    },
+    "mat_brick": {
+      "tileMetres": 3.0,
+      "suggestedTintSRGB": [
+        0.557,
+        0.353,
+        0.271
+      ],
+      "intendedUse": "Brick facades: 1930s semis, terraces, flats",
+      "usageNote": "Tint to #8E5A45 if too orange",
+      "metallicScale": 0.0,
+      "priority": 2,
+      "zone": "buildings"
+    },
+    "mat_render": {
+      "tileMetres": 3.0,
+      "suggestedTintSRGB": [
+        0.812,
+        0.784,
+        0.722
+      ],
+      "intendedUse": "Render / pebbledash / painted facades and retail units",
+      "usageNote": "Tint warm off-white; vary tint per building for variety",
+      "metallicScale": 0.0,
+      "priority": 2,
+      "zone": "buildings"
+    },
+    "mat_roof_tile": {
+      "tileMetres": 2.0,
+      "suggestedTintSRGB": [
+        0.478,
+        0.294,
+        0.227
+      ],
+      "intendedUse": "Pitched roof tiles",
+      "usageNote": "Tint to #7A4B3A",
+      "metallicScale": 0.0,
+      "priority": 3,
+      "zone": "buildings"
+    },
+    "mat_cladding": {
+      "tileMetres": 3.0,
+      "suggestedTintSRGB": [
+        0.486,
+        0.541,
+        0.6
+      ],
+      "intendedUse": "Industrial units and retail sheds cladding (galvanised)",
+      "usageNote": "Tint to #7C8A99 or #D9D6CE for sheds; corrugation vertical; ARM blue channel averages about 0.2 (partly metallic), so the metallic map is kept and metallicScale is 1.0",
+      "metallicScale": 1.0,
+      "priority": 3,
+      "zone": "buildings"
+    }
+  }
+}

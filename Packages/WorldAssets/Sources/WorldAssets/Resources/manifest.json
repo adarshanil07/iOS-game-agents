@@ -268,7 +268,7 @@
     },
     {
       "file": "Materials",
-      "licence": "Folder of 33 CC0 1.0 PBR texture files from Poly Haven plus materials_manifest.json (per-file detail, author and URL in Materials/materials_manifest.json and docs/CREDITS.md)",
+      "licence": "Folder of 46 CC0 1.0 PBR texture files from Poly Haven plus materials_manifest.json (per-file detail, author and URL in Materials/materials_manifest.json and docs/CREDITS.md)",
       "source": "https://polyhaven.com (CC0 1.0), fetched by Assets/Source/materials/fetch_polyhaven.py"
     }
   ]
