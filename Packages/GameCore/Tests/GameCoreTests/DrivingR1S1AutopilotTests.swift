@@ -13,6 +13,9 @@ struct AutopilotPort {
     var progress = 0.0
     let routeRoads: [RoadID]
     let mphPerMps = 2.2369362920544
+    /// Cruise speed as a fraction of the limit, and the cap in m/s (the default is the slow debug autopilot; a careful driver sits at the limit).
+    var cruiseFactor = 0.9
+    var cruiseCap = 22.0
     init(road: RoadGraph) { self.road = road; routeRoads = road.sections.flatMap(\.routePath.roads) }
     var currentRoad: RoadID { routeRoads[min(roadIndex, routeRoads.count - 1)] }
 
@@ -48,7 +51,7 @@ struct AutopilotPort {
         let error = DMath.wrap(desired - player.pose.yaw)
         let steer = max(-1, min(1, -error * 2))
         let limitMph = min(road.speedLimitMph(on: roadID, atDistance: best), road.speedLimitMph(on: roadID, atDistance: best + 40))
-        let cruise = min(22, Double(limitMph) / mphPerMps * 0.9)
+        let cruise = min(cruiseCap, Double(limitMph) / mphPerMps * cruiseFactor)
         var input = PlayerInput(steer: steer, throttle: player.speedMps < cruise ? 0.7 : 0, brake: 0)
         if player.speedMps > cruise + 1 { input.throttleQ = 0; input.brakeQ = 128 }
         let stopping = player.speedMps * player.speedMps / 12
