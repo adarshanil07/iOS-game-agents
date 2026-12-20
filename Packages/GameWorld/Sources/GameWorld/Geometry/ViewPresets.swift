@@ -49,6 +49,19 @@ enum WorldView {
         .init(id: "Drop2 approach", position: [-3264.9, 1.3, -1180.7], yawDegrees: 90.9, pitchDegrees: -2),
         .init(id: "Drop2 inside", position: [-3334.9, 1.3, -1179.6], yawDegrees: 90.9, pitchDegrees: -2),
         .init(id: "Drop2 high", position: [-3279.9, 28, -1180.5], yawDegrees: 90.9, pitchDegrees: -30),
+        // T-077: chase-camera heights at the underpass portals (3.7 to 3.95 km) and at the lane adds.
+        .init(id: "Portal in", position: [-3657.3, 2.6, -1177.1], yawDegrees: 75.6, pitchDegrees: -3),
+        .init(id: "Portal in right", position: [-3661.2, 2.6, -1181.8], yawDegrees: 75.6, pitchDegrees: -3),
+        .init(id: "Cutting", position: [-3720.4, -2.2, -1192.8], yawDegrees: 72.2, pitchDegrees: -3),
+        .init(id: "Cutting right", position: [-3728.8, -2.9, -1199.3], yawDegrees: 72.2, pitchDegrees: -3),
+        .init(id: "Underpass", position: [-3792.8, -6.0, -1219.1], yawDegrees: 64.5, pitchDegrees: -3),
+        .init(id: "Underpass left", position: [-3785.4, -5.2, -1211.5], yawDegrees: 64.5, pitchDegrees: -3),
+        .init(id: "Portal out", position: [-3897.3, -1.4, -1280.2], yawDegrees: 49.9, pitchDegrees: -3),
+        .init(id: "Portal out right", position: [-3902.7, -0.6, -1289.4], yawDegrees: 49.9, pitchDegrees: -3),
+        .init(id: "LaneAdd rt20", position: [-4126.5, 2.6, -1478.0], yawDegrees: 48.3, pitchDegrees: -3),
+        .init(id: "LaneAdd rt20 left", position: [-4136.4, 2.6, -1481.9], yawDegrees: 48.3, pitchDegrees: -3),
+        .init(id: "LaneAdd rt06", position: [-658.3, 2.6, -672.0], yawDegrees: 73.5, pitchDegrees: -3),
+        .init(id: "LaneAdd rt07", position: [-937.8, 2.6, -725.9], yawDegrees: 97.7, pitchDegrees: -3),
         .init(id: "Mid", position: [-2400, 8, -1000], yawDegrees: 70, pitchDegrees: -8),
     ]
 }

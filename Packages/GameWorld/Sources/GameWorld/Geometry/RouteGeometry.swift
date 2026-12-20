@@ -21,9 +21,61 @@ struct RouteGeometry: Sendable {
     }
 
     /// A tunnel or underpass cut: the ground is opened over `ribbon` +- `halfWidth` and walls line the cut.
-    private struct Trench {
+    struct Trench {
         var ribbon: RoadRibbon
         var halfWidth: Double
+
+        /// The opening in plan, one convex counter-clockwise polygon per ribbon segment, on the wall base vertices.
+        func strips() -> [Strip] {
+            (0..<(ribbon.points.count - 1)).flatMap { i -> [Strip] in
+                func p(_ k: Int, _ o: Double) -> Vec2 { let e = ribbon.edge(k, o); return Vec2(e.x, e.z) }
+                var c = [p(i, -halfWidth), p(i + 1, -halfWidth), p(i + 1, halfWidth), p(i, halfWidth)]
+                if PolygonTriangulator.signedArea(c) < 0 { c.reverse() }
+                return Self.convexPieces(c)
+            }
+        }
+
+        /// A counter-clockwise quad as convex strips. A concave quad is split from its reflex vertex to the opposite
+        /// corner (the only diagonal that stays inside); a bow-tie (self-crossing) becomes its two triangles.
+        static func convexPieces(_ c: [Vec2]) -> [Strip] {
+            func cross(_ a: Vec2, _ b: Vec2, _ d: Vec2) -> Double { (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) }
+            let turns = (0..<4).map { cross(c[$0], c[($0 + 1) % 4], c[($0 + 2) % 4]) } // turn at vertex k+1
+            if turns.allSatisfy({ $0 >= -1e-9 }) { return [Strip(corners: c)].filter { $0.area > 1e-9 } }
+            // Bow-tie: edges 0-1 and 2-3, or 1-2 and 3-0, cross.
+            func crosses(_ a: Vec2, _ b: Vec2, _ p: Vec2, _ q: Vec2) -> Bool {
+                cross(a, b, p) * cross(a, b, q) < 0 && cross(p, q, a) * cross(p, q, b) < 0
+            }
+            func meet(_ a: Vec2, _ b: Vec2, _ p: Vec2, _ q: Vec2) -> Vec2 {
+                let da = cross(p, q, a), db = cross(p, q, b)
+                return a + (b - a) * (da / (da - db))
+            }
+            if crosses(c[0], c[1], c[2], c[3]) {
+                let x = meet(c[0], c[1], c[2], c[3])
+                return [Strip(corners: [c[0], x, c[3]]), Strip(corners: [x, c[1], c[2]])].filter { $0.area > 1e-9 }
+            }
+            if crosses(c[1], c[2], c[3], c[0]) {
+                let x = meet(c[1], c[2], c[3], c[0])
+                return [Strip(corners: [c[0], c[1], x]), Strip(corners: [x, c[2], c[3]])].filter { $0.area > 1e-9 }
+            }
+            // Concave: reflex vertex is the one with a negative turn.
+            guard let k = turns.firstIndex(where: { $0 < -1e-9 }) else { return [Strip(corners: c)] }
+            let r = (k + 1) % 4
+            let (v0, v1, v2, v3) = (c[r], c[(r + 1) % 4], c[(r + 2) % 4], c[(r + 3) % 4])
+            return [Strip(corners: [v0, v1, v2]), Strip(corners: [v0, v2, v3])].filter { $0.area > 1e-9 }
+        }
+    }
+
+    /// A trench opening piece with its plan bounding box.
+    struct Strip {
+        let corners: [Vec2]
+        let lo: Vec2, hi: Vec2
+        var area: Double { PolygonTriangulator.signedArea(corners) }
+        init(corners raw: [Vec2]) {
+            let corners = PolygonTriangulator.signedArea(raw) < 0 ? Array(raw.reversed()) : raw // counter-clockwise
+            self.corners = corners
+            lo = corners.dropFirst().reduce(corners[0]) { simd_min($0, $1) }
+            hi = corners.dropFirst().reduce(corners[0]) { simd_max($0, $1) }
+        }
     }
 
     struct Counts: Sendable {
@@ -38,8 +90,8 @@ struct RouteGeometry: Sendable {
     /// Lines sit this far above their own road surface (z-fighting margin at 900 m with a 0.3 m near plane).
     static let lineLift = 0.05
     static let trenchFloorMetres = 0.9
-    static let trenchGapSlack = 0.4
-    static let trenchMinCell = 0.5
+    /// Ground cells per tile side where a trench crosses the tile.
+    static let groundGrid = 16
 
     /// Overlapping roads would share a plane at junctions; each role gets its own tiny height step.
     static func surfaceLift(_ road: RoadData) -> Double {
@@ -64,6 +116,10 @@ struct RouteGeometry: Sendable {
             if Task.isCancelled { return }
             addRoad(road, index: i, ribbon: ribbons[i])
         }
+        for add in Self.laneAdds(route.roads) {
+            guard let narrow = ribbons[add.narrow], let wide = ribbons[add.wide] else { continue }
+            addStepKerbs(narrow: route.roads[add.narrow], wide: route.roads[add.wide], wideIndex: add.wide, narrowRibbon: narrow, wideRibbon: wide)
+        }
         for b in route.buildings { addBuilding(b) }
         // Duplicate building ids in the data keep the first; they must never trap.
         let byBuilding = Dictionary(route.buildings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -83,6 +139,9 @@ struct RouteGeometry: Sendable {
         return !(road.structure == .bridge && (road.centreline.map(\.y).max() ?? 0) > 1.0)
     }
 
+    /// A tunnel or underpass road: its walls are mitred with the next trench road so the two wall ends meet.
+    static func isTrench(_ road: RoadData) -> Bool { road.structure == .tunnel || road.structure == .underpass }
+
     /// Who keeps a lane line where two surfaces overlap: lower wins. Flyovers never lose theirs.
     static func priority(_ road: RoadData, index: Int) -> Int {
         let rank = switch road.role {
@@ -101,32 +160,56 @@ struct RouteGeometry: Sendable {
 
     /// One ribbon per road. A ground road whose end meets another's start (a roundabout ring, a split road) is mitred
     /// with it so the two share an edge; reversed twins and sharp turns are left alone.
-    static func joinedRibbons(_ roads: [RoadData]) -> [RoadRibbon?] {
+    static func joinedRibbons(_ roads: [RoadData]) -> [RoadRibbon?] { joins(roads).ribbons }
+
+    /// Lane adds on the carriageway: `narrow` ends where the wider `wide` begins (same role, no taper in the data).
+    static func laneAdds(_ roads: [RoadData]) -> [(narrow: Int, wide: Int)] {
+        let j = joins(roads)
+        return roads.indices.compactMap { b in
+            guard let a = j.predecessor[b], roads[b].laneWidthMetres > roads[a].laneWidthMetres + 0.5 else { return nil }
+            return (a, b)
+        }
+    }
+
+    private static func joins(_ roads: [RoadData]) -> (ribbons: [RoadRibbon?], predecessor: [Int?]) {
         // A tapered road has an extra ribbon point, but the plain ribbons are used only for directions at the ends.
         let plain = roads.map { RoadRibbon(centreline: lifted($0)) }
         var previous = [Vec2?](repeating: nil, count: roads.count), next = previous
+        var predecessor = [Int?](repeating: nil, count: roads.count)
         // `a` ends at its lane width; `b` starts at its widest drivable edges, so a lane drop's taper joins its wider road.
         func endWidth(_ r: RoadData) -> Double { r.laneWidthMetres }
         func startWidth(_ r: RoadData) -> Double {
             let e = r.drivableEdges(atDistance: 0)
             return e.right - e.left
         }
+        /// A lane add (the next carriageway section is wider) is mitred too, so the step sits on one straight line.
+        func widthsMeet(_ a: RoadData, _ b: RoadData) -> Bool {
+            if abs(endWidth(a) - startWidth(b)) < 0.5 { return true }
+            let carriageway = (a.role == .route && b.role == .route) || (a.role == .opposing && b.role == .opposing)
+            return carriageway && startWidth(b) > endWidth(a)
+        }
         for a in roads.indices {
-            guard let ra = plain[a], isLowSurface(roads[a]) else { continue }
-            var best = 0.3, pick: Int?
+            guard let ra = plain[a], isLowSurface(roads[a]) || isTrench(roads[a]) else { continue }
+            // Same width first; a lane-add candidate (wider next road) only when there is no same-width successor.
+            var best = 0.3, pick: Int?, bestAdd = 0.3, pickAdd: Int?
             for b in roads.indices where b != a && previous[b] == nil { // one-to-one: a road already claimed keeps its first predecessor
-                guard let rb = plain[b], isLowSurface(roads[b]), abs(endWidth(roads[a]) - startWidth(roads[b])) < 0.5,
+                let sameKind = isTrench(roads[a]) ? isTrench(roads[b]) && roads[a].role == roads[b].role : isLowSurface(roads[b])
+                guard let rb = plain[b], sameKind, widthsMeet(roads[a], roads[b]),
                       let e = ra.points.last, let s = rb.points.first,
                       simd_length(Vec2(e.x - s.x, e.z - s.z)) < 0.5, abs(e.y - s.y) < 0.5 else { continue }
                 let dot = simd_dot(ra.endDirection, rb.startDirection)
-                if dot > best { best = dot; pick = b }
+                if abs(endWidth(roads[a]) - startWidth(roads[b])) < 0.5 {
+                    if dot > best { best = dot; pick = b }
+                } else if dot > bestAdd { bestAdd = dot; pickAdd = b }
             }
-            if let b = pick, let rb = plain[b] { next[a] = rb.startDirection; previous[b] = ra.endDirection }
+            pick = pick ?? pickAdd
+            if let b = pick, let rb = plain[b] { next[a] = rb.startDirection; previous[b] = ra.endDirection; predecessor[b] = a }
         }
-        return roads.indices.map {
+        let ribbons = roads.indices.map {
             RoadRibbon(centreline: lifted(roads[$0]), previous: previous[$0], next: next[$0],
                        width: roads[$0].laneWidthMetres, taper: roads[$0].startTaper)
         }
+        return (ribbons, predecessor)
     }
 
     private mutating func addRoad(_ road: RoadData, index: Int, ribbon: RoadRibbon?) {
@@ -180,6 +263,28 @@ struct RouteGeometry: Sendable {
                     sink.quad(.kerb, e(t0, 1), e(t1, 1), e(t1, 1, h), e(t0, 1, h), facing: rOut)
                 }
             }
+        }
+    }
+
+    /// Where a lane is added the carriageway steps out in one straight line. A kerb runs along that step, behind the
+    /// wide road's first edge, joining the narrow road's kerb to the wide road's kerb.
+    private mutating func addStepKerbs(narrow: RoadData, wide: RoadData, wideIndex: Int, narrowRibbon: RoadRibbon, wideRibbon: RoadRibbon) {
+        let h = Self.kerbHeight, w = Self.kerbWidth
+        let last = narrowRibbon.points.count - 1
+        let r = wideRibbon.right[0]
+        let fwd = simd_normalize(Vec3(r.z, 0, -r.x))
+        for (enabled, narrowOffset, wideOffset, sign) in [(narrow.kerbs.left && wide.kerbs.left, narrowRibbon.leftOffset[last], wideRibbon.leftOffset[0], -1.0),
+                                                           (narrow.kerbs.right && wide.kerbs.right, narrowRibbon.rightOffset[last], wideRibbon.rightOffset[0], 1.0)] where enabled {
+            guard abs(wideOffset) > abs(narrowOffset) + 0.05 else { continue }
+            let d = sign * w
+            /// Corner at lateral `o` (road's edge to its outer kerb face), `back` metres behind the step line, `lift` high.
+            func p(_ o: Double, _ back: Double, _ lift: Double) -> Vec3 { wideRibbon.edge(0, o, lift: lift) - fwd * back }
+            let mid = p((narrowOffset + wideOffset) / 2, 0, 0)
+            if clipper.covers(x: mid.x, z: mid.z, y: mid.y, excluding: wideIndex) { continue }
+            let o0 = narrowOffset + d, o1 = wideOffset + d
+            sink.quad(.kerb, p(o0, w, h), p(o1, w, h), p(o1, 0, h), p(o0, 0, h), facing: Self.up)
+            sink.quad(.kerb, p(o0, w, 0), p(o1, w, 0), p(o1, w, h), p(o0, w, h), facing: -fwd)
+            sink.quad(.kerb, p(o0, 0, 0), p(o1, 0, 0), p(o1, 0, h), p(o0, 0, h), facing: fwd)
         }
     }
 
@@ -401,19 +506,31 @@ struct RouteGeometry: Sendable {
         }
     }
 
-    /// One ground quad per tile that has content. Tiles with a trench get an adaptive grid that leaves the cut open.
+    /// One ground quad per tile that has content. A tile that a trench crosses is cut into a grid; each grid cell
+    /// keeps everything outside the trench footprint, clipped exactly to the wall base vertices (no gaps, no overlap).
     private mutating func addGround(_ route: RouteSectionData) {
-        var cut = Set<TileKey>()
-        for t in trenches {
-            for p in t.ribbon.points { cut.insert(TileSink.key(for: p)) }
+        var strips: [Strip] = []
+        for t in trenches { strips.append(contentsOf: t.strips()) }
+        let tileKeys = Array(sink.tiles.keys)
+        var byTile: [TileKey: [Strip]] = [:]
+        for s in strips {
+            let lo = TileSink.key(for: Vec3(s.lo.x, 0, s.lo.y)), hi = TileSink.key(for: Vec3(s.hi.x, 0, s.hi.y))
+            for x in lo.x...hi.x { for z in lo.z...hi.z { byTile[TileKey(x: x, z: z), default: []].append(s) } }
         }
         let half = TileSink.tileSize / 2
-        for key in sink.tiles.keys {
+        for key in tileKeys {
             let o = TileSink.origin(of: key)
-            if cut.contains(key) {
-                addGroundCell(centreX: o.x, centreZ: o.z, half: half)
-            } else {
-                addGroundQuad(centreX: o.x, centreZ: o.z, half: half)
+            guard let local = byTile[key] else { addGroundQuad(centreX: o.x, centreZ: o.z, half: half); continue }
+            let n = Self.groundGrid, cell = TileSink.tileSize / Double(n)
+            for gx in 0..<n {
+                for gz in 0..<n {
+                    let x0 = o.x - half + Double(gx) * cell, z0 = o.z - half + Double(gz) * cell
+                    let touching = local.filter { $0.lo.x < x0 + cell && $0.hi.x > x0 && $0.lo.y < z0 + cell && $0.hi.y > z0 }
+                    if touching.isEmpty { addGroundQuad(centreX: x0 + cell / 2, centreZ: z0 + cell / 2, half: cell / 2); continue }
+                    var pieces: [[Vec2]] = [[Vec2(x0, z0), Vec2(x0 + cell, z0), Vec2(x0 + cell, z0 + cell), Vec2(x0, z0 + cell)]]
+                    for s in touching { pieces = pieces.flatMap { Self.subtract(s.corners, from: $0) } }
+                    for p in pieces { addGroundPolygon(p) }
+                }
             }
         }
     }
@@ -423,24 +540,43 @@ struct RouteGeometry: Sendable {
         sink.quad(.ground, Vec3(x - h, y, z - h), Vec3(x + h, y, z - h), Vec3(x + h, y, z + h), Vec3(x - h, y, z + h), facing: Self.up)
     }
 
-    /// Quad-tree ground: whole cells outside every trench are one quad, cells inside are skipped, edge cells subdivide.
-    private mutating func addGroundCell(centreX x: Double, centreZ z: Double, half h: Double) {
-        var nearest = Double.infinity
-        var radius = 0.0
-        for t in trenches {
-            let d = Self.distance(from: Vec2(x, z), to: t.ribbon.points)
-            let r = t.halfWidth + Self.trenchGapSlack
-            if d - r < nearest - radius { nearest = d; radius = r }
+    /// A convex plan polygon as ground, fanned from its first vertex.
+    private mutating func addGroundPolygon(_ p: [Vec2]) {
+        guard p.count >= 3 else { return }
+        for i in 1..<(p.count - 1) {
+            sink.triangle(.ground, Vec3(p[0].x, Self.groundY, p[0].y), Vec3(p[i].x, Self.groundY, p[i].y), Vec3(p[i + 1].x, Self.groundY, p[i + 1].y), facing: Self.up)
         }
-        let halfDiagonal = h * 2.0.squareRoot()
-        if nearest - radius > halfDiagonal { addGroundQuad(centreX: x, centreZ: z, half: h); return }
-        if nearest + halfDiagonal < radius { return }
-        if h <= Self.trenchMinCell {
-            if nearest >= radius { addGroundQuad(centreX: x, centreZ: z, half: h) }
-            return
+    }
+
+    /// `polygon` minus the convex counter-clockwise `hole`, as convex pieces. Each hole edge splits off what lies outside it.
+    static func subtract(_ hole: [Vec2], from polygon: [Vec2]) -> [[Vec2]] {
+        var rest = polygon, out: [[Vec2]] = []
+        for k in 0..<hole.count {
+            let a = hole[k], b = hole[(k + 1) % hole.count]
+            func side(_ p: Vec2) -> Double { (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) }
+            let outside = clip(rest, side: side, keepNegative: true), inside = clip(rest, side: side, keepNegative: false)
+            if outside.count >= 3, abs(PolygonTriangulator.signedArea(outside)) > 1e-6 { out.append(outside) }
+            rest = inside
+            if rest.count < 3 { return out }
         }
-        let q = h / 2
-        for (dx, dz) in [(-q, -q), (q, -q), (q, q), (-q, q)] { addGroundCell(centreX: x + dx, centreZ: z + dz, half: q) }
+        return out
+    }
+
+    /// Sutherland-Hodgman against one line. The crossing point is computed from the endpoints in a fixed order, so
+    /// two neighbouring cells get bit-identical vertices on their shared edge.
+    private static func clip(_ poly: [Vec2], side: (Vec2) -> Double, keepNegative: Bool) -> [Vec2] {
+        var out: [Vec2] = []
+        for i in 0..<poly.count {
+            let p = poly[i], q = poly[(i + 1) % poly.count]
+            let sp = keepNegative ? -side(p) : side(p), sq = keepNegative ? -side(q) : side(q)
+            if sp >= 0 { out.append(p) }
+            if (sp > 0 && sq < 0) || (sp < 0 && sq > 0) {
+                let (u, v) = (p.x, p.y) < (q.x, q.y) ? (p, q) : (q, p)
+                let su = u == p ? sp : sq, sv = u == p ? sq : sp
+                out.append(u + (v - u) * (su / (su - sv)))
+            }
+        }
+        return out
     }
 
     /// Plan distance from `p` to the nearest point of a polyline.
