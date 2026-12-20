@@ -145,6 +145,24 @@ check_signing() {
   info "  ok    signed for distribution, App Store profile embedded"
 }
 
+# $1 = archived .app. Stop unless the entitlements are only the defaults (fail closed: unreadable = stop).
+check_entitlements() {
+  local app="$1" ent js rc=0 extra kag
+  ent=$(mktemp)
+  codesign -d --entitlements :- "$app" >"$ent" 2>/dev/null || rc=$?
+  if [[ $rc -ne 0 || ! -s "$ent" ]] || ! plutil -lint "$ent" >/dev/null 2>&1; then rm -f "$ent"; echo "testflight CHECK FAILED: the archived app's entitlements cannot be read" >&2; return 1; fi
+  js=$(plutil -convert json -o - "$ent" 2>/dev/null) || { rm -f "$ent"; echo "testflight CHECK FAILED: the archived app's entitlements cannot be read" >&2; return 1; }
+  rm -f "$ent"
+  extra=$(echo "$js" | jq -r 'keys[] | select(. != "application-identifier" and . != "com.apple.developer.team-identifier" and . != "get-task-allow" and . != "keychain-access-groups")' 2>/dev/null) \
+    || { echo "testflight CHECK FAILED: the archived app's entitlements cannot be read" >&2; return 1; }
+  if [[ -n "$extra" ]]; then
+    echo "testflight CHECK FAILED: entitlements beyond the defaults (not exported):" >&2; echo "$extra" | sed 's/^/  /' >&2; return 1; fi
+  kag=$(echo "$js" | jq -r --arg own "$TEAM.$BUNDLE_ID" '(."keychain-access-groups" // []) | if type=="array" then map(select(. != $own)) | length else 1 end' 2>/dev/null) \
+    || { echo "testflight CHECK FAILED: the archived app's entitlements cannot be read" >&2; return 1; }
+  [[ "$kag" == 0 ]] || { echo "testflight CHECK FAILED: keychain-access-groups lists something other than the app's own id" >&2; return 1; }
+  info "  ok    entitlements are only the defaults"
+}
+
 verify_app() { # $1 = .app path, $2 = expected build
   local app="$1" build="$2" bin fails=0 v
   local version; version=$(sed -n 's/^MARKETING_VERSION *= *//p' Config/App.xcconfig | tr -d '[:space:]')
@@ -160,7 +178,7 @@ verify_app() { # $1 = .app path, $2 = expected build
   local exe; exe=$(plist "$ip" CFBundleExecutable)
   bin="$app/$exe"
   # Fail closed: the main binary must exist, strings must succeed on every file, grep may only answer "found" or "not found".
-  local hits="" scanerr="" f sout rc pat='autopilot|worldDrive|worldPreview|worldFullscreen|DriveDebugView|debugStats'
+  local hits="" scanerr="" f sout rc pat='autopilot|worldDrive|worldPreview|worldFullscreen|DriveDebugView|debugStats|uiFreshSave|uiScenario|DebugLaunch'
   sout=$(mktemp)
   if [[ "$exe" == "<missing>" || ! -f "$bin" ]]; then scanerr="main binary not found"; fi
   if [[ -z "$scanerr" ]]; then
@@ -278,6 +296,7 @@ PL
     if grep -Eqi "provisioning|signing|certificate|code ?sign|No Accounts" "$dir/archive.log"; then signing_hint "the archive step"; fi
     die "archive failed (log: ${dir#$ROOT/}/archive.log)"
   fi
+  check_entitlements "$archive/Products/Applications/LondonDrive.app" || die "stopping before the export: entitlements are not the defaults"
   info "exporting ipa"
   rc=0
   xcodebuild -exportArchive -archivePath "$archive" -exportPath "$export" -exportOptionsPlist "$dir/ExportOptions.plist" \
