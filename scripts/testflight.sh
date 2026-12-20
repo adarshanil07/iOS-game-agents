@@ -253,9 +253,9 @@ signing_hint() { # $1 = step
   cat >&2 <<MSG
 testflight: $1 could not sign with what already exists on this Mac. This script does NOT pass -allowProvisioningUpdates,
 because with the API key that flag lets Xcode create or change certificates, provisioning profiles and App IDs in the
-developer account. For an App Store build Xcode needs an Apple Distribution certificate and an App Store profile for the
-bundle id. Either create them yourself in Xcode (Settings, Accounts, Manage Certificates; then a normal Product > Archive and
-Distribute once) or tell the producer to decide whether to allow that flag for one run.
+developer account. An App Store build needs an Apple Distribution certificate and an App Store profile for the bundle id.
+The two ways forward (you create them in Xcode, or you approve the API key for the export step) are in
+docs/release/testflight.md, "Two ways forward on App Store signing". The script does not choose for you.
 MSG
 }
 

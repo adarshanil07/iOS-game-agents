@@ -23,3 +23,14 @@ Harness (not in the repo): a throwaway git repo with a copy of the script, fake 
 
 ## Real `archive` run (end of round)
 ASC GET checks passed (app record found, 0 builds, 0 beta groups). The xcodebuild archive step signed with the existing development identity and succeeded. The export step stopped: `No signing certificate "iOS Distribution" found`. The Mac has only an Apple Development identity and no provisioning profiles. Export for App Store needs an Apple Distribution certificate plus an App Store profile for the bundle id. Without `-allowProvisioningUpdates` this cannot be done by the script; the flag with the API key would create the distribution certificate (or cloud-managed signing equivalent), the App Store profile and possibly change the App ID capabilities. Not added; producer decides.
+
+
+# T-056, fix round 2 (reduced scope, D-P17)
+
+No upload, no API-key signing; `-allowProvisioningUpdates` was not run or added anywhere.
+- Merged local `main` into the branch (no conflicts).
+- `check_entitlements` runs on the archived app before the export. It stops on any key beyond application-identifier, com.apple.developer.team-identifier, get-task-allow, keychain-access-groups (own id only), and when the entitlements cannot be read.
+- DEBUG string check now also matches uiFreshSave, uiScenario, DebugLaunch (T-055 C4). BuildLabel and PreviewRunSession not added.
+- Failure tests (modified script copy with a stub `codesign`, fixture .app; not in the repo): entitlements ok passes; codesign exits non-zero, prints nothing, prints junk, jq missing, an extra key (aps-environment), a second keychain group: all stop with a clear message. Strings uiFreshSave, uiScenario, DebugLaunch, autopilot fail the scan; clean binary, BuildLabel and PreviewRunSession pass.
+- Real `archive` run once: ASC GETs ok, archive signed with development identity, entitlements check passed, export stopped with `No signing certificate "iOS Distribution" found` and the clear message. No .ipa, nothing uploaded.
+- docs/release/testflight.md: new section "Two ways forward on App Store signing" (a: user creates certificate and profile in Xcode; b: user approves the API key for the export step, with what it can create or change). The script's signing hint now points there.

@@ -41,9 +41,25 @@ Tell us if anything crashes, stutters, is hard to read, or confuses you.
 1. Read the email or the build's status in TestFlight. "Invalid Binary" lists the reason (icon, privacy manifest, version, missing or wrong signing).
 2. A "build number already used" error means the clock-based number was not above an earlier upload. Run `archive` again (a new minute gives a new number).
 3. Fix the cause on a branch, get the gate green, and run `archive` again. Never edit the version by hand in the `.ipa` and never reuse an old `.ipa`.
-4. If signing fails: the script never passes `-allowProvisioningUpdates` (with the API key it can create or change certificates, profiles and App IDs). It stops and says which step (archive or export) could not sign. An App Store build needs an Apple Distribution certificate and an App Store profile for the bundle id on this Mac; create them in Xcode yourself, or the producer decides whether to allow the flag for one run.
+4. If signing fails: the script stops and says which step (archive or export) could not sign. It never passes `-allowProvisioningUpdates`. Before the export it also stops if the archived app's entitlements are anything beyond the defaults (application-identifier, team-identifier, get-task-allow, and keychain-access-groups for the app's own id) or cannot be read. See "Two ways forward on App Store signing" below.
 5. Still stuck: producer reports the exact message (not the key or Team ID) to the user.
 
 ## Known audit note
 
 The name audit on the `.app` hits entries 10 and 11 of the banned list. The script accepts only: entry 10 in the main executable; entry 11 in the main executable, `Assets.car` and `.png` files inside the app. Any other hit, any unknown audit log line, or a hit count that differs from the summary fails the archive. security-compliance should confirm this, or the app type behind entry 10 is renamed.
+
+## Two ways forward on App Store signing
+
+Where things stand: the archive step works with the development signing already on this Mac, and the entitlement check passes. The export step stops with `No signing certificate "iOS Distribution" found`. This Mac has an Apple Development identity but no Apple Distribution certificate and no App Store provisioning profile for the app. Nothing has been uploaded. Which way to go is the user's decision (D-P17).
+
+**(a) You create the distribution certificate and profile in Xcode.**
+- In Xcode, sign in under Settings > Accounts, select your team, and choose Manage Certificates. Add an Apple Distribution certificate.
+- Then do one Product > Archive and Distribute App for App Store Connect (export only) from Xcode. Xcode asks you before it creates the App Store profile for the bundle id.
+- The certificate and profile are then on this Mac, and `scripts/testflight.sh archive` can export without the API key being used for signing.
+- What it changes: it adds a distribution certificate to your developer account (accounts have a limit on how many) and an App Store profile. It happens under your own login, with your own prompts.
+
+**(b) You approve Xcode using the API key for signing in the export step.**
+- This means running the export with `-allowProvisioningUpdates` and the API key (key path, key id, issuer id). It needs your explicit approval, and the script does not do it today; a change to the script would be needed.
+- What it can create or change in the developer account: an Apple Distribution certificate (or a cloud-managed one) if none exists; an App Store provisioning profile for the bundle id; and the App ID's capabilities, if the app's entitlements differ from what the App ID has. It can also renew an expired or missing profile.
+- It cannot be previewed. Changes in the account are not undone by deleting the local files, and certificate counts are limited.
+- The entitlement check and all other checks in the script stay as they are in either path.
