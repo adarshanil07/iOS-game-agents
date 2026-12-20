@@ -19,10 +19,10 @@ private struct TopDownIndex {
 
     static func key(_ x: Int, _ z: Int) -> Int64 { Int64(x) << 32 ^ Int64(z & 0xffff_ffff) }
 
-    init(_ sink: TileSink) {
+    init(_ sink: TileSink, only: SurfaceKind? = nil) {
         for (key, kinds) in sink.tiles {
             let o = TileSink.origin(of: key)
-            for batch in kinds.values {
+            for (kind, batch) in kinds where only == nil || kind == only {
                 for t in stride(from: 0, to: batch.indices.count, by: 3) {
                     let i = batch.indices[t]
                     guard batch.normals[Int(i)].y > 0.05 else { continue }
@@ -75,5 +75,33 @@ private struct TopDownIndex {
             }
         }
         #expect(misses.isEmpty, "uncovered: \(misses)")
+    }
+}
+
+@Suite struct LaneAddKerbTests {
+    @Test("T-076: at every lane add the carriageway edge is one line and a kerb joins the narrow kerb to the wide kerb")
+    func laneAddEdgeAndKerbAreContinuous() throws {
+        let route = try loadR1S1()
+        let adds = RouteGeometry.laneAdds(route.roads)
+        #expect(adds.count >= 3, "r1s1 has lane adds at rt05/rt06, rt06/rt07 and rt19/rt20")
+        let ribbons = RouteGeometry.joinedRibbons(route.roads)
+        let geometry = RouteGeometry(route: route)
+        let kerbs = TopDownIndex(geometry.sink, only: .kerb)
+        for add in adds {
+            let a = try #require(ribbons[add.narrow]), b = try #require(ribbons[add.wide])
+            let n = a.points.count - 1
+            // Same mitred direction on both sides of the joint: the step is a straight line across.
+            #expect(simd_length(a.right[n] - b.right[0]) < 1e-9, "\(route.roads[add.wide].id)")
+            for sign in [-1.0, 1.0] {
+                let oa = (sign < 0 ? a.leftOffset[n] : a.rightOffset[n]), ob = (sign < 0 ? b.leftOffset[0] : b.rightOffset[0])
+                let fwd = simd_normalize(Vec3(b.right[0].z, 0, -b.right[0].x))
+                // Behind the step line, between the narrow kerb's outer face and the wide kerb's outer face.
+                for k in 1...7 {
+                    let o = oa + (ob - oa) * Double(k) / 8 + sign * RouteGeometry.kerbWidth / 2
+                    let q = b.edge(0, o) - fwd * (RouteGeometry.kerbWidth / 2)
+                    #expect(kerbs.covered(Vec2(q.x, q.z)), "step kerb missing at \(route.roads[add.wide].id) side \(sign)")
+                }
+            }
+        }
     }
 }

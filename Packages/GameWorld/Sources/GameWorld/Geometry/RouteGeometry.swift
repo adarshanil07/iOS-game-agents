@@ -93,6 +93,10 @@ struct RouteGeometry: Sendable {
             if Task.isCancelled { return }
             addRoad(road, index: i, ribbon: ribbons[i])
         }
+        for add in Self.laneAdds(route.roads) {
+            guard let narrow = ribbons[add.narrow], let wide = ribbons[add.wide] else { continue }
+            addStepKerbs(narrow: route.roads[add.narrow], wide: route.roads[add.wide], wideIndex: add.wide, narrowRibbon: narrow, wideRibbon: wide)
+        }
         for b in route.buildings { addBuilding(b) }
         // Duplicate building ids in the data keep the first; they must never trap.
         let byBuilding = Dictionary(route.buildings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -130,32 +134,51 @@ struct RouteGeometry: Sendable {
 
     /// One ribbon per road. A ground road whose end meets another's start (a roundabout ring, a split road) is mitred
     /// with it so the two share an edge; reversed twins and sharp turns are left alone.
-    static func joinedRibbons(_ roads: [RoadData]) -> [RoadRibbon?] {
+    static func joinedRibbons(_ roads: [RoadData]) -> [RoadRibbon?] { joins(roads).ribbons }
+
+    /// Lane adds on the carriageway: `narrow` ends where the wider `wide` begins (same role, no taper in the data).
+    static func laneAdds(_ roads: [RoadData]) -> [(narrow: Int, wide: Int)] {
+        let j = joins(roads)
+        return roads.indices.compactMap { b in
+            guard let a = j.predecessor[b], roads[b].laneWidthMetres > roads[a].laneWidthMetres + 0.5 else { return nil }
+            return (a, b)
+        }
+    }
+
+    private static func joins(_ roads: [RoadData]) -> (ribbons: [RoadRibbon?], predecessor: [Int?]) {
         // A tapered road has an extra ribbon point, but the plain ribbons are used only for directions at the ends.
         let plain = roads.map { RoadRibbon(centreline: lifted($0)) }
         var previous = [Vec2?](repeating: nil, count: roads.count), next = previous
+        var predecessor = [Int?](repeating: nil, count: roads.count)
         // `a` ends at its lane width; `b` starts at its widest drivable edges, so a lane drop's taper joins its wider road.
         func endWidth(_ r: RoadData) -> Double { r.laneWidthMetres }
         func startWidth(_ r: RoadData) -> Double {
             let e = r.drivableEdges(atDistance: 0)
             return e.right - e.left
         }
+        /// A lane add (the next carriageway section is wider) is mitred too, so the step sits on one straight line.
+        func widthsMeet(_ a: RoadData, _ b: RoadData) -> Bool {
+            if abs(endWidth(a) - startWidth(b)) < 0.5 { return true }
+            let carriageway = (a.role == .route && b.role == .route) || (a.role == .opposing && b.role == .opposing)
+            return carriageway && startWidth(b) > endWidth(a)
+        }
         for a in roads.indices {
             guard let ra = plain[a], isLowSurface(roads[a]) else { continue }
             var best = 0.3, pick: Int?
             for b in roads.indices where b != a && previous[b] == nil { // one-to-one: a road already claimed keeps its first predecessor
-                guard let rb = plain[b], isLowSurface(roads[b]), abs(endWidth(roads[a]) - startWidth(roads[b])) < 0.5,
+                guard let rb = plain[b], isLowSurface(roads[b]), widthsMeet(roads[a], roads[b]),
                       let e = ra.points.last, let s = rb.points.first,
                       simd_length(Vec2(e.x - s.x, e.z - s.z)) < 0.5, abs(e.y - s.y) < 0.5 else { continue }
                 let dot = simd_dot(ra.endDirection, rb.startDirection)
                 if dot > best { best = dot; pick = b }
             }
-            if let b = pick, let rb = plain[b] { next[a] = rb.startDirection; previous[b] = ra.endDirection }
+            if let b = pick, let rb = plain[b] { next[a] = rb.startDirection; previous[b] = ra.endDirection; predecessor[b] = a }
         }
-        return roads.indices.map {
+        let ribbons = roads.indices.map {
             RoadRibbon(centreline: lifted(roads[$0]), previous: previous[$0], next: next[$0],
                        width: roads[$0].laneWidthMetres, taper: roads[$0].startTaper)
         }
+        return (ribbons, predecessor)
     }
 
     private mutating func addRoad(_ road: RoadData, index: Int, ribbon: RoadRibbon?) {
@@ -209,6 +232,28 @@ struct RouteGeometry: Sendable {
                     sink.quad(.kerb, e(t0, 1), e(t1, 1), e(t1, 1, h), e(t0, 1, h), facing: rOut)
                 }
             }
+        }
+    }
+
+    /// Where a lane is added the carriageway steps out in one straight line. A kerb runs along that step, behind the
+    /// wide road's first edge, joining the narrow road's kerb to the wide road's kerb.
+    private mutating func addStepKerbs(narrow: RoadData, wide: RoadData, wideIndex: Int, narrowRibbon: RoadRibbon, wideRibbon: RoadRibbon) {
+        let h = Self.kerbHeight, w = Self.kerbWidth
+        let last = narrowRibbon.points.count - 1
+        let r = wideRibbon.right[0]
+        let fwd = simd_normalize(Vec3(r.z, 0, -r.x))
+        for (enabled, narrowOffset, wideOffset, sign) in [(narrow.kerbs.left && wide.kerbs.left, narrowRibbon.leftOffset[last], wideRibbon.leftOffset[0], -1.0),
+                                                           (narrow.kerbs.right && wide.kerbs.right, narrowRibbon.rightOffset[last], wideRibbon.rightOffset[0], 1.0)] where enabled {
+            guard abs(wideOffset) > abs(narrowOffset) + 0.05 else { continue }
+            let d = sign * w
+            /// Corner at lateral `o` (road's edge to its outer kerb face), `back` metres behind the step line, `lift` high.
+            func p(_ o: Double, _ back: Double, _ lift: Double) -> Vec3 { wideRibbon.edge(0, o, lift: lift) - fwd * back }
+            let mid = p((narrowOffset + wideOffset) / 2, 0, 0)
+            if clipper.covers(x: mid.x, z: mid.z, y: mid.y, excluding: wideIndex) { continue }
+            let o0 = narrowOffset + d, o1 = wideOffset + d
+            sink.quad(.kerb, p(o0, w, h), p(o1, w, h), p(o1, 0, h), p(o0, 0, h), facing: Self.up)
+            sink.quad(.kerb, p(o0, w, 0), p(o1, w, 0), p(o1, w, h), p(o0, w, h), facing: -fwd)
+            sink.quad(.kerb, p(o0, 0, 0), p(o1, 0, 0), p(o1, 0, h), p(o0, 0, h), facing: fwd)
         }
     }
 
