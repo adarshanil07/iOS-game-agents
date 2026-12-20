@@ -94,4 +94,31 @@ final class DeviceCheckQAUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// Item 3: drives whatever build is installed under the app's bundle id (Release or 9+), passing the Debug launch
+    /// arguments, which must change nothing. Install the build first (simctl install), run with QA_C=1.
+    @MainActor func testC4_installedBuildStartsARun() throws {
+        try XCTSkipUnless(enabled, "QA_C=1")
+        let app = XCUIApplication(bundleIdentifier: "com.adarshanil.londondrive")
+        app.launchArguments = ["-uiFreshSave", "YES", "-autopilot", "YES", "-uiScenario", "results", "-uiHoldMessage", "YES"]
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.launch()
+        shot("c4-launch")
+        let cont = app.buttons["creditsContinue"]
+        if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+        _ = app.descendants(matching: .any)["countdown"].waitForExistence(timeout: 120); shot("c4-countdown")
+        let pause = app.buttons["Pause"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 60), "no run HUD")
+        Thread.sleep(forTimeInterval: 6); shot("c4-hud-6s")
+        XCTAssertFalse(app.descendants(matching: .any)["results"].exists, "scenario argument changed the Release build")
+        pause.waitUntilHittable("Pause"); pause.tap()
+        for n in ["Resume", "Restart", "Reset car", "Settings", "Quit"] { XCTAssertTrue(app.buttons[n].waitForExistence(timeout: 10), "\(n) missing") }
+        app.buttons["Quit"].tap(); let q = app.descendants(matching: .any)["Quit run"]; q.waitUntilHittable("Quit run"); q.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["menu"].waitForExistence(timeout: 30), "no menu")
+        shot("c4-menu")
+        let play = app.buttons["Time Trial"]; XCTAssertTrue(play.waitForExistence(timeout: 20)); play.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["countdown"].waitForExistence(timeout: 120), "second run did not start")
+        shot("c4-second-run")
+        XCTAssertTrue(pause.waitForExistence(timeout: 60))
+    }
 }
