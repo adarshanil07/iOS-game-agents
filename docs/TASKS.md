@@ -415,12 +415,40 @@ acceptance:
 - The player's route, medal distances, cameras, vans and signals are unchanged; cut side roads end in a closure the player can see
 
 ## T-052 DEBUG autopilot reaches the finish
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift, Packages/GameWorld/Tests/GameWorldTests/**, docs/reports/T-052-gameplay-engineer.md
 depends: T-027
 acceptance:
 - With the DEBUG autopilot a full r1s1 run through RunSession ends .finished within the time cap; a headless test proves it
 - It stays on the route (no closed slip roads) and yields to traffic and red lights; nothing of it is in a Release build
+
+## T-057 Lane drops taper instead of ending in a wall: contract
+owner: technical-architect · status: doing
+paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-057-technical-architect.md
+depends: T-052
+spec: docs/reports/T-052-gameplay-engineer.md (lane scan). r1s1 drops: 1750 m rt08->rt09 5->3 lanes, 3807 m rt14->rt15 3->2 lanes
+acceptance:
+- One shared, pure rule gives the drivable left and right edge of a road at any distance, including a taper after a lane drop; physics and rendering both use it
+- Old route files, saves and pinned digests still decode; roads without a drop are unchanged
+
+## T-058 Lane drops taper: driving, route data and rendering
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, tools/MapPipeline/**, data/routes/r1s1.route.json, Packages/GameWorld/Sources/GameWorld/Geometry/**, matching Tests/**, docs/reports/T-058-gameplay-engineer.md
+depends: T-057, T-043
+acceptance:
+- Holding any lane through every lane drop on r1s1 at 22 and 30 m/s on an empty road gives no wall contact when the driver merges within the taper; a car that never merges meets an angled kerb (a scrape), not a wall across the lane
+- The visible tarmac and kerbs match the drivable edge within 0.1 m; screenshots from the driver's seat at both drops
+- The T-052 lane scan covers the full length of every road, with no 2 m exception
+
+## T-059 Gate times the benchmarks without other tests competing
+owner: technical-architect · status: done
+paths: scripts/gate.sh, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-059-technical-architect.md
+depends: none
+spec: measured 2026-12-19 on merge/m1-b: dual-road benchmark alone passes 3/3; whole TrafficAI bundle in parallel 0.39 to 0.60 ms; whole bundle serial 0.147 ms. Limit 0.5 ms
+acceptance:
+- Timing tests run with no other test in the same process competing for the CPU; every test still runs and any failure still fails the gate
+- No timing bound, assertion or test is loosened, skipped or retried until green; a benchmark that is too slow still fails the gate (shown by a temporary change)
+- The gate fails if the benchmark step matches zero tests; the gate is at most about 30 s slower
 
 ## T-055 Security audit before internal TestFlight
 owner: security-compliance · status: doing
@@ -446,7 +474,7 @@ acceptance:
 - Head and tail lamps no longer share a plane with the body on any vehicle; nothing else in the models changes
 
 ## T-043 Junction surfaces: continuous roundabout and no kerbs across junctions
-owner: gameplay-engineer · status: review
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/RouteGeometryTests.swift, docs/reports/T-043-gameplay-engineer.md, docs/reports/screens/T-043-*
 depends: T-027
 spec: docs/GDD.md §9.1 (Charlie Brown's Roundabout), docs/reports/T-027-code-reviewer.md
@@ -569,3 +597,29 @@ spec: docs/reports/T-020-T-021-security-compliance.md §1 should
 acceptance:
 - Real names replaced with spin-off ids or generic words; audit over docs/ (excluding screenshots) gives 0 hits
 - SECURITY.md gains: leaderboards never submit values read from the save
+
+## T-060 Lane taper follow-ups
+owner: gameplay-engineer · status: todo (not blocking the internal TestFlight build)
+paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, Packages/GameCore/Tests/**, tools/MapPipeline/**
+depends: T-058a
+spec: T-058a and T-057 code reviews, 2026-12-20
+acceptance:
+- taperNormal picks by distance, then segment index, then the taper rule, so the result never depends on visit order; a test covers a tie at a bend
+- A barrier hit scans for a taper once per tick; tests cover rt15's normal, and no normal near the ends of rt08 and rt14
+- The pipeline fails on an edge crossing a taper, counts prop radius, and throws when a lane drop's road ends do not meet; the decoder's taper length check allows 1e-6 m of rounding
+
+## T-061 Version stamp on run logs and ghosts
+owner: technical-architect · status: todo (must land before ghosts or leaderboards ship)
+paths: Packages/GameCore/Sources/CoreContracts/**, docs/DECISIONS.md
+depends: none
+spec: T-058a code review: road or rules changes make an old run log replay differently
+acceptance:
+- Run logs and ghosts carry a rules and route-data version; a mismatch is refused with a clear reason
+
+## T-062 Gate timing scan follow-ups
+owner: technical-architect · status: todo (not blocking)
+paths: scripts/gate.sh, docs/ARCHITECTURE.md
+depends: T-059
+spec: T-059 code review, 2026-12-20
+acceptance:
+- The clock scan also covers test-support sources; the gate fails if any scheme has parallelizable = "YES"

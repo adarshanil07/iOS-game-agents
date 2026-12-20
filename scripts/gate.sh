@@ -27,10 +27,37 @@ fi
 
 echo "GATE: $CONTAINER · scheme $SCHEME · $SIM · $CONFIG"
 
-# Fast pure-logic tests first, if GameCore exists (runs on the Mac, no simulator).
-CORE_STATUS="skipped"
+# Fast pure-logic tests first, if GameCore exists (runs on the Mac, no simulator), in two runs (D-A20):
+#   timed: every test bundle whose sources read a clock, one test at a time, so no other test skews a benchmark;
+#   rest:  every other bundle, in parallel. `--filter` and `--skip` take the same pattern, so nothing falls between.
+# `swift test` exits 0 when a filter matches nothing, so each run must report exactly the tests that were listed.
+CORE_STATUS="skipped"; CORE_NOTES=""
+CORE_LOG="build/logs/gate-core.log"; CORE_LIST="build/logs/gate-core-tests.txt"
+CLOCKS='ContinuousClock|SuspendingClock|DispatchTime|CFAbsoluteTimeGetCurrent|CACurrentMediaTime|mach_(absolute|continuous)_time|clock_gettime|systemUptime|(^|[^A-Za-z0-9_])Date\(\)'
+core_run() { # label, expected test count, swift test arguments...
+  local label="$1" want="$2" got rc; shift 2
+  swift test --package-path Packages/GameCore --skip-build "$@" >"$CORE_LOG" 2>&1; rc=$?
+  cat "$CORE_LOG" >>"$LOG"
+  got=$(perl -ne '$n += $1 if /Test run with (\d+) tests?\b/; END { print $n+0 }' "$CORE_LOG")
+  CORE_NOTES="$CORE_NOTES · $label $got/$want"
+  [[ $rc -eq 0 && "$want" -gt 0 && "$got" -eq "$want" ]] || CORE_STATUS="FAIL"
+}
 if [[ -f Packages/GameCore/Package.swift ]]; then
-  if swift test --package-path Packages/GameCore >>"$LOG" 2>&1; then CORE_STATUS="pass"; else CORE_STATUS="FAIL"; fi
+  CORE_STATUS="pass"
+  if swift build --build-tests --package-path Packages/GameCore >>"$LOG" 2>&1 &&
+     swift test list --skip-build --package-path Packages/GameCore >"$CORE_LIST" 2>>"$LOG"; then
+    TIMED=$(grep -rlE --include='*.swift' "$CLOCKS" Packages/GameCore/Tests | cut -d/ -f4 | sort -u)
+    # Each timed bundle must list tests; with no timed bundle at all the pattern is empty and the gate fails.
+    for t in ${TIMED:-none}; do
+      grep -q "^$t\." "$CORE_LIST" || { CORE_STATUS="FAIL"; CORE_NOTES="$CORE_NOTES · timed bundle $t lists no tests"; }
+    done
+    PATTERN="^($(echo "${TIMED:-none}" | paste -sd'|' -))\\."
+    ALL_N=$(grep -cE '^[A-Za-z0-9_]+\.' "$CORE_LIST"); TIMED_N=$(grep -cE "$PATTERN" "$CORE_LIST")
+    core_run "timed, serial ($(echo $TIMED))" "$TIMED_N" --no-parallel --filter "$PATTERN"
+    core_run "rest, parallel" "$((ALL_N - TIMED_N))" --skip "$PATTERN"
+  else
+    CORE_STATUS="FAIL"; CORE_NOTES=" · build or test listing failed"
+  fi
 fi
 
 # Full build + tests on the simulator. Warnings are errors via build settings set by the architect.
@@ -97,7 +124,7 @@ ERRORS=$(grep -E '(^|: )error: ' "$LOG" | sort -u)
 WARNINGS=$(grep -E ': warning: ' "$LOG" | sort -u)
 FAILED_TESTS=$(grep -E "(Test Case .* failed|✘ Test .* failed|Test .* failed after)" "$LOG" | sort -u)
 
-echo "GameCore tests (macOS): $CORE_STATUS"
+echo "GameCore tests (macOS): $CORE_STATUS$CORE_NOTES"
 echo "Bundles (passed/total): $BUNDLES"
 [[ -n "$MISSING" ]] && echo "TEST TARGETS THAT DID NOT RUN: $MISSING"
 if [[ -n "$ERRORS" ]]; then echo "ERRORS ($(echo "$ERRORS" | wc -l | tr -d ' ')), first 15:"; echo "$ERRORS" | head -15; fi
