@@ -62,3 +62,21 @@ picture: docs/reports/screens/T-032-blue-car-close-pass.png, T-032-lorry-beside-
 
 ## Known issue (not a blocker)
 - BUG-T032-01: r1s1.route.json carries the old attribution text ("© OpenStreetMap contributors, ODbL"). Already tracked as T-020d. The credits screen shows the correct full text too.
+
+# Part B (internal TestFlight check) - qa-engineer, branch task/T-032-part-b at 7450c91
+Simulator numbers only. Debug build for runs on iPhone 17e (iOS 27.3), Release builds for the simulator (arm64 + x86_64) for items 4 and 7.
+
+## Item 4: Release and 9+ builds (done)
+- Release and Release with COMPETITIVE_CONDITION=NINE_PLUS_BUILD both build: BUILD SUCCEEDED, zero compiler warnings (only the Xcode tool notice "appintentsmetadataprocessor: Metadata extraction skipped, no AppIntents.framework" which is not a code warning).
+- `strings -a` on both Release binaries: no match for autopilot, uiFreshSave, uiScenario, DebugLaunch, "Slip Away", "internal build". DEBUG launch arguments are compiled out (AppServices.swift, DebugLaunch is `#if DEBUG`).
+- 9+ binary: otool -L shows no GameKit (the 13+ Release binary does not link GameKit either, nothing uses it yet).
+- "Internal build" label in Release: the HUD label "Slip Away · internal build" (BuildLabel, RootView.swift:298) is DEBUG only and is an empty view in Release. The MENU still shows the working title "Slip Away" with the subtitle "Internal build" (Screens.swift:243-245), not DEBUG-gated, in Release and in 9+. Accepted for internal TestFlight (working title is known); must go before external.
+- Note: Release is built with `-profile-generate -profile-coverage-mapping` (seen in the swiftc line of the log). Probably the scheme's code-coverage setting; irrelevant for archive but Release numbers in this check are slightly slower than a real archive.
+
+## Item 7: name audit (done)
+`tools/MapPipeline/.build/release/map-pipeline audit --banned secrets/banned-names.txt <Release .app>` on both builds: 58 files, 6 hits each, only entries 10 and 11 (entry 11: AppIcon60x60@2x.png, Assets.car, binary, two WorldAssets textures kerb/road, byte matches of a short name in binary data; entry 10: binary). Both are the accepted exceptions of T-055. Audit of `strings -n 8` of both binaries (readable runs of 8 or more characters): 0 hits. No other entry hit. Names were not printed.
+
+## Item 3 and 2 evidence: real run on 17e, autopilot at 45 mph (Debug), 111 frames at 2.5 s
+- Whole run 0 to 4:33 : no crash, no ticket, no stop below 40 mph. Speed dips 44, 41, 40 mph around 3:29 to 3:37 (clock) only; recovers to 45 within 5 s. Cars at 3.7 to 4.3 km pass on the left or sit ahead in the queue; no car cut into the player lane in any frame. T-072 looks fixed in this run (one run, one speed, autopilot only: a human at 50 mph is not covered).
+- Cars overtaking on the left fill up to a third of the frame (3:32, 3:47, 4:18) and overlap the speedometer ring; HUD draws on top and stays readable.
+- QA-A2 is fixed: the camera warning now shows "Cameras check your speed" under 50 mph.

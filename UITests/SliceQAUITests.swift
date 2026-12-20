@@ -134,6 +134,8 @@ final class SliceQAUITests: XCTestCase {
             } else { Thread.sleep(forTimeInterval: 0.05) }
         }
         shot("T-032-results")
+        Thread.sleep(forTimeInterval: 3)  // T-032b: medal and "New best!" animate in after the card appears
+        shot("T-032-results-late")
     }
 
     /// Opt-in (QA_TIMINGS=1): time from tapping Time Trial to the countdown, three runs in a row (Debug build).
