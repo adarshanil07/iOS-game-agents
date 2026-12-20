@@ -143,3 +143,30 @@ The export still needs a distribution certificate and profile, which is the user
 | B9 | Open: full release audit, including guidelines, age rating, privacy labels, age laws, DPIA and name searches |
 
 Part 1 "should" list: C6 done. C4 mostly done (debug names added; no readable-text check for entries 10 and 11). C1, C2, C3 and C5 open (T-065). C7 open, CREDITS.md unchanged.
+
+---
+
+# Part 3: delta on the final release commit
+2026-12-20 · audited: `ca566c30c97206e88e4927df1ac4d51b508a80fb` (diff from `7450c91`; code identical to `03ff52a`) and Release simulator builds made from it (Xcode 27.3, unsigned).
+
+**Verdict: APPROVE `ca566c3` for internal TestFlight.** It also covers later commits that only touch `docs/`. Any change to code, data, Config, assets or scripts needs a new look. Not approved for external TestFlight or the App Store.
+**Push: safe as to content.** Local `main` at this commit contains everything on GitHub `main` (`1f7275e`), so no force is needed.
+
+| Item | Result |
+|---|---|
+| Code since `7450c91` | pass: only road and ground geometry, debug camera positions, and tests. Saves, coins, privacy, data, assets, CREDITS, Config, scripts and the Xcode project are unchanged |
+| Screenshots (28 new) | pass: looked at all; no real names, logos or personal data; no location or path in the files |
+| Name audit on the app | pass: 53 files, 51 names, the same 6 accepted hits (entries 10 and 11) |
+| Debug code | pass: no debug strings; no `DebugLaunch`, autopilot or world preview symbols |
+| `testflight.sh verify-app` | passes except entitlements, which an unsigned build cannot show. Give it an absolute path: a relative one makes the name audit fail falsely |
+| Secrets | pass: 235 unpushed commits, 559 new file versions and 458 tracked files. No Team ID, key ID, issuer ID, key or token; only the made-up `app_key`. Name hits are entry 10 only (the ordinary word or the app class name) |
+| R-19 | unchanged: real shop names are already in the public history; this push neither worsens nor fixes that |
+
+**Correction to part 2:** it says the app holds no local path. An ordinary Release `build` does: test-coverage data and debug symbols put this Mac's user name and folder paths in the binary, and a plain `strings` search misses them. Xcode's settings for `archive` turn the coverage mapping off and strip symbols. A build with those settings had no such path and passed the same checks. I did not make an archive, so confirm on the real one: `grep -ac /Users/ <archived app>/LondonDrive` should print 0. Never upload a plain `build` product.
+
+## QA findings
+- **T-080, memory grows about 15 MB per run: does not block internal testers.** No data leaves the app and nothing is paid wrongly. The worst case is that iOS closes the app after many runs and the current run is lost. Tell testers to restart the app after long sessions. Measured in Debug on a simulator only. Fix before external.
+- **T-066, portrait on iPad: no security reason to block.** B1 still applies: iPad testers use one window.
+- **T-066 may stop the upload itself.** The built Info.plist lists landscape only for iPad and has no `UIRequiresFullScreen`. Apple's upload check has rejected such apps (error ITMS-90474), not just warned. The sources I found are old, so I cannot say whether it still applies with the iOS 27 SDK. If it is rejected, technical-architect sets `UIRequiresFullScreen` to YES or allows all four iPad orientations. Either is a Config change and needs a new commit, gate and delta check. Source: https://developer.apple.com/forums/thread/19215
+
+Open items B1 to B9 and the open "should" items are unchanged. App Store signing (D-P17) is still the user's decision.
