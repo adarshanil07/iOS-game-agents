@@ -110,7 +110,7 @@ growth-liveops proposes 5 names with App Store availability checks and no trade 
 
 ## Producer decisions (gaps the brief left open; the user can overrule at the checkpoint)
 
-- **Devices:** universal iPhone + iPad build, landscape only. iPhone is the target; iPad gets the same game scaled, no iPad-only work.
+- **Devices:** universal iPhone + iPad build, landscape (iPad also allows portrait, an App Store rule, D-A21). iPhone is the target; iPad gets the same game scaled, no iPad-only work.
 - **Driving rules:** UK left-hand traffic, right-hand-drive cars, mph everywhere, UK English spelling.
 - **Controls:** the designer proposes; default on-screen touch (steer + accelerate/brake) with tilt as an option.
 - **Offline:** every single-player mode works fully offline. Game Center and ads are optional extras.

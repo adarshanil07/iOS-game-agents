@@ -26,7 +26,7 @@ A friendly, non-violent arcade driving game on real London roads: weave through 
 ## 3. Controls, camera and scale
 
 ### 3.1 Orientation and devices
-Landscape only (`controls.json: orientation`). Universal iPhone and iPad build; iPad shows the same game scaled (Producer decision). Left-hand traffic, right-hand-drive cars, mph everywhere, UK English.
+iPhone landscape only (`controls.json: orientation`); iPad is designed for landscape but also works in portrait, because the App Store expects every iPad orientation (D-A21). Universal iPhone and iPad build; iPad shows the same game scaled (Producer decision). Left-hand traffic, right-hand-drive cars, mph everywhere, UK English.
 
 ### 3.2 World scale
 - **1 unit = 1 metre. The map is 1:1 with the real road** (`world.json: mapScale`). No scaling (see Decision log D-02).
