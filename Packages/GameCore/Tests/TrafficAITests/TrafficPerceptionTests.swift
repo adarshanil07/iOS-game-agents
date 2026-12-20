@@ -156,6 +156,33 @@ import CoreTestSupport
         #expect(lead.speed == 3)
     }
 
+    @Test("T-072 round 3: the player standing just inside the third road, behind a 34.9 m middle road, is a leader for a car 22 m/s on the first")
+    func playerTwoJointsAhead() throws {
+        var d = try TrafficDirector(tuning: realTrafficTuning(), mphToMps: mphToMps)
+        d.joints = [[JointLink(nextSlot: 1, nextLane: 0, length: 100)], [JointLink(nextSlot: 2, nextLane: 0, length: 34.9)], [JointLink(length: 100)]]
+        d.cars = [car(lane: 0, at: 80, speed: 22)]
+        d.obstacles = [player(road: "side", lane: 0, at: 4, speed: 0)]
+        d.fillScratch()
+        let lead = try #require(d.leader(ofCar: 0, in: 0))
+        // Player centre is 100 + 34.9 + 4 = 138.9 m on, car centre 80: bumper gap 58.9 - 4.
+        #expect(abs(lead.gap - (138.9 - 80 - 4)) < 1e-9)
+        #expect(lead.speed == 0)
+    }
+
+    @Test("T-072 round 3: a player in another lane of the middle road who runs on into the car's lane of the third road is a leader too")
+    func playerProjectingTwoJointsAhead() throws {
+        var d = try TrafficDirector(tuning: realTrafficTuning(), mphToMps: mphToMps)
+        // Road a lane 0 -> b lane 0 -> c lane 0; road b lane 1 -> c lane 0 as well (a lane that merges).
+        d.joints = [[JointLink(nextSlot: 1, nextLane: 0, length: 100)],
+                    [JointLink(nextSlot: 2, nextLane: 0, length: 34.9), JointLink(nextSlot: 2, nextLane: 0, length: 34.9, nextWidth: 3.65, nextLaneCount: 1)],
+                    [JointLink(length: 100)]]
+        d.cars = [car(lane: 0, at: 80, speed: 22)]
+        d.obstacles = [player(road: "b", lane: 1, at: 30, speed: 0)]
+        d.fillScratch()
+        let lead = try #require(d.leader(ofCar: 0, in: 0))
+        #expect(abs(lead.gap - (100 + 30 - 80 - 4)) < 1e-9)
+    }
+
     @Test("T-072 review: laneIsClear(braking:) asks for the other car's stopping room, not the fixed gaps")
     func brakingGapRule() throws {
         let r = road

@@ -33,3 +33,10 @@ Tests: `TrafficFairMergeTests` (3 van seeds no contact; 7 other traffic seeds no
 - Full `swift test` for GameCore (--no-parallel) passes.
 
 Not verified: simulator/app run (GameCore only); human play (autopilot only); other sections than r1s1; the player's real braking rate (the rule assumes the comfortable rate, the test brakes at the hard rate 1 s late); a third joint ahead or behind.
+
+## Round 3
+
+- The player obstacle loop in `leader` now looks two joints ahead like `shift`: a player on the middle road whose lane runs on into the car's lane of the third road counts as a leader. Test `playerProjectingTwoJointsAhead` failed first, passes now. `playerTwoJointsAhead` (car 22 m/s, standing player 4 m into the third road, 34.9 m middle road) already passed: the scratch scan sees a player in its own lane two joints ahead; only the projecting case was missing. Same 200 m look-ahead limit; no allocation added.
+- `TrafficPlayerReactionTests`: the simulated player now brakes at comfortableBrakeMps2 after 1 s and the smallest gap must stay >= minGapMetres - 0.1. It passed without any rule change (gaps 5-300 m, car accel 0 and 2, car speeds 8-20), so the rule is sound for the comfortable rate.
+- Measured again (careful autopilot, 3600-3900 m window): 0 contacts on all 8 traffic seeds, no stall over 4 s (longest 2.6 s), 13.2 s total under 2 m/s (was 14.1). Finish times 263.5 / 266.5 / 263.0 / 264.4 / 268.9 / 266.0 / 261.1 / 266.9 (1406001 / 1406002 / 1406003 / 777 / 4242 / 90210 / 31337 / 555), unchanged.
+- Step time, 40 vehicles: 0.157 ms (quietest of 5 batches, bound 0.5 ms; timing is noisy on a loaded Mac, earlier 0.107-0.141).

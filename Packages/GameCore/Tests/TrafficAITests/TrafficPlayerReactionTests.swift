@@ -20,14 +20,14 @@ import CoreTestSupport
     }
 
     /// The car (starting at `carSpeed`, speeding up as traffic does) pulls out at t = 0 into the lane of a player 50 mph behind it. The
-    /// player brakes at the hard rate, but only after `reaction` seconds. `carAccel` 0 is a car that stays slow (held by its own leader). Returns the smallest bumper gap over the next 12 s.
+    /// player brakes at the comfortable rate, but only after `reaction` seconds. `carAccel` 0 is a car that stays slow (held by its own leader). Returns the smallest bumper gap over the next 12 s.
     func smallestGap(gap: Double, carSpeed: Double, playerSpeed: Double, reaction: Double, carAccel: Double, t: TrafficTuning) -> Double {
         let dt = 0.01
         var carV = carSpeed, playerV = playerSpeed, g = gap, smallest = gap
         var time = 0.0
         while time < 12 {
             carV = min(carV + carAccel * dt, 40)
-            playerV = time >= reaction ? max(0, playerV - t.following.maxBrakeMps2 * dt) : playerV
+            playerV = time >= reaction ? max(0, playerV - t.following.comfortableBrakeMps2 * dt) : playerV
             g += (carV - playerV) * dt
             smallest = min(smallest, g)
             time += dt
@@ -40,6 +40,7 @@ import CoreTestSupport
         let t = try realTrafficTuning()
         var director = try TrafficDirector(tuning: t, mphToMps: mphToMps)
         let config = try #require(director.config)
+        let minGap = t.following.minGapMetres
         let me = car(lane: 1, at: 1000, speed: 0)
         director.cars = [me]
         var allowed = 0
@@ -49,7 +50,7 @@ import CoreTestSupport
             allowed += 1
             for accel in [0.0, t.following.accelMps2] {
                 let worst = smallestGap(gap: gap, carSpeed: 0, playerSpeed: 50 * mphToMps, reaction: 1, carAccel: accel, t: t)
-                #expect(worst > 0, "gap \(gap) m allowed but the player hits the car (accel \(accel), smallest gap \(worst))")
+                #expect(worst >= minGap - 0.1, "gap \(gap) m allowed but the player hits the car (accel \(accel), smallest gap \(worst))")
             }
         }
         #expect(allowed > 0, "the held car must be allowed out when the player is far enough back")
@@ -60,6 +61,7 @@ import CoreTestSupport
         let t = try realTrafficTuning()
         var director = try TrafficDirector(tuning: t, mphToMps: mphToMps)
         let config = try #require(director.config)
+        let minGap = t.following.minGapMetres
         for carSpeed in [8.0, 12, 16, 20] {
             let me = car(lane: 1, at: 1000, speed: carSpeed)
             director.cars = [me]
@@ -70,7 +72,7 @@ import CoreTestSupport
                 allowed += 1
                 for accel in [0.0, t.following.accelMps2] {
                     let worst = smallestGap(gap: gap, carSpeed: carSpeed, playerSpeed: 50 * mphToMps, reaction: 1, carAccel: accel, t: t)
-                    #expect(worst > 0, "car \(carSpeed) m/s, gap \(gap) m allowed but the player hits it (accel \(accel), smallest gap \(worst))")
+                    #expect(worst >= minGap - 0.1, "car \(carSpeed) m/s, gap \(gap) m allowed but the player hits it (accel \(accel), smallest gap \(worst))")
                 }
             }
             #expect(allowed > 0)

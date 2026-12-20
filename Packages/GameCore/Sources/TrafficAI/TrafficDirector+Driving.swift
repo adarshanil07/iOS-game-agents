@@ -51,12 +51,21 @@ extension TrafficDirector {
         let next = link(slot: me.slot, lane: lane)
         // A free-steering vehicle (player, police) beside this car's way on, or about to be alongside it: it counts as ahead, so the
         // car slows instead of closing in on its side where the lanes shift.
+        // `after`: the road a joint further on (a road shorter than the look-ahead).
+        let after = next.hasNext ? link(slot: next.nextSlot, lane: next.nextLane) : JointLink()
         if next.hasNext {
-            for o in obstacles where o.roadSlot == me.slot && o.distance + Self.lookaheadMetres > next.length {
-                guard let p = projection(slot: o.roadSlot, lane: o.lane, lateral: o.lateral, halfWidth: o.halfWidth),
-                      p.slot == next.nextSlot, p.a == next.nextLane || p.b == next.nextLane,
-                      o.distance > me.distance - (me.length + o.length) / 2 else { continue }
-                let gap = o.distance - o.length / 2 - front
+            for o in obstacles {
+                // On this car's road the player projects onto `next`; on the road after it (road distances shifted by this road's length) onto `after`.
+                let sameRoad = o.roadSlot == me.slot
+                guard sameRoad || (after.hasNext && o.roadSlot == next.nextSlot) else { continue }
+                let own = sameRoad ? next : after
+                let shift = sameRoad ? 0 : next.length
+                guard o.distance + Self.lookaheadMetres > own.length,
+                      let p = projection(slot: o.roadSlot, lane: o.lane, lateral: o.lateral, halfWidth: o.halfWidth) else { continue }
+                let target = sameRoad ? next : after
+                guard p.slot == target.nextSlot, p.a == target.nextLane || p.b == target.nextLane,
+                      o.distance + shift > me.distance - (me.length + o.length) / 2 else { continue }
+                let gap = o.distance + shift - o.length / 2 - front
                 if gap < bestGap { bestGap = gap; bestSpeed = o.speed }
             }
         }
@@ -74,7 +83,6 @@ extension TrafficDirector {
             }
         }
         // A road shorter than the look-ahead: look across a second joint too (rare, so the extra scan costs nothing in the usual case).
-        let after = next.hasNext ? link(slot: next.nextSlot, lane: next.nextLane) : JointLink()
         if after.hasNext, front + Self.lookaheadMetres > next.length + after.length {
             let total = next.length + after.length
             k = 0
