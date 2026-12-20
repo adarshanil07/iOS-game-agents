@@ -879,3 +879,22 @@ acceptance:
 - r1s1 rebuilt as formatVersion 2: the whole Charlie Brown's roundabout ring and its slip roads, paired carriageways, scenery roads that don't end in slabs, junction polygons, edge bands (shoulder, kerb, verge, barrier, central reservation), structures (flyover, underpass) and terrain
 - Checks against OSM for each feature in GDD §12 roads; name audit fails closed as before; attribution present
 - A route render check: the pipeline writes a top-down PNG of r1s1 to docs/reports/screens/T-097-r1s1-topdown.png
+
+## T-100 Road mesher v2 (junction surfaces, edge bands, structures, terrain) within the draw budget
+owner: gameplay-engineer · status: doing
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/{RouteGeometry,JunctionSurface}*, docs/reports/T-100-*.md, docs/reports/screens/T-100-*
+depends: T-097 (branch t100-mesher starts from it)
+spec: docs/reports/T-092-technical-architect.md §2-3; GDD §12 roads; docs/ART_STYLE.md; Resources/Materials manifest (T-106)
+acceptance:
+- Meshes r1s1 v2: junction polygons, cross-section sweep (shoulder, kerb, verge, barrier, reservation), flyover decks and piers, underpass walls, terrain; closes T-076/T-078 gaps
+- Worst-case draw estimate at every RunSession preset ≤ 150 (merge materials per tile; no test loosened); triangles within budget
+- Uses T-106 PBR materials where a loader exists, else flat colours matching ART_STYLE
+- Close-up screenshot of Charlie Brown's with UI hidden, looked at and described in the report
+
+## T-099 Handling tuning keys for constants in the new driving model
+owner: game-designer · status: doing
+paths: data/tuning/cars.json, data/tuning/controls.json, docs/reports/T-099-game-designer.md
+depends: T-095 review
+acceptance:
+- Keys exist for every constant listed in the T-095 review item 7 plus gearbox, drift, steerBoostAtSpeed, trafficMassKg, with values equal to today's code defaults unless the GDD says otherwise
+- Dead keys crashSpeedRetainedFraction and crashSpinSeconds removed or marked; drift-entry target window decided (sign off or change)
