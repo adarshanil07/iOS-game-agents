@@ -81,7 +81,7 @@
     "_m2Note": "T-090 (D-46): crash 3 -> 5 s, wreck 5 -> 8 s, ticket 5 -> 10 s. Time Trial now rewards pace, so the van must be worth slowing for (slowing costs about 3 s, a ticket 10 s) and a rear-end must cost more than lifting.",
     "crashTimePenaltySeconds": 5.0,
     "wreckTimePenaltySeconds": 8.0,
-    "ticketTimePenaltySeconds": 10.0,
+    "_ticketNote": "Ticket time penalty and Coin fine live in enforcement.json ticketEffectByMode (timeTrial 10 s). ticketCoinFine below is not decoded; enforcement.json coinFine is the live value.",
     "resetTimePenaltySeconds": 5.0,
     "ticketCoinFine": 100,
     "fineNeverBelowZero": true

@@ -44,6 +44,7 @@ Things the producer should know:
 | `view_camera.json` | `chase.m2Dynamics` | None until T-096 |
 | `feel.json` | `eventsM2`, `continuousM2`, new `reduceMotion` keys | New keys in `reduceMotion`: check that its decoder ignores unknown keys (T-096 if not) |
 | `scoring.json` | `nearMissTiersM2`, `chainPotM2`, `slipstreamM2`; **penalties crash 5, wreck 8, ticket 10** | Penalties apply at once (values read from tuning) |
+| Fix (ticket live) | `enforcement.json` | `ticketEffectByMode.timeTrial.timePenaltySeconds` 5 -> 10 (the live value); dead `scoring.json` `ticketTimePenaltySeconds` removed, `_ticketNote` points to enforcement.json; GDD 4.6.1 and section 8 "+5 s" -> "+10 s" | Other modes already match GDD 4 (STT fine + notoriety, CL ends run, Free Roam flash only) |
 | `boost.json` | Scope M2, `fillPerSecondSlipstream` 8 | None until T-095 |
 | `traffic.json` | `massKgByType` (pure type → kg map, note kept outside), `flowM2`, `predictabilityM2` | None until T-092 / T-098 |
 | `modes.json` | **D-46 formula and all Time Trial medal values** | Applies at once |
