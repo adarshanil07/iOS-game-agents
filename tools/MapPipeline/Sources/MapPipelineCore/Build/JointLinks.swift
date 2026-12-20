@@ -42,4 +42,19 @@ public enum JointLinks {
             return LaneLink(from: LaneRef(road: a.id, lane: i), to: LaneRef(road: b.id, lane: best))
         }
     }
+
+    /// The road of `roads` that starts where `a` ends (within `joinMetres`, the nearest, the lower id on a tie), if any.
+    public static func next(after a: RoadData, in roads: [RoadData]) -> RoadData? {
+        guard let end = a.centreline.last else { return nil }
+        var best: RoadData?
+        var bestDistance = joinMetres
+        for b in roads.sorted(by: { $0.id < $1.id }) where b.id != a.id {
+            guard let start = b.centreline.first else { continue }
+            let dx = end.x - start.x, dz = end.z - start.z
+            let d = (dx * dx + dz * dz).squareRoot()
+            if d < bestDistance { bestDistance = d; best = b }
+        }
+        return best
+    }
+    static let joinMetres = 3.0
 }

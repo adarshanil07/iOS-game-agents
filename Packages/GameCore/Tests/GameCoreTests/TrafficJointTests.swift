@@ -11,7 +11,7 @@ import RoadNetwork
     /// A little extra covers the bend of the road over one tick.
     static let maxSidewaysPerTick = 1.5 * 3.65 / 2.0 / 60 * 1.3
 
-    struct Step { var vehicle: VehicleID; var tick: UInt64; var sideways: Double; var at: Vec3 }
+    struct Step { var vehicle: VehicleID; var tick: UInt64; var sideways: Double; var at: Vec3; var detail = "" }
 
     /// Runs the autopilot over r1s1 and returns the largest sideways step of any non-player vehicle, per run.
     func scan(trafficSeed: UInt64, van: UInt64, graph: RoadGraph) throws -> (worst: Step?, penalties: Int, finished: Bool) {
@@ -19,19 +19,21 @@ import RoadNetwork
                                  tuning: loadTuning(), road: graph)
         var ap = AutopilotPort(road: graph)
         var last: [VehicleID: Pose] = [:]
+        var lastLane: [VehicleID: LaneRef?] = [:]
         var worst: Step?
         for _ in 0..<(60 * 400) {
             _ = sim.tick(ap.input(sim.state))
             var now: [VehicleID: Pose] = [:]
+            var nowLane: [VehicleID: LaneRef?] = [:]
             for v in sim.state.vehicles where v.id != sim.state.player.id {
-                now[v.id] = v.pose
+                now[v.id] = v.pose; nowLane[v.id] = v.lane
                 guard let before = last[v.id] else { continue }
                 let yaw = (before.yaw + v.pose.yaw) / 2
                 let dx = v.pose.position.x - before.position.x, dz = v.pose.position.z - before.position.z
                 let sideways = abs(dx * -DMath.cos(yaw) + dz * DMath.sin(yaw))
-                if sideways > (worst?.sideways ?? 0) { worst = Step(vehicle: v.id, tick: sim.state.tick, sideways: sideways, at: v.pose.position) }
+                if sideways > (worst?.sideways ?? 0) { worst = Step(vehicle: v.id, tick: sim.state.tick, sideways: sideways, at: v.pose.position, detail: "\(String(describing: lastLane[v.id])) -> \(String(describing: v.lane)) from \(before.position) yaw \(before.yaw) to yaw \(v.pose.yaw) v \(v.speedMps)") }
             }
-            last = now
+            last = now; lastLane = nowLane
             if case .ended = sim.state.phase { break }
         }
         return (worst, sim.state.penalties.count, sim.state.phase == .ended(.finished))
@@ -48,7 +50,7 @@ import RoadNetwork
                     let road = graph.locate(w.at, maxDistance: 20)
                     failures.append("van \(van) seed \(seed): \(w.sideways) m at tick \(w.tick) \(String(describing: road?.lane)) d \(String(describing: road?.distance))")
                 }
-                print("T63 \(r.worst.map { "\($0.vehicle) tick \($0.tick) at \($0.at)" } ?? "") van \(van) seed \(seed) worst \(r.worst?.sideways ?? 0) penalties \(r.penalties) finished \(r.finished)")
+                print("T63 \(r.worst.map { "\($0.vehicle) tick \($0.tick) \($0.detail)" } ?? "") van \(van) seed \(seed) worst \(r.worst?.sideways ?? 0) penalties \(r.penalties) finished \(r.finished)")
             }
         }
         #expect(failures.isEmpty, "\(failures)")

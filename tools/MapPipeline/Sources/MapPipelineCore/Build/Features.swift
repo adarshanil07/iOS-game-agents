@@ -37,6 +37,14 @@ extension RouteBuilder {
             out.append(JunctionData(id: JunctionID(String(format: "jn%02d", i + 1)), kind: kind, position: a.line.pts[a.line.pts.count - 1],
                                     links: links, signal: signal))
         }
+        // Where one piece of the opposing carriageway hands over to the next, so traffic on it carries on (T-063).
+        let opposing = owners.filter { $0.data.role == .opposing }.map(\.data)
+        for a in opposing.sorted(by: { $0.id < $1.id }) {
+            guard let b = JointLinks.next(after: a, in: opposing), let end = a.centreline.last else { continue }
+            let na = a.lanes.count, nb = b.lanes.count
+            out.append(JunctionData(id: JunctionID("jo_\(a.id.rawValue)"), kind: nb > na ? .merge : nb < na ? .diverge : .priority,
+                                    position: end, links: JointLinks.links(from: a, to: b), signal: nil))
+        }
         // Where side roads and slips leave.
         var byNode: [Int64: JunctionData] = [:]
         for (road, chain) in sideRoads.sorted(by: { $0.chain.id < $1.chain.id }) {

@@ -587,3 +587,20 @@ struct R1S1JointLinkTests {
         #expect(checked == path.count - 1)
     }
 }
+
+@Suite("Committed r1s1 opposing links (T-063)")
+struct R1S1OpposingLinkTests {
+    @Test("each opposing road that another starts at has the links JointLinks finds, in a junction called jo_<road>")
+    func committedOpposingLinks() throws {
+        let route = try BuildR1S1Tests.load()
+        let opposing = route.roads.filter { $0.role == .opposing }
+        var chained = 0
+        for a in opposing.sorted(by: { $0.id < $1.id }) {
+            guard let b = JointLinks.next(after: a, in: opposing) else { continue }
+            let junction = try #require(route.junctions.first { $0.id == JunctionID("jo_\(a.id.rawValue)") }, "\(a.id)")
+            #expect(junction.links == JointLinks.links(from: a, to: b), "\(a.id) to \(b.id)")
+            chained += 1
+        }
+        #expect(chained == 19)
+    }
+}

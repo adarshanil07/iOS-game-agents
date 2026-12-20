@@ -29,6 +29,17 @@ struct TrafficCar: Sendable {
     /// Where `stopSignal` was last found in `WorldTick.signals`; checked before use, so a reordered list only costs a rescan.
     var signalIndex: Int = -1
 
+    /// The car's lane stops at the end of its road because another lane takes the same successor (`TrafficDirector+Joints`).
+    var laneEnds = false
+    /// Neighbouring lane that carries on, to move into before the end when `laneEnds`.
+    var escapeLane: Int?
+    /// Sideways distance (right of the lane centre, metres) left over from the last road joint, eased out as `joinProgress` goes 0...1
+    /// over `joinSeconds`, so a joint never moves a car sideways in one step.
+    var joinOffset = 0.0
+    var joinProgress = 1.0
+    var joinSeconds = 1.0
+
+    var isEasing: Bool { joinProgress < 1 }
     var length: Double { state.size.x }
     var isSpinning: Bool { spinSecondsLeft > 0 }
 
