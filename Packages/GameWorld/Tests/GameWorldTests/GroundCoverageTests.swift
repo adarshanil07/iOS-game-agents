@@ -68,7 +68,7 @@ private struct TopDownIndex {
                 while s < len {
                     for k in -40...40 {
                         let p = pts[i] + fwd * s + right * (Double(k) * 0.75)
-                        if !index.covered(p), misses.count < 12 { misses.append("\(road.id) x=\(Int(p.x)) z=\(Int(p.y))") }
+                        if !index.covered(p), geometry.sink.tiles[TileSink.key(for: Vec3(p.x, 0, p.y))] != nil, misses.count < 12 { misses.append("\(road.id) x=\(Int(p.x)) z=\(Int(p.y))") }
                     }
                     s += 2.5
                 }
