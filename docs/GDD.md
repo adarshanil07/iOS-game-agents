@@ -1,5 +1,5 @@
 # Slip Away (working title): Game Design Document
-owner: game-designer · status: draft v2.3 (T-007, T-011 competitive switch per D-P03, T-033 camera van per D-P08, T-035 save limits and review fixes, 2026-12-19, applies the user's decisions), waiting for the user's approval
+owner: game-designer · status: v3.0 M2 (T-090, 2026-12-20, under D-P18): section 12 adds the Milestone 2 design (driving model, controls, camera, roads, gameplay depth); sections marked "M2" replace older text. v2.3 (T-007 to T-071) was approved for the slice.
 
 "Slip Away" is a working title only: not public, may change, and needs App Store and trade mark clearance before any public use (BRIEF Producer decisions). The police-escape mode is **Shake the Tail** (mode id `shakeTheTail`).
 
@@ -17,9 +17,9 @@ A friendly, non-violent arcade driving game on real London roads: weave through 
 
 ## 2. Core loop
 
-- **Every 10 seconds:** pick a gap in traffic, pass close (near miss, chain grows), watch the speed-limit sign and camera warning, brake or risk a ticket.
+- **Every 10 seconds:** pick a gap in traffic, pass close (near miss, chain grows, unbanked pot grows), tuck into a lorry's slipstream, watch the camera warning, brake or risk a ticket. M2: the pot is banked only when the chain ends without contact (12.5).
 - **Every minute:** clear a 500 m stretch without contact, pass a camera, reach a junction landmark. In Shake the Tail: break line of sight, feel the heat rise.
-- **Every run (about 2 to 3 minutes):** one route section. Finish (time, medal, points), get Coins and XP, see a ghost or a friend's time to beat (friends' times only in the 13+ build, 5.1).
+- **Every run (M2: about 2:45 to 3:35 on r1s1, D-46):** one route section. Finish (time, medal, points), get Coins and XP, see a ghost or a friend's time to beat (friends' times only in the 13+ build, 5.1).
 - **Every session (about 5 to 15 minutes):** 3 to 5 runs, progress on daily Goals, buy an upgrade or save for a car, unlock the next section or route.
 - **Long term:** XP levels unlock modes, sections, routes and cars; Coins buy cars, upgrades and cosmetics; medals and leaderboards give mastery goals.
 
@@ -86,6 +86,7 @@ Rules:
 Format: **Given / When / Then.** Keys in brackets.
 
 ### 4.1 Driving and contact
+**M2:** the driving model is replaced by section 12.1 (R-DRV-M2-*). R-DRV-1 and R-DRV-4 to R-DRV-7 still hold. In R-DRV-2 and R-DRV-3 "relative speed at impact" becomes the closing speed along the contact normal, and the crash result comes from the impulse (12.1.7), not from `crashSpeedRetainedFraction` / `crashSpinSeconds`.
 - R-DRV-1. Given a car, when the player holds GAS from 0 m/s on flat road, then average acceleration to 27 m/s equals the car's `cars.json: accelMps2` (±5%) and speed never exceeds `topSpeedMps` (boost excepted).
 - R-DRV-2. Given contact between the player and anything, when the relative speed at impact is ≤ `cars.json: contact.scrapeMaxRelativeSpeedMps`, then it is a **scrape**: no time penalty, chain broken, clean stretch broken.
 - R-DRV-3. When relative speed is above the scrape limit and below `wreckMinRelativeSpeedMps`, then it is a **crash**: the car keeps `crashSpeedRetainedFraction` of its speed, spins for `crashSpinSeconds` (control returns after), Time Trial adds `scoring.json: penalties.crashTimePenaltySeconds`, chain and clean stretch broken.
@@ -168,7 +169,7 @@ Camera direction: each camera enforces only the carriageway it faces. Where OSM 
 - **Limit and tolerance:** the van's `limitMph` is the posted OSM limit at its spot (50 mph for every r1s1 candidate). Offence when speed > limit × 1.10 + 2 mph (`speedTolerance`): above 57 mph at 50; 56.9 mph is legal.
 - **Detection (testable):** each tick, if the player's route distance d satisfies `atM − detectionRangeMetres ≤ d ≤ atM` (zone `detectionZoneFromM`..`detectionZoneToM` in the data), the player is on the van's carriageway, and a ray from `lineOfSightFromHeightMetres` above the van's rear to `lineOfSightToHeightMetres` above the player's car centre hits no building, terrain, deck or vehicle taller than `lineOfSightBlockedByVehiclesTallerThanMetres` (2.0 m: buses, lorries, delivery vans block it), then speed over tolerance → offence. At most `maxTicketsPerPass` (1) per van per pass. Tests: 58 mph at d = atM − 100 with clear sight → 1 ticket; 56 mph through the whole zone → 0; 58 mph at d = atM − 151 only → 0; a bus between van and player for the whole zone → 0.
 - **Legal pass vs unseen pass (T-038, D-42, all modes):** a pass is **legal** only if the player's speed is at or under the offence threshold (limit × 1.10 + 2 mph) on every tick their route distance is inside the zone `atM − detectionRangeMetres ≤ d ≤ atM`, whatever the line of sight. Line of sight decides only whether an offence is recorded, never whether a pass is legal. So when the player is over the threshold on at least one zone tick but sight is blocked on every such tick, the pass is **unseen**: no flash, no ticket, no offence (the Clean Licence run continues), and also no `cameraPassedLegally` event, no `cameraPassedLegallyPoints`, no "legal pass" feel cue, no `spottedVanPoints` for that van and no +1 to the `spots` challenge counter. The pass ends on the first tick the player is on the van's carriageway with d ≥ `atM` after a tick with d < `atM`; that tick's detection runs first (D-43). Leaving the carriageway does not end the pass by itself: after a detour beside the van, it ends when the player is back on the carriageway at or past the van. A ticket can come earlier in the zone, but the pass still ends only at the van. Each pass ends at most once: reversing back over the line and driving past again does not end it a second time, unless the van was more than `warning.hudWarningDistanceMetres` (300 m) ahead again, which starts a new pass. Tutorial step 4 completes when a pass ends, whatever the outcome (legal, ticketed or unseen), so it can never stall. Fixed cameras have no sight rule, so for them legal = under threshold at the trigger line, as before. Tests: 58 mph through the whole zone with a bus blocking sight on every tick → 0 tickets, 0 `cameraPassedLegally`, Clean Licence score has no `cameraPassedLegallyPoints` for that van, run not ended; 56 mph through the whole zone with the same bus → 1 `cameraPassedLegally`; 58 mph only on ticks where sight is blocked and 56 mph on the clear ticks → 0 tickets, 0 `cameraPassedLegally`.
-- **What the offence does:** `ticketEffectByMode` like any camera (Time Trial: +5 s, 100 Coin fine except on the first run; Clean Licence: run ends). Feel: the "Camera flash (ticket)" row in section 8, with the flash bloom at the van's rear window.
+- **What the offence does:** `ticketEffectByMode` like any camera (Time Trial: +10 s (D-46), 100 Coin fine except on the first run; Clean Licence: run ends). Feel: the "Camera flash (ticket)" row in section 8, with the flash bloom at the van's rear window.
 - **Copy:** no text says or suggests a real camera or a real enforcement site is at that place; the About note (`aboutScreenNote`) covers vans; no store or marketing claim about A406 camera positions.
 
 ### 4.7 Police (`police.json`)
@@ -251,7 +252,8 @@ Test: same seed + same recorded inputs at the fixed tick = identical final state
 | Free Roam | none | quit | Distance, near misses, flashes | none |
 
 **Medals** (bronze, silver, gold per section and mode; `modes.json: medals`):
-- Time Trial: final time ≤ `medals.timeTrial[section].gold/silver/bronze`. Values come from `timeTrialFormula`: limitTime (defined under Clean Licence below) × 1.05 gold, × 1.11 silver, × 1.27 bronze, each rounded up to the next 5 s; time cap = bronze × 1.4, rounded up the same way. r1s1 (limitTime 242.6 s): gold 255 s, silver 270 s, bronze 310 s, cap 435 s. **Rule: gold is always above limitTime, and the best legal simulated run on the pinned r1s1 seed (251.65 s) beats it, so breaking the speed limit is never needed for a medal.** Intent on r1s1: a careful clean run earns bronze, a quick clean run silver, gold needs a very good run. Sections with unverified lengths or limits use the lowest limit observed on the route; re-derive them once verified.
+- **M2 (D-46, replaces the next bullet's formula and its "never needs speeding" rule for Time Trial):** medal = limitTime / `timeTrialFormula.<medal>PaceFactor` + `startAllowanceSeconds` + `perPlayerCameraAllowanceSeconds` × player-enforcing cameras, rounded up to 5 s; cap = max(bronze × 1.4, limitTime × 1.3). r1s1: gold 165, silver 185, bronze 215, cap 320. A driver at exactly the limit (about 245 to 265 s) finishes with no medal and never runs out of time. Clean Licence keeps the legal medals below.
+- (Superseded by D-46 for Time Trial) Time Trial: final time ≤ `medals.timeTrial[section].gold/silver/bronze`. Values come from `timeTrialFormula`: limitTime (defined under Clean Licence below) × 1.05 gold, × 1.11 silver, × 1.27 bronze, each rounded up to the next 5 s; time cap = bronze × 1.4, rounded up the same way. r1s1 (limitTime 242.6 s): gold 255 s, silver 270 s, bronze 310 s, cap 435 s. **Rule: gold is always above limitTime, and the best legal simulated run on the pinned r1s1 seed (251.65 s) beats it, so breaking the speed limit is never needed for a medal.** Intent on r1s1: a careful clean run earns bronze, a quick clean run silver, gold needs a very good run. Sections with unverified lengths or limits use the lowest limit observed on the route; re-derive them once verified.
 - Shake the Tail: points ≥ `medals.shakeTheTailScore.*`.
 - Clean Licence: bronze = finish clean; silver = clean and time ≤ `silverMaxTimeFactorOfLimitTime` × limitTime; gold = clean and time ≤ `goldMaxTimeFactorOfLimitTime` × limitTime, where limitTime = the time to drive the section at exactly each posted limit (computed from level data).
 - Getting a higher medal also awards the lower ones not yet held (`economy.json: medalRewardsAreCumulative`).
@@ -395,7 +397,7 @@ Numbers per event in `feel.json: events` (haptic level, haptic seconds, shake me
 | Crash | Cartoon spin, bounce, wobbly suspension | Stars and puff clouds (no debris, no glass) | Boing + bump | medium 0.2 s | Shake 0.12 m, 0.35 s; FOV −3 | No shake; camera holds heading while car spins |
 | Wreck | Big bounce, spin, car blinks on respawn | Big puff cloud | Comedy boing + horn honk | heavy 0.3 s | Shake 0.25 m, 0.5 s | No shake; fade to respawn |
 | Camera warning | Camera icon + distance counts down | none | Two soft beeps (300 m, 150 m) | none | none | Same |
-| Camera flash (ticket) | White screen flash 0.15 s, ticket card slides in "+5 s · −100 Coins" (time is added, as on the timer) | Flash bloom at camera | Camera click + "ding" | medium 0.1 s | none | Flash alpha 0.25, card fades in |
+| Camera flash (ticket) | White screen flash 0.15 s, ticket card slides in "+10 s · −100 Coins" (time is added, as on the timer) | Flash bloom at camera | Camera click + "ding" | medium 0.1 s | none | Flash alpha 0.25, card fades in |
 | Camera passed legally (Clean Licence) | "Clean! +150" | Green-blue tick sparkle | Happy chime | light | none | Popup fades |
 | Boost (v1) | Car glows, flame-free blue thrust | Blue streaks | Whoosh + engine roar | medium 0.15 s | FOV +8 for 3 s, shake 0.04 m | No FOV, no shake; boost bar shows |
 | Siren first heard | Police arrow appears at edge | Blue/red light glow on road | Two-tone siren fades in | light | none | Same; lights do not strobe (steady glow) |
@@ -518,13 +520,18 @@ The slice is done when all of these work, and nothing else is required:
 | 2026-12-19 | D-43 A van pass ends when the player is on the van's carriageway at or past the van, not when they leave the carriageway (4.6.1; matches D-A17, T-047) | The nearest-road test flickers at junction mouths (`r1s1_van4`), so leaving the carriageway is not a reliable end; a detour beside the van still ends the pass on return, so step 4 cannot stall |
 | 2026-12-20 | D-44 Time Trial medals derive from limitTime (× 1.05 / 1.11 / 1.27), not assumed average speeds; r1s1 155/180/220, cap 310 becomes 255/270/310, cap 435; all other sections re-derived (T-071, factors raised after the first pass so gold is winnable legally). Replaces the "unchanged" medal times in D-41 | No simulated run earned a medal (0 of 344, T-070). The proposed gold of 235 s is under limitTime (242.6 s), so it would have required speeding |
 | 2026-12-20 | D-45 `finishCoinBonus` 200 becomes 400 (T-071) | A clean r1s1 run paid about 400 Coins against the 600 target; a finish bonus rewards completing the run, not risky driving |
+| 2026-12-20 | D-46 (M2) **Time Trial is the pace mode.** Speeding between cameras is allowed; medals = limitTime / pace factor (1.55 / 1.37 / 1.17) + allowances; ticket 10 s, crash 5 s, wreck 8 s. r1s1 165 / 185 / 215 s, cap 320. Clean Licence keeps legal medals. Replaces the D-44 rule for Time Trial and closes T-070 F3 | The run drops from 4:35 to about 3:00 with no map change (D-02 and the brief's route stay). The user asked for Forza / NFS driving; 50 mph legal runs cannot show it. Cameras become brake zones: risk against reward. T-073 A4 already showed speeding was the gold route; this makes it the honest design |
+| 2026-12-20 | D-47 (M2) Dynamic bicycle model with tyre slip, weight transfer, ABS, handbrake and three assist levels (default casual) replaces the kinematic model; still deterministic GameCore Double maths, 4 substeps per 60 Hz tick | "Real weight and grip, forgiving" (D-P18) needs slip angles and load transfer; assists keep touch players safe. Determinism keeps ghosts, ranked and later multiplayer |
+| 2026-12-20 | D-48 (M2) Collisions classify by closing speed along the contact normal and respond with an impulse; no mechanical damage | Glancing touches along barriers and cars must be scrapes, not crashes; damage would punish weaving and breaks the cartoon-safe tone |
+| 2026-12-20 | D-49 (M2) Boost moves from v1 to M2; new slipstream and chain pot (bank on chain end, lose on contact) | Gives weaving a loop: close passes and drafting fill boost, a crash costs the unbanked pot. Small code, large depth |
+| 2026-12-20 | D-50 (M2) Traffic spawns in seeded groups with open stretches and a guaranteed threadable line; stricter predictability rules | Even spread gives either empty roads or walls; groups give rhythm. Fair, readable traffic is what makes close passes fun |
+| 2026-12-20 | D-51 (M2) Shake the Tail (police) is not in M2; it is the first item after M3 | Police AI must be tuned against the final handling; building it on the old model means doing it twice. M2 capacity goes to driving, roads and the loop |
+| 2026-12-20 | D-52 (M2) M2 garage = pick one of the three starter cars; XP, upgrades and buying cars stay v1 | The new model needs contrasting cars to show itself (fwd hatch, rwd saloon, tall van); a full economy is not needed for that |
+| 2026-12-20 | D-53 (M2) Handbrake button added; drift scoring is later | Handbrake helps at roundabouts, slips and U-turns; r1s1 has few corners that reward drifting, so points for it would be noise now |
 
 ## 11. Open questions and cross-document differences
 
-**Open question for the user: r1s1 run length (T-070 F3).** A normal r1s1 run takes about 4:35 against the 2 to 3 minute target in section 1; even a perfect legal run takes about 4 minutes. Nothing is changed until the user decides:
-- A: accept 4 to 5 minutes and update the target. No build work.
-- B: end r1s1 earlier, at about 2.7 to 3.5 km. Hits the target; needs a new finish line, level data, medal times and leaderboard length.
-- C: keep the full section and add a shorter Time Trial variant beside it. Serves both session lengths; most work, and one more leaderboard.
+**r1s1 run length (T-070 F3): closed by D-46 (T-090, M2, producer delegated under D-P18).** Time Trial becomes the pace mode (speeding between cameras is allowed, tickets cost 10 s), so a normal run takes about 3:00 to 3:35 and a gold run about 2:45, with the map unchanged. Options B (shorter section) and C (second variant) were rejected: B breaks the brief's start-to-landmark route and D-02, C adds a board and content for little gain. The user can still reopen it.
 
 No other question is open. The user approves the shop spin-off list (names and logos) before it is built (BRIEF §12); that is a checkpoint, not an open question.
 
@@ -546,3 +553,133 @@ No other question is open. The user approves the shop spin-off list (names and l
 | X-13 | SECURITY verdict 12, rule 20 | "Slip Away" only as a mode name, never the app name | Not a D-P03 item: SECURITY verdict 13 now treats "Slip Away" as **internal only** working title (R-16); clearance before any public use | Open for the user (name clearance, T-008 §B), not a GDD/SECURITY conflict | user, growth-liveops |
 
 **Still open after D-P03 (for growth-liveops, not GDD changes):** in a 9+ build, App Store In-App Events for non-compete events must not use the "Challenge" or "Competition" event type (`events.json: appStoreEventType` lists "challenge" for two of them); pick a non-contest type for the 9+ submission.
+
+## 12. Milestone 2 (M2): from slice to game
+
+Direction: D-P18 (arcade-realistic like the big open-road racers: real weight and grip, forgiving). M2 = driving feel, road geometry and gameplay depth on r1s1; M3 = graphics. Design report and task split: `docs/reports/T-090-game-designer.md`. Every number is a tuning key; keys ending `M2` are new blocks that the M2 tasks fold into the main blocks.
+
+### 12.1 Driving model (`cars.json: handling`)
+**Feel target:** a planted car with mass. It squats when you accelerate, dips its nose when you brake, leans in turns, grips hard, then slides progressively at the limit and always comes back when you lift or countersteer. It never snaps, never flips, never locks its wheels.
+
+**12.1.1 Model.** Dynamic bicycle model in GameCore (D-47): body-frame velocity (forward u, sideways v), yaw rate r, filtered front load share, wheel angle. Two axles; each axle's lateral force comes from its slip angle through the tyre curve (`tyres`). Fixed 60 Hz tick split into `physicsSubstepsPerTick` substeps, Double maths, DMath only (determinism rules of ARCHITECTURE 5.x). Below `tyres.lowSpeedBlendBelowMps` it blends to the kinematic model. Each tick GameCore publishes for GameWorld (visual and audio only): longitudinal and lateral acceleration in g, front and rear slip as a fraction of peak, rear slip angle, ABS active, handbrake on, surface.
+
+**12.1.2 Rules (Given / When / Then; tests in T-092).**
+- R-DRV-M2-1 Acceleration. Drive accel = a0 × (1 − (v / top)^`accelCurveExponent`) × throttle, traction-limited; a0 solved at load so R-DRV-1 holds. Test vectors: a0 Nippy 4.647, Saunter 4.347, Errand 4.066, ranked 5.532 m/s² (±0.005).
+- R-DRV-M2-2 Top speed. Full throttle on flat road reaches top − `topSpeedReachedWithinMps` and never exceeds top × (boost and slipstream multipliers when active).
+- R-DRV-M2-3 Coasting. No pedal: decel = `coastDecelBaseMps2` + `coastDecelPerMpsSquared` × v² (Nippy at 44 m/s: 0.92 m/s² ±0.02).
+- R-DRV-M2-4 Braking and ABS. Decel ramps to `brakeMps2` × pedal over `brakeRampSeconds`. Wheels never lock. With steer input, at least `absKeepsLateralFraction` of lateral grip stays: test, from 31.3 m/s, full brake + full steer moves the car at least one lane (3.65 m) sideways before it stops.
+- R-DRV-M2-5 Weight transfer. Front load share = static share − (longitudinal accel × cg height / wheelbase) / g, filtered by `pitchTimeConstantSeconds`, clamped to `frontShareClamp`. Test: Nippy braking at 9 m/s² reaches front share 0.75 (clamp) ±0.01 within 0.6 s.
+- R-DRV-M2-6 Grip and balance. Front μ = `gripG` × class `frontGripBias`, rear μ = `gripG`; tyre force peaks at `peakSlipAngleDegFront/Rear`, falls to `slideGripFractionOfPeak` by `slideSlipAngleDeg`. Test: on a 20 m/s constant-radius circle, steady lateral g = the car's `skidpadG` target ±0.05; with full steer at 25 m/s a front-drive car's front slip fraction exceeds its rear (mild understeer, safe).
+- R-DRV-M2-7 Trail braking. Same steer input at 25 m/s: with 50% brake the yaw rate over the first 0.3 s is at least that without brake (load forward = sharper turn-in).
+- R-DRV-M2-8 Downforce. μ × (1 + `downforceGripGainPerMpsSquared` × v²).
+- R-DRV-M2-9 Handbrake. While held above `minSpeedForSlideMps`: rear μ × `rearGripFactor`, rear decel `rearBrakeMps2`; recovers over `gripRecoverSeconds`. Drift entry targets in `starterTargets.*.driftEntry`.
+- R-DRV-M2-10 Assists (`handling.assists`, setting in `controls.json: assistsSetting`, default casual). Test: at casual, any input sequence keeps rear slip ≤ `maxRearSlipAngleDeg` + 1°. Road align only with steer input under `onlyWhenSteerInputBelow` above `minSpeedMps`, at most `maxYawRateDegPerSecond`.
+- R-DRV-M2-11 Surfaces (`handling.surfaces`): grip factor and extra drag per surface, haptic pulses at the given interval. Dry only (wet is later).
+- R-DRV-M2-12 Steering (`controls.json: steeringM2`): input curve, rate and speed-limited angle as the key's `_rule`. Test: at 30 m/s, full input gives the formula's angle (Nippy, wheelbase 2.50 m: 1.71° ±0.02; `minSteerDegreesAtSpeed` only binds above about 43.8 m/s); a half drag at 30 m/s changes one lane in 1.0 to 1.6 s.
+
+**12.1.3 Starter cars (targets in `starterTargets`, tolerances there).**
+| Car | Drive | 0-60 mph | Top | 70-0 mph | Skidpad | Character |
+|---|---|---|---|---|---|---|
+| Nippy (hatch) | front | 6.7 s | 98 mph | 56.7 m | 0.95 g | Light, eager, safe understeer; best weaver |
+| Saunter (saloon) | rear | 7.1 s | 103 mph | 56.7 m | 0.92 g | Long and stable at speed; tail steps out with handbrake or power at pro |
+| Errand (van) | front | 7.9 s | 92 mph | 63.5 m | 0.85 g | Tall, leans a lot, pushes wide; big slipstream for others, fun to thread |
+| Ranked equal tuning | own class | 5.4 s | 116 mph | 52.2 m | 1.00 g | Headline stats only; handling character stays the car's own |
+
+**12.1.4 Collisions and recovery (D-48, `contact.impulseM2`, `traffic.json: massKgByType`).**
+- Plan-view oriented-box impulse with restitution and friction from the key. Classification (scrape / crash / wreck, R-DRV-2 to 4) uses the closing speed along the contact normal. Test: sliding along the central barrier at 30 m/s with a 10° approach is a scrape (normal speed 5.2 m/s < 8) and keeps ≥ 90% of speed.
+- Heavier vehicles push harder: hitting a bus moves the player, not the bus. Contact never flips a car (`carsAlwaysUpright`).
+- After a crash, control returns after `controlLossSecondsOnCrash`; assists act as casual for `postCrashFullAssistSeconds`. Wrecks, wrong-way and stuck resets are unchanged (R-DRV-4 to 6).
+- No mechanical damage. Cartoon-safe feedback only (12.7).
+
+### 12.2 Controls (`controls.json`)
+| Input | Where | M2 change |
+|---|---|---|
+| Drag steer | Left half | Response curve `inputCurveExponent`; anchor follows past full lock; sensitivity setting |
+| GAS / BRAKE | Bottom-right | Unchanged |
+| HANDBRAKE (new) | Above BRAKE, `handbrakeButton.diameterPoints` | Hold |
+| BOOST (from v1) | Above GAS | Tap when full (4.9) |
+- Schemes: drag steer (default), button steer, tilt (calibrated each run), all with the new curve. Auto-throttle stays (accessibility, one-thumb play). Driving assists setting: Full / Some / Off (`assistsSetting`), default Full.
+- **Feel targets (test with recorded inputs):** finger down to wheel moving: ≤ 1 tick; centre to full lock: 1 / `lockFractionPerSecond` s (0.14 s); release to centre: 0.11 s; no wheel movement under the dead zone.
+- **Accessibility:** control size, steer sensitivity, auto-throttle, assists, haptics toggle, Reduce Motion. Mirror layout (pedals left) is v1.
+- **Haptics while driving:** kerb and rumble pulses, slip pulses above 90% of peak, near-miss tiers, chain bank and loss (12.7). All obey the haptics toggle.
+
+### 12.3 Camera and sense of speed (`view_camera.json: chase.m2Dynamics`, `feel.json`)
+- Critically damped follow spring; look direction blends heading and velocity (`velocityLookBlend`) so slides show; swings outward up to `maxLateralOffsetMetres` in turns; moves in under braking, pulls back under throttle; never rolls.
+- FOV curve with speed (`fovSpeedCurveExponent`), plus `boostFovAddDegrees` while boosting, never above `maxFovDegrees`.
+- Above 70 mph: deterministic speed shake (`speedShake*`), speed lines (`speedLinesFromMps`), motion blur from `motionBlurFromMps` (Metal post-process only if the frame budget allows; else radial streak sprites).
+- Near miss: side-specific whoosh panned to the passed vehicle, camera nudge away (`eventsM2.nearMissClose/Razor.nudge`), FOV kick by tier.
+- The world sells speed too: lane dashes, road studs and lighting columns at real spacing (12.4) pass at a readable rate (35 m columns at 34 m/s ≈ one a second).
+- Reduce Motion removes shake, nudge, swing and dive, FOV changes, lines and blur (`feel.json: reduceMotion`).
+
+### 12.4 Roads: r1s1 must read as the A406 (`world.json: roadFurnitureM2`, level data)
+Source of truth: OSM ways in `r1_a406_westbound.json` (`lanesByStretch`, `flyovers`, `routeWays`) plus the T-094 reference survey from openly licensed photos (reference only, never traced). Review method: T-093 exports a top-down render per 500 m with OSM way centrelines overlaid, and a chase-camera screenshot at each named point. Each item below is pass / fail.
+| # | Feature | Acceptance (checked against OSM or the survey) |
+|---|---|---|
+| 1 | Lane counts | Every 50 m of r1s1 renders and drives the lane count of `lanesByStretch` (2, 3, 5, 3, 2, 3) = OSM `lanes` of that way; lane width from OSM `width` else 3.65 m |
+| 2 | Alignment | Rendered carriageway centreline within 1.0 m of the OSM way at every 10 m |
+| 3 | Dual carriageway | The eastbound carriageway is present the whole way with its own OSM lane counts and AI traffic |
+| 4 | Central reservation | Width ≥ `minWidthMetres`; continuous barrier wherever the carriageways are within 15 m, no gaps; the barrier is a collision wall (scrapes, 12.1.4) |
+| 5 | Charlie Brown's Roundabout stack | Ring (9 OSM ways, layer 0) complete and visible below; A406 westbound decks at layer 2 then 1 (230 to 600 m) with parapets and piers; eastbound decks, both M11 viaducts, the two link viaducts and the A1400 bridges present (way lists in `flyovers`); every deck above a road clears `structures.minHeadroomMetres` |
+| 6 | Crooked Billet underpass | 4173 to 4481 m below ground (layers −1, −2, −1) with retaining walls both sides and the roundabout deck and its traffic overhead |
+| 7 | Slip roads | Each merge (1018 m M11 link, 1305 m Charlie Brown's on-slip, about 2757 m Waterworks Corner on-slip, 4751 m Crooked Billet on-slip) and diverge (1750 m Waterworks Corner, the Crooked Billet off-slip, the off-slip after the finish) has its OSM shape, a chevron-hatched nose and a taper; side roads follow the 200 m rule |
+| 8 | Lane drops | 1750 m and 3807 m: lane-drop arrows (`laneDropArrows`) and a lane-ends sign `laneEndsSignBeforeTaperMetres` before each taper |
+| 9 | Markings | Broken white lane lines, continuous white edge lines, hatching at noses and splits, sizes from `markings` (verified by T-093 against the Traffic Signs Manual Chapter 5) |
+| 10 | Road studs | Every `spacingMetres`: white on lane lines, red on the left edge, amber by the central reservation, green across slip mouths |
+| 11 | Kerbs and verges | Kerb lines where OSM has footway or verge; pavements not drivable; grass verges visible |
+| 12 | Signs | 40 / 50 mph terminal signs both sides at 230.2 m and 760.7 m; an advance direction sign `advanceDirectionSignBeforeDivergeMetres` before each diverge and a final sign at each nose, legends from the survey or else the OSM `destination` tags; faces from gov.uk images (OGL); no sign invents a destination |
+| 13 | Gantries | Exactly where the survey shows one (none invented); if the survey finds none, none |
+| 14 | Lighting columns | At `spacingMetres` ±5 m, placement per survey stretch, else `defaultPlacement` |
+| 15 | Signals | Only at OSM `highway=traffic_signals` nodes on a route way of the same layer. Audit the signals the M1 bots met at 1.5 to 1.6 km and 4.29 to 4.36 km (inside the underpass): if they belong to a roundabout above or beside, they leave the route |
+| 16 | Structures and edges | Embankments, cuttings, walls and noise barriers where OSM tags them; no holes, seams or kerb gaps (QA-A1, T-076) |
+
+### 12.5 Gameplay depth
+**Run length (D-46).** Time Trial is the pace mode: medals in 5 (M2 bullet), ticket 10 s, crash 5 s, wreck 8 s. The tutorial stays as it is (the van at 930 m now arrives at about 25 s).
+
+**Traffic that makes weaving fun (`traffic.json: flowM2`, `predictabilityM2`, D-50).**
+- Seeded platoons of `groupSizeMin` to `groupSizeMax` cars, staggered across lanes, separated by `openStretchMetresMin` to `Max` of clear road. Test: on the pinned seed, every group leaves a threadable line (gap ≥ `threadGapMinMetres` or a free lane).
+- Lorries and buses keep left (`heavyVehiclesLeftLaneShare`); a few middle-lane hoggers.
+- Fair and readable: indicator always first; no lane change into the player under `noLaneChangeIntoPlayerTtcSeconds`; no harsh braking ahead of a close player unless forced; brake lights always.
+- Keep the T-072 fair merge.
+
+**Near misses, chain pot, slipstream, boost (`scoring.json`, `boost.json`, D-49).**
+- Near-miss tiers (`nearMissTiersM2`): Near miss / Close! / Razor! by gap; points unchanged (R-NM-2).
+- Chain pot (`chainPotM2`): chained near-miss points sit in an unbanked pot under the chain counter; banked on window expiry, ticket, finish or reset; lost on any contact. Test: 3 near misses then a scrape within the window → score gains 0 from them; 3 near misses then 4 s clear → pot added once.
+- Slipstream (`slipstreamM2`): tuck behind a big vehicle → after `fillSeconds` a small top speed and accel gain, points and boost fill.
+- Boost (4.9) moves into M2.
+- HUD: pot value under the chain counter; boost meter around the BOOST button; slipstream icon; a lane-ends hint at the two lane drops (T-073 A6).
+
+**Police.** Shake the Tail is not in M2 (D-51); it is the first item after M3.
+
+### 12.6 Progression hooks in M2
+- Pick one of the three starters before a run (D-52); a short stat card (top speed, 0-60, grip, drive) from `cars.json`.
+- Best time and medal per section per car class shown on results; leaderboard rules unchanged (ranked = equal tuning).
+- Medal first-time Coins become reachable for normal players with the D-46 times; balancer checks the economy target (T-101).
+
+### 12.7 Feel additions (`feel.json: eventsM2`, `continuousM2`)
+| Event | Animation | Particles | Sound | Haptic | Camera | Reduce Motion |
+|---|---|---|---|---|---|---|
+| Accelerate / brake | Body squat / nose dip (`bodyPitchDegPerG`) | none | Engine with virtual gear shifts | none | Pull back / move in | Body motion stays; no camera move |
+| Cornering | Body roll (`bodyRollDegPerG`) | none | Tyre squeal from 85% of peak slip | light pulses from 90% | Swing out | No swing |
+| Slide / handbrake | Car yaws, tail out | Tyre smoke from 15° rear slip, skid marks | Squeal, handbrake ratchet | light 0.05 s | Look blends to velocity | Smoke stays, no camera blend |
+| Near miss tiers | Popup "Close!" / "Razor!" | Air streak | Whoosh panned to side, higher pitch per tier | light / medium | Nudge + FOV kick | Popup fades only |
+| Chain banked | Pot flies into score | Sparkle | Bright two-note chord | medium 0.08 s | none | Number changes, no fly |
+| Chain lost | Pot shatters | Pieces fall | Low "dunk" | medium 0.12 s | none | Pot greys out |
+| Slipstream | Wind streaks round the car | Streaks | Wind hush, then rush | light | FOV +2 | No streaks, no FOV |
+| Boost ready | Button glows | none | Rising tone | light | none | Glow steady |
+| Kerb / rumble | Wheel judder | Dust puff | Rumble | light pulses | 0.01 m shake | No shake |
+| Barrier scrape | Body wobble | Sparks along the contact | Scrape | light 0.1 s | 0.02 m shake | No shake |
+| Lane ends ahead | Hint card 2 s | none | Soft chime | none | none | Same |
+
+### 12.8 M2 scope and later list
+| Feature | M2 | Later (milestone) |
+|---|---|---|
+| Driving model, assists, handbrake, collisions (12.1) | ✓ | Wet roads (weather) |
+| Controls changes (12.2) | ✓ | Mirror layout (v1) |
+| Camera and speed effects (12.3) | ✓ | Far chase, bumper, look back (v1) |
+| r1s1 road features 1 to 16 (12.4) | ✓ geometry and simple furniture | Final materials, buildings, lighting (M3) |
+| Pace Time Trial, new medals and penalties | ✓ | |
+| Platoon traffic and predictability | ✓ | |
+| Near-miss tiers, chain pot, slipstream, boost | ✓ | Drift points (D-53) |
+| Starter car pick | ✓ | Buying cars, upgrades, XP, cosmetics (v1) |
+| Shake the Tail (police) | | First after M3 (D-51) |
+| r1s2, other routes, Clean Licence, Free Roam, Goals, ads, IAP | | v1 as in 9.2 |

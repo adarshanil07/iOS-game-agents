@@ -31,6 +31,29 @@
     "medal":           { "haptic": "medium", "hapticSeconds": 0.12, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 },
     "uiTap":           { "haptic": "light",  "hapticSeconds": 0.02, "shake": 0.0,  "shakeSeconds": 0.0, "fovKick": 0, "fovKickSeconds": 0.0 }
   },
+  "eventsM2": {
+    "_scope": "M2",
+    "_note": "New events for M2 (T-090). Same fields as events; merged into events by T-096 once the decoder knows them. nudge = camera side-step in metres away from the passed vehicle.",
+    "nearMissClose":   { "haptic": "light",  "hapticSeconds": 0.06, "shake": 0.0,  "shakeSeconds": 0.0,  "fovKick": 3, "fovKickSeconds": 0.3, "popupSeconds": 0.8, "nudge": 0.06, "nudgeSeconds": 0.2 },
+    "nearMissRazor":   { "haptic": "medium", "hapticSeconds": 0.06, "shake": 0.0,  "shakeSeconds": 0.0,  "fovKick": 4, "fovKickSeconds": 0.35, "popupSeconds": 0.9, "nudge": 0.08, "nudgeSeconds": 0.2 },
+    "chainBanked":     { "haptic": "medium", "hapticSeconds": 0.08, "shake": 0.0,  "shakeSeconds": 0.0,  "fovKick": 0, "fovKickSeconds": 0.0, "popupSeconds": 1.0 },
+    "chainLost":       { "haptic": "medium", "hapticSeconds": 0.12, "shake": 0.0,  "shakeSeconds": 0.0,  "fovKick": 0, "fovKickSeconds": 0.0, "popupSeconds": 1.0 },
+    "slipstreamStart": { "haptic": "light",  "hapticSeconds": 0.04, "shake": 0.0,  "shakeSeconds": 0.0,  "fovKick": 2, "fovKickSeconds": 1.0 },
+    "boostReady":      { "haptic": "light",  "hapticSeconds": 0.05, "shake": 0.0,  "shakeSeconds": 0.0,  "fovKick": 0, "fovKickSeconds": 0.0 },
+    "handbrakeOn":     { "haptic": "light",  "hapticSeconds": 0.05, "shake": 0.0,  "shakeSeconds": 0.0,  "fovKick": 0, "fovKickSeconds": 0.0 },
+    "kerbOrRumble":    { "haptic": "light",  "hapticSeconds": 0.03, "shake": 0.01, "shakeSeconds": 0.08, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "barrierScrape":   { "haptic": "light",  "hapticSeconds": 0.1,  "shake": 0.02, "shakeSeconds": 0.12, "fovKick": 0, "fovKickSeconds": 0.0 },
+    "laneEndsAhead":   { "haptic": "none",   "hapticSeconds": 0.0,  "shake": 0.0,  "shakeSeconds": 0.0,  "fovKick": 0, "fovKickSeconds": 0.0, "popupSeconds": 2.0 }
+  },
+  "continuousM2": {
+    "_scope": "M2",
+    "tyreSqueal": { "fromSlipFractionOfPeak": 0.85, "fullAtSlideSlipAngle": true, "volumeMax": 0.7 },
+    "skidMarks": { "fromSlipFractionOfPeak": 1.0, "fromAbsActive": false, "maxSegments": 200, "fadeSeconds": 20.0 },
+    "tyreSmoke": { "fromRearSlipAngleDeg": 15.0, "maxPuffsPerSecond": 12 },
+    "bodyMotion": { "_note": "Roll and pitch per g come from cars.json handling.classDefaults; visual only.", "maxRollDegrees": 6.0, "maxPitchDegrees": 3.0, "springSeconds": 0.12 },
+    "virtualGears": { "_note": "Audio only: engine pitch climbs and drops back at these fractions of top speed, which reads as gear changes. No gears in the physics.", "shiftAtFractionsOfTopSpeed": [0.16, 0.30, 0.46, 0.63, 0.81], "pitchDropCentsOnShift": 500, "shiftHaptic": "none" },
+    "slipHaptic": { "fromSlipFractionOfPeak": 0.9, "haptic": "light", "intervalSeconds": 0.1 }
+  },
   "speedEffects": {
     "speedLinesFromMps": 31.3,
     "motionBlurFromMps": 36.0,
@@ -52,6 +75,13 @@
     "slowMo": false,
     "screenFlashAlpha": 0.25,
     "popupsAnimate": "fadeOnly",
-    "crashSpinCameraFollows": false
+    "crashSpinCameraFollows": false,
+    "speedShake": false,
+    "nearMissNudge": false,
+    "cameraSwingAndDive": false,
+    "boostFovAdd": false,
+    "tyreSmoke": true,
+    "bodyMotionMultiplier": 1.0,
+    "_m2Note": "M2 keys (T-090): body roll and pitch stay (they are the car, not the camera); camera swing, dive, speed shake and near-miss nudge go."
   }
 }

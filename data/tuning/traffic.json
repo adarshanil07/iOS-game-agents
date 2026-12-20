@@ -36,6 +36,37 @@
     "bus":         [10.90, 2.55, 4.40],
     "lorry":       [10.00, 2.55, 3.80]
   },
+  "_massKgByTypeNote": "M2. For the contact impulse (cars.json contact.impulseM2). Typical UK kerb weights. Same keys as mix and nothing else (decoded as type -> number).",
+  "massKgByType": {
+    "hatchback": 1150,
+    "saloon": 1500,
+    "estate": 1550,
+    "suv": 1750,
+    "smallVan": 1500,
+    "deliveryVan": 2500,
+    "blackCab": 2000,
+    "bus": 12000,
+    "lorry": 15000
+  },
+  "flowM2": {
+    "_scope": "M2",
+    "_rule": "Weaving needs rhythm: traffic spawns in seeded groups (platoons) separated by open stretches, never as an even spread. Group size and gaps are drawn from the run's seeded generator; average density per lane-km still equals densityVehiclesPerLaneKm. Inside a group, cars sit in different lanes with staggered gaps so there is always at least one threadable line (a gap of at least threadGapMinMetres between bounding boxes across the group, or a free lane).",
+    "groupSizeMin": 2,
+    "groupSizeMax": 6,
+    "inGroupHeadwaySecondsMin": 1.0,
+    "inGroupHeadwaySecondsMax": 2.5,
+    "openStretchMetresMin": 60,
+    "openStretchMetresMax": 220,
+    "threadGapMinMetres": 2.8,
+    "heavyVehiclesLeftLaneShare": 0.85,
+    "middleLaneHoggerShare": 0.10
+  },
+  "predictabilityM2": {
+    "_scope": "M2",
+    "_rule": "Traffic is fair: the player can read every move. No lane change starts without the indicator on for laneChange.indicatorBeforeSeconds. No lane change into the player's lane when the time to collision with the player (closing speed, current gaps) is below noLaneChangeIntoPlayerTtcSeconds. No brake harder than comfortableBrakeMps2 with the player within playerBehindWithinMetres behind, unless its own leader forces it (then brake lights show at once).",
+    "noLaneChangeIntoPlayerTtcSeconds": 2.0,
+    "playerBehindWithinMetres": 25
+  },
   "busOnlyOnBusRoutes": true,
   "laneSpeedFactorOfLimit": [0.85, 0.95, 1.0, 1.02],
   "perVehicleSpeedJitterFraction": 0.08,

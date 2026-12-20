@@ -14,7 +14,25 @@
     "yawLagSeconds": 0.15,
     "maxYawLagDegrees": 12,
     "pullBackAtTopSpeedMetres": 1.2,
-    "collisionPushInMinDistanceMetres": 3.0
+    "collisionPushInMinDistanceMetres": 3.0,
+    "m2Dynamics": {
+      "_scope": "M2",
+      "_rule": "Chase position is a critically damped spring (positionDampingRatio 1.0, time positionSpringSeconds). The camera looks along a blend of the car's heading and its velocity (velocityLookBlend 0 = heading, 1 = velocity), so a slide is visible as the car turning across the view. It swings out of a turn by lateralOffsetPerG metres per g of lateral acceleration, moves in under braking and back under throttle by the per-g values, never rolls (maxRollDegrees). Above speedShakeFromMps a deterministic procedural shake (fixed sine sum, not random) rises linearly to speedShakeAmplitudeMetresAtTopSpeed.",
+      "positionDampingRatio": 1.0,
+      "velocityLookBlend": 0.35,
+      "lateralOffsetPerG": 0.25,
+      "maxLateralOffsetMetres": 0.4,
+      "brakeMoveInMetresPerG": 0.3,
+      "throttlePullBackMetresPerG": 0.4,
+      "maxRollDegrees": 0,
+      "speedShakeFromMps": 31.3,
+      "speedShakeAmplitudeMetresAtTopSpeed": 0.015,
+      "speedShakeFrequencyHz": 9.0,
+      "boostFovAddDegrees": 8,
+      "fovSpeedCurveExponent": 1.5,
+      "_fovRule": "FOV = verticalFovDegreesAtRest + (AtTopSpeed - AtRest) x (v / topSpeed)^fovSpeedCurveExponent, plus boostFovAddDegrees eased in over 0.3 s while boost is on. Never above 70 degrees.",
+      "maxFovDegrees": 70
+    }
   },
   "bumper": {
     "_scope": "v1",

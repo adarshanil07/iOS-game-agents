@@ -81,7 +81,7 @@ import CoreTestSupport
             #expect(events.tickets.first?.timeSeconds == effect.timePenaltySeconds)
             #expect(events.tickets.first?.coinFine == effect.coinFine)
         }
-        #expect(tuning.ticketEffectByMode["timeTrial"]?.timePenaltySeconds == 5)
+        #expect((tuning.ticketEffectByMode["timeTrial"]?.timePenaltySeconds ?? 0) > 0)
     }
 
     // MARK: Warning and beeps

@@ -50,10 +50,38 @@
     "spotRangeMetres": 30,
     "distancePointsPerMetre": 0.2
   },
+  "nearMissTiersM2": {
+    "_scope": "M2",
+    "_rule": "Label and feel only; points stay R-NM-2. Tier = the closest tier whose maxGapMetres the smallest gap is within. Popup text: Near miss / Close! / Razor!",
+    "tiers": [
+      { "id": "nearMiss", "maxGapMetres": 1.0, "feelEvent": "nearMiss" },
+      { "id": "close",    "maxGapMetres": 0.5, "feelEvent": "nearMissClose" },
+      { "id": "razor",    "maxGapMetres": 0.25, "feelEvent": "nearMissRazor" }
+    ]
+  },
+  "chainPotM2": {
+    "_scope": "M2",
+    "_rule": "Near-miss points (after the chain multiplier) go into an unbanked pot shown under the chain counter. The pot is added to the score (banked) when the chain window expires, on a ticket, on reaching the finish line and on a reset. Any contact (scrape, crash, wreck) loses the whole pot. Distance, speed-bonus, clean-stretch and finish points are banked at once as before.",
+    "bankOn": ["windowExpired", "ticket", "finishLine", "reset"],
+    "lostOn": ["anyContact"]
+  },
+  "slipstreamM2": {
+    "_scope": "M2",
+    "_rule": "The player is in a slipstream while directly behind a vehicle of vehicleTypes (lateral offset of centres <= lateralToleranceMetres, bumper gap <= maxGapMetres), at player speed >= minSpeedMps. After fillSeconds in it: top speed x (1 + topSpeedBonusFraction), drive accel + extraAccelMps2, pointsPerSecond, boost fill (boost.json fillPerSecondSlipstream). Ends at once when any condition fails.",
+    "vehicleTypes": ["bus", "lorry", "deliveryVan", "smallVan", "blackCab", "suv"],
+    "maxGapMetres": 12.0,
+    "lateralToleranceMetres": 0.9,
+    "minSpeedMps": 22.0,
+    "fillSeconds": 0.6,
+    "topSpeedBonusFraction": 0.04,
+    "extraAccelMps2": 0.6,
+    "pointsPerSecond": 15
+  },
   "penalties": {
-    "crashTimePenaltySeconds": 3.0,
-    "wreckTimePenaltySeconds": 5.0,
-    "ticketTimePenaltySeconds": 5.0,
+    "_m2Note": "T-090 (D-46): crash 3 -> 5 s, wreck 5 -> 8 s, ticket 5 -> 10 s. Time Trial now rewards pace, so the van must be worth slowing for (slowing costs about 3 s, a ticket 10 s) and a rear-end must cost more than lifting.",
+    "crashTimePenaltySeconds": 5.0,
+    "wreckTimePenaltySeconds": 8.0,
+    "_ticketNote": "Ticket time penalty and Coin fine live in enforcement.json ticketEffectByMode (timeTrial 10 s). ticketCoinFine below is not decoded; enforcement.json coinFine is the live value.",
     "resetTimePenaltySeconds": 5.0,
     "ticketCoinFine": 100,
     "fineNeverBelowZero": true

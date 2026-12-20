@@ -1,7 +1,8 @@
 {
   "_owner": "game-designer",
   "_doc": "docs/GDD.md#4-rules (Boost)",
-  "_scope": "v1",
+  "_scope": "M2 (moved up from v1 by T-090: near misses and slipstreams fill it, so it closes the weaving loop)",
+  "fillPerSecondSlipstream": 8,
   "meterMax": 100,
   "meterStart": 0,
   "fillPerNearMiss": 15,

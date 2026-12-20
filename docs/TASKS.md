@@ -837,3 +837,23 @@ acceptance:
 - C1-C7 and C9 exist as additive contract changes; DMath lives in CoreContracts and all listed call sites use it
 - Route loader accepts formatVersion 1 and 2; a test decodes a v2 sample and the existing r1s1 v1 file
 - ARCHITECTURE §5.3, §7, §8 updated; gate passes with no test weakened
+
+## T-106 Material library: PBR textures, shared materials, facade atlas
+owner: art-audio · status: doing
+paths: Packages/WorldAssets/Sources/WorldAssets/Resources/**, Assets/Source/**, docs/CREDITS.md, docs/reports/T-106-art-audio.md
+depends: T-091
+spec: docs/ART_STYLE.md; docs/reports/T-092-technical-architect.md §3
+acceptance:
+- CC0 (or credited CC-BY) PBR sets for asphalt, worn asphalt, concrete, kerb, verge/grass, steel barrier, brick and render facades, glass; 1k max, ASTC-ready; every file in CREDITS with URL and licence
+- Total added size under 60 MB; manifest lists each material and its intended use
+- Name audit clean; security-compliance approves licences
+
+## T-112 Name audit scans image metadata only (blocks next TestFlight verify)
+owner: release-manager · status: todo
+paths: the Audit.swift used by scripts/testflight.sh and its tests, scripts/testflight.sh (allowlist clause only)
+depends: T-106
+spec: docs/reports/T-106-security-compliance.md F1
+acceptance:
+- Audit reads only image metadata (JPEG APPn/COM, PNG tEXt/iTXt/zTXt, KTX key/value), not compressed pixels; a test proves a banned word in a JPEG COM segment is caught and random pixel bytes are not
+- The .png allowlist clause in testflight.sh is removed; *.jpg is never allowlisted by entry number
+- code-reviewer and security-compliance approve
