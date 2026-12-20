@@ -1,0 +1,600 @@
+t=176.0 d=3704 v=22.4 lane=-
+    veh 13 a=-43.3 lat=3.6 v=18.9 lane=rt14:0 ind=none
+    veh 60 a=27.3 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 105 a=-4.3 lat=3.6 v=17.8 lane=rt14:0 ind=none
+    veh 107 a=31.9 lat=3.6 v=17.5 lane=rt14:0 ind=none
+    veh 287 a=-22.1 lat=-10.4 v=23.3 lane=op130751517:2 ind=none
+t=176.3 d=3711 v=22.4 lane=-
+    veh 13 a=-44.5 lat=3.6 v=18.8 lane=rt14:0 ind=none
+    veh 60 a=27.7 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 105 a=-5.8 lat=3.6 v=17.9 lane=rt14:0 ind=none
+    veh 107 a=30.4 lat=3.6 v=17.7 lane=rt14:0 ind=none
+    veh 287 a=-37.3 lat=-10.3 v=23.3 lane=op130751517:2 ind=none
+t=176.7 d=3719 v=22.4 lane=-
+    veh 60 a=28.2 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 105 a=-7.3 lat=3.6 v=17.9 lane=rt14:0 ind=none
+    veh 107 a=28.8 lat=3.6 v=17.7 lane=rt14:0 ind=none
+    veh 294 a=30.5 lat=-10.4 v=23.4 lane=op130751517:2 ind=none
+t=177.0 d=3726 v=22.4 lane=-
+    veh 60 a=28.7 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 105 a=-8.8 lat=3.6 v=17.9 lane=rt14:0 ind=none
+    veh 107 a=27.3 lat=3.6 v=17.7 lane=rt14:0 ind=none
+    veh 294 a=15.2 lat=-10.4 v=23.4 lane=op130751517:2 ind=none
+t=177.3 d=3733 v=22.4 lane=-
+    veh 18 a=42.3 lat=-0.0 v=4.6 lane=rt14:1 ind=none
+    veh 60 a=29.1 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 105 a=-10.3 lat=3.6 v=17.9 lane=rt14:0 ind=none
+    veh 107 a=25.7 lat=3.6 v=17.7 lane=rt14:0 ind=none
+    veh 294 a=-0.1 lat=-10.5 v=23.4 lane=op130751517:2 ind=none
+t=177.7 d=3741 v=21.4 lane=-
+    veh 18 a=36.4 lat=-0.0 v=4.2 lane=rt14:1 ind=none
+    veh 60 a=29.7 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 105 a=-11.7 lat=3.6 v=17.9 lane=rt14:0 ind=none
+    veh 107 a=24.3 lat=3.6 v=17.7 lane=rt14:0 ind=none
+    veh 294 a=-15.2 lat=-10.5 v=23.4 lane=op130751517:2 ind=none
+    veh 295 a=35.1 lat=-10.2 v=22.7 lane=op130751517:2 ind=none
+t=178.0 d=3748 v=18.9 lane=-
+    veh 18 a=31.0 lat=-0.0 v=3.9 lane=rt14:1 ind=none
+    veh 60 a=30.9 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 105 a=-12.5 lat=3.6 v=17.9 lane=rt14:0 ind=none
+    veh 107 a=23.5 lat=3.6 v=17.7 lane=rt14:0 ind=none
+    veh 294 a=-29.8 lat=-10.5 v=23.4 lane=op130751517:2 ind=none
+    veh 295 a=20.8 lat=-10.3 v=22.7 lane=op130751517:2 ind=none
+t=178.3 d=3753 v=16.1 lane=-
+    veh 18 a=26.4 lat=-0.0 v=3.6 lane=rt14:1 ind=none
+    veh 60 a=33.0 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 104 a=43.2 lat=-0.0 v=1.6 lane=rt14:1 ind=left
+    veh 105 a=-12.3 lat=3.6 v=18.0 lane=rt14:0 ind=none
+    veh 107 a=23.7 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 294 a=-43.4 lat=-10.6 v=23.4 lane=op130751517:2 ind=none
+    veh 295 a=7.4 lat=-10.3 v=22.7 lane=op130751517:2 ind=none
+t=178.7 d=3758 v=13.3 lane=-
+    veh 18 a=22.7 lat=-0.0 v=3.3 lane=rt14:1 ind=none
+    veh 60 a=36.0 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 104 a=38.8 lat=-0.0 v=1.4 lane=rt14:1 ind=left
+    veh 105 a=-11.2 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 107 a=24.9 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 295 a=-5.1 lat=-10.3 v=22.7 lane=op130751517:2 ind=none
+t=179.0 d=3762 v=10.8 lane=-
+    veh 18 a=19.8 lat=-0.0 v=3.1 lane=rt14:1 ind=none
+    veh 60 a=39.9 lat=-3.7 v=23.7 lane=rt14:2 ind=none
+    veh 104 a=35.3 lat=-0.0 v=1.3 lane=rt14:1 ind=left
+    veh 105 a=-9.1 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 107 a=26.9 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 295 a=-16.6 lat=-10.4 v=22.7 lane=op130751517:2 ind=none
+t=179.3 d=3765 v=8.6 lane=-
+    veh 13 a=-43.2 lat=3.6 v=18.4 lane=rt14:0 ind=none
+    veh 18 a=17.6 lat=-0.0 v=2.8 lane=rt14:1 ind=none
+    veh 60 a=44.5 lat=-3.6 v=22.9 lane=rt15:1 ind=none
+    veh 104 a=32.5 lat=-0.0 v=1.1 lane=rt14:1 ind=left
+    veh 105 a=-6.3 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 107 a=29.8 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 295 a=-27.4 lat=-10.4 v=22.7 lane=op130751517:2 ind=none
+t=179.7 d=3768 v=7.7 lane=-
+    veh 13 a=-39.8 lat=3.6 v=18.4 lane=rt14:0 ind=none
+    veh 18 a=15.8 lat=-0.0 v=2.6 lane=rt14:1 ind=none
+    veh 104 a=30.2 lat=-0.0 v=1.0 lane=rt14:1 ind=none
+    veh 105 a=-2.9 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 107 a=33.2 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 295 a=-37.6 lat=-10.5 v=22.7 lane=op130751517:2 ind=none
+t=180.0 d=3770 v=7.0 lane=-
+    veh 13 a=-36.1 lat=3.6 v=18.3 lane=rt14:0 ind=none
+    veh 18 a=14.2 lat=-0.0 v=2.4 lane=rt14:1 ind=none
+    veh 104 a=28.1 lat=-0.0 v=0.9 lane=rt14:1 ind=left
+    veh 105 a=0.7 lat=3.6 v=18.1 lane=rt14:0 ind=none
+    veh 107 a=36.9 lat=3.6 v=18.0 lane=rt15:0 ind=none
+t=180.3 d=3773 v=6.3 lane=-
+    veh 13 a=-32.1 lat=3.6 v=18.5 lane=rt14:0 ind=none
+    veh 18 a=12.7 lat=-0.0 v=2.2 lane=rt14:1 ind=none
+    veh 104 a=26.2 lat=-0.0 v=0.8 lane=rt14:1 ind=left
+    veh 105 a=4.6 lat=3.6 v=18.4 lane=rt14:0 ind=none
+    veh 107 a=40.3 lat=3.0 v=16.7 lane=rt15:0 ind=none
+t=180.7 d=3775 v=5.8 lane=-
+    veh 13 a=-27.9 lat=3.6 v=18.5 lane=rt14:0 ind=none
+    veh 18 a=11.5 lat=-0.0 v=2.0 lane=rt14:1 ind=none
+    veh 104 a=24.5 lat=-0.0 v=0.7 lane=rt14:1 ind=left
+    veh 105 a=8.8 lat=3.6 v=18.4 lane=rt14:0 ind=none
+    veh 107 a=43.9 lat=2.1 v=16.7 lane=rt15:0 ind=none
+t=181.0 d=3776 v=5.2 lane=-
+    veh 13 a=-23.6 lat=3.6 v=18.5 lane=rt14:0 ind=none
+    veh 18 a=10.3 lat=-0.0 v=1.9 lane=rt14:1 ind=none
+    veh 104 a=22.9 lat=-0.0 v=0.7 lane=rt14:1 ind=left
+    veh 105 a=13.1 lat=3.6 v=18.4 lane=rt14:0 ind=none
+t=181.3 d=3778 v=3.0 lane=-
+    veh 13 a=-18.8 lat=3.6 v=18.5 lane=rt14:0 ind=none
+    veh 18 a=9.5 lat=-0.0 v=1.7 lane=rt14:1 ind=none
+    veh 104 a=21.7 lat=-0.0 v=0.6 lane=rt14:1 ind=left
+    veh 105 a=17.9 lat=3.6 v=18.4 lane=rt14:0 ind=none
+    veh 120 a=-39.1 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+t=181.7 d=3779 v=1.2 lane=-
+    veh 13 a=-13.3 lat=3.6 v=18.5 lane=rt14:0 ind=none
+    veh 18 a=9.3 lat=-0.0 v=1.6 lane=rt14:1 ind=none
+    veh 104 a=21.2 lat=-0.0 v=0.5 lane=rt14:1 ind=none
+    veh 105 a=23.3 lat=3.6 v=18.4 lane=rt14:0 ind=none
+    veh 120 a=-32.3 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+t=182.0 d=3779 v=1.0 lane=-
+    veh 13 a=-7.5 lat=3.6 v=18.6 lane=rt14:0 ind=none
+    veh 18 a=9.5 lat=-0.0 v=1.4 lane=rt14:1 ind=left
+    veh 104 a=21.1 lat=-0.0 v=0.5 lane=rt14:1 ind=left
+    veh 105 a=29.2 lat=3.6 v=18.1 lane=rt15:0 ind=none
+    veh 120 a=-25.2 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+    veh 236 a=-44.6 lat=3.6 v=18.7 lane=rt14:0 ind=none
+t=182.3 d=3779 v=0.9 lane=-
+    veh 13 a=-1.5 lat=3.6 v=19.2 lane=rt14:0 ind=none
+    veh 18 a=9.6 lat=-0.0 v=1.3 lane=rt14:1 ind=left
+    veh 104 a=20.9 lat=-0.0 v=0.4 lane=rt14:1 ind=left
+    veh 105 a=34.5 lat=2.9 v=16.4 lane=rt15:0 ind=none
+    veh 120 a=-18.1 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+    veh 236 a=-38.7 lat=3.6 v=19.0 lane=rt14:0 ind=none
+t=182.7 d=3779 v=0.9 lane=-
+    veh 13 a=4.7 lat=3.6 v=19.7 lane=rt14:0 ind=none
+    veh 18 a=9.7 lat=-0.0 v=1.2 lane=rt14:1 ind=left
+    veh 104 a=20.7 lat=-0.0 v=0.4 lane=rt14:1 ind=left
+    veh 105 a=39.7 lat=2.0 v=16.5 lane=rt15:0 ind=none
+    veh 120 a=-10.9 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+    veh 236 a=-32.6 lat=3.6 v=19.3 lane=rt14:0 ind=none
+t=183.0 d=3780 v=0.9 lane=-
+    veh 13 a=11.0 lat=3.6 v=19.7 lane=rt14:0 ind=none
+    veh 18 a=9.8 lat=-0.0 v=1.1 lane=rt14:1 ind=left
+    veh 104 a=20.6 lat=-0.0 v=0.3 lane=rt14:1 ind=left
+    veh 105 a=44.9 lat=1.5 v=16.6 lane=rt15:0 ind=none
+    veh 120 a=-3.8 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+    veh 236 a=-26.4 lat=3.6 v=19.3 lane=rt14:0 ind=none
+t=183.3 d=3780 v=0.8 lane=-
+    veh 13 a=17.2 lat=3.6 v=19.7 lane=rt14:0 ind=none
+    veh 18 a=9.9 lat=-0.0 v=1.0 lane=rt14:1 ind=left
+    veh 104 a=20.4 lat=-0.0 v=0.3 lane=rt14:1 ind=left
+    veh 120 a=3.4 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+    veh 236 a=-20.3 lat=3.6 v=19.4 lane=rt14:0 ind=none
+t=183.7 d=3780 v=0.7 lane=-
+    veh 13 a=23.5 lat=3.6 v=19.7 lane=rt14:0 ind=none
+    veh 18 a=10.0 lat=-0.0 v=0.9 lane=rt14:1 ind=none
+    veh 104 a=20.3 lat=-0.0 v=0.3 lane=rt14:1 ind=none
+    veh 120 a=10.5 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+    veh 236 a=-14.1 lat=3.6 v=19.4 lane=rt14:0 ind=none
+t=184.0 d=3781 v=0.8 lane=-
+    veh 13 a=29.8 lat=3.5 v=18.5 lane=rt15:0 ind=none
+    veh 18 a=10.0 lat=-0.0 v=0.9 lane=rt14:1 ind=left
+    veh 104 a=20.1 lat=-0.0 v=0.2 lane=rt14:1 ind=left
+    veh 120 a=17.7 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+    veh 236 a=-7.8 lat=3.6 v=19.7 lane=rt14:0 ind=none
+t=184.3 d=3781 v=0.9 lane=-
+    veh 13 a=35.3 lat=2.6 v=16.2 lane=rt15:0 ind=none
+    veh 18 a=10.0 lat=-0.0 v=0.8 lane=rt14:1 ind=left
+    veh 104 a=19.9 lat=-0.0 v=0.2 lane=rt14:1 ind=left
+    veh 120 a=24.9 lat=-3.7 v=22.3 lane=rt14:2 ind=none
+    veh 236 a=-1.5 lat=3.6 v=19.9 lane=rt14:0 ind=none
+t=184.7 d=3781 v=0.8 lane=-
+    veh 13 a=40.3 lat=1.7 v=16.0 lane=rt15:0 ind=none
+    veh 18 a=10.0 lat=-0.0 v=0.7 lane=rt14:1 ind=left
+    veh 104 a=19.7 lat=-0.0 v=0.2 lane=rt14:1 ind=left
+    veh 120 a=31.8 lat=-3.4 v=21.2 lane=rt15:1 ind=none
+    veh 236 a=4.9 lat=3.6 v=19.9 lane=rt14:0 ind=none
+t=185.0 d=3781 v=0.6 lane=-
+    veh 18 a=10.0 lat=-0.0 v=0.7 lane=rt14:1 ind=left
+    veh 104 a=19.6 lat=-0.0 v=0.2 lane=rt14:1 ind=left
+    veh 120 a=38.6 lat=-2.7 v=21.2 lane=rt15:1 ind=none
+    veh 236 a=11.3 lat=3.6 v=19.9 lane=rt14:0 ind=none
+t=185.3 d=3782 v=0.6 lane=-
+    veh 18 a=10.0 lat=-0.0 v=0.6 lane=rt14:1 ind=left
+    veh 104 a=19.4 lat=-0.0 v=0.2 lane=rt14:1 ind=left
+    veh 236 a=17.7 lat=3.6 v=19.9 lane=rt14:0 ind=none
+t=185.7 d=3782 v=0.5 lane=-
+    veh 18 a=10.0 lat=-0.0 v=0.6 lane=rt14:1 ind=none
+    veh 97 a=-39.8 lat=3.6 v=18.2 lane=rt14:0 ind=none
+    veh 104 a=19.3 lat=-0.0 v=0.1 lane=rt14:1 ind=none
+    veh 236 a=24.1 lat=3.6 v=19.9 lane=rt14:0 ind=none
+t=186.0 d=3782 v=0.6 lane=-
+    veh 18 a=10.0 lat=-0.0 v=0.5 lane=rt14:1 ind=left
+    veh 97 a=-33.9 lat=3.6 v=18.2 lane=rt14:0 ind=none
+    veh 104 a=19.2 lat=-0.0 v=0.1 lane=rt14:1 ind=left
+    veh 236 a=30.4 lat=3.2 v=18.0 lane=rt15:0 ind=none
+t=186.3 d=3782 v=0.5 lane=-
+    veh 18 a=10.0 lat=-0.0 v=0.5 lane=rt14:1 ind=left
+    veh 97 a=-28.0 lat=3.6 v=18.2 lane=rt14:0 ind=none
+    veh 104 a=19.1 lat=-0.0 v=0.1 lane=rt14:1 ind=left
+    veh 236 a=35.8 lat=2.3 v=15.7 lane=rt15:0 ind=none
+t=186.7 d=3782 v=0.5 lane=-
+    veh 18 a=10.0 lat=-0.0 v=0.4 lane=rt14:1 ind=left
+    veh 97 a=-22.1 lat=3.6 v=18.2 lane=rt14:0 ind=none
+    veh 104 a=18.9 lat=-0.0 v=0.1 lane=rt14:1 ind=left
+    veh 236 a=40.8 lat=1.6 v=15.6 lane=rt15:0 ind=none
+t=187.0 d=3782 v=0.5 lane=-
+    veh 18 a=9.9 lat=-0.0 v=0.4 lane=rt14:1 ind=left
+    veh 97 a=-16.2 lat=3.6 v=18.2 lane=rt14:0 ind=none
+    veh 104 a=18.8 lat=-0.0 v=0.1 lane=rt14:1 ind=left
+t=187.3 d=3783 v=0.5 lane=-
+    veh 18 a=9.9 lat=0.0 v=0.4 lane=rt14:1 ind=left
+    veh 97 a=-10.3 lat=3.6 v=17.6 lane=rt14:0 ind=none
+    veh 104 a=18.7 lat=-0.0 v=0.1 lane=rt14:1 ind=none
+t=187.7 d=3783 v=0.5 lane=-
+    veh 18 a=9.8 lat=0.4 v=0.4 lane=rt14:1 ind=left
+    veh 97 a=-5.0 lat=3.6 v=15.3 lane=rt14:0 ind=none
+    veh 104 a=18.5 lat=-0.0 v=0.1 lane=rt14:1 ind=none
+    veh 310 a=-38.2 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+t=188.0 d=3783 v=0.5 lane=-
+    veh 18 a=9.8 lat=1.1 v=0.3 lane=rt14:1 ind=left
+    veh 97 a=-0.5 lat=3.6 v=13.0 lane=rt14:0 ind=none
+    veh 104 a=18.4 lat=-0.0 v=0.1 lane=rt14:1 ind=none
+    veh 310 a=-31.0 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+t=188.3 d=3783 v=0.5 lane=-
+    veh 18 a=9.7 lat=2.0 v=0.3 lane=rt14:0 ind=left
+    veh 97 a=3.2 lat=3.6 v=10.6 lane=rt14:0 ind=none
+    veh 104 a=18.3 lat=-0.0 v=0.1 lane=rt14:1 ind=none
+    veh 310 a=-23.9 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+t=188.7 d=3783 v=1.4 lane=-
+    veh 18 a=9.5 lat=2.9 v=0.3 lane=rt14:0 ind=left
+    veh 97 a=6.1 lat=3.6 v=8.3 lane=rt14:0 ind=none
+    veh 104 a=18.0 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=-16.8 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+t=189.0 d=3784 v=2.8 lane=-
+    veh 18 a=8.9 lat=3.5 v=0.3 lane=rt14:0 ind=left
+    veh 97 a=7.7 lat=3.6 v=6.0 lane=rt14:0 ind=none
+    veh 104 a=17.3 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=-10.2 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+    veh 312 a=-41.3 lat=3.6 v=15.9 lane=rt14:0 ind=none
+t=189.3 d=3785 v=4.1 lane=-
+    veh 18 a=7.8 lat=3.6 v=0.0 lane=rt14:0 ind=none
+    veh 97 a=8.2 lat=3.6 v=4.4 lane=rt14:0 ind=none
+    veh 104 a=16.2 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=-4.1 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+    veh 312 a=-37.6 lat=3.6 v=14.0 lane=rt14:0 ind=none
+t=189.7 d=3787 v=5.4 lane=-
+    veh 18 a=6.2 lat=3.6 v=0.4 lane=rt14:0 ind=none
+    veh 97 a=8.2 lat=3.6 v=5.0 lane=rt14:0 ind=none
+    veh 104 a=14.6 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=1.6 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+    veh 312 a=-34.8 lat=3.6 v=11.9 lane=rt14:0 ind=none
+t=190.0 d=3789 v=6.3 lane=-
+    veh 18 a=4.4 lat=3.6 v=1.0 lane=rt14:0 ind=none
+    veh 97 a=7.9 lat=3.6 v=5.7 lane=rt14:0 ind=none
+    veh 104 a=12.6 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=6.9 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+    veh 312 a=-33.2 lat=3.6 v=10.0 lane=rt14:0 ind=none
+t=190.3 d=3791 v=5.3 lane=-
+    veh 18 a=3.0 lat=3.6 v=1.7 lane=rt14:0 ind=none
+    veh 97 a=8.0 lat=3.6 v=6.4 lane=rt14:0 ind=none
+    veh 104 a=10.7 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=12.3 lat=-3.7 v=21.9 lane=rt14:2 ind=none
+    veh 312 a=-31.9 lat=3.6 v=9.4 lane=rt14:0 ind=none
+    veh 315 a=-43.4 lat=-0.0 v=14.0 lane=rt14:1 ind=none
+t=190.7 d=3792 v=3.4 lane=-
+    veh 18 a=2.2 lat=3.6 v=2.4 lane=rt14:0 ind=none
+    veh 97 a=8.8 lat=3.6 v=7.0 lane=rt14:0 ind=none
+    veh 104 a=9.2 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=18.0 lat=-3.6 v=20.9 lane=rt15:1 ind=none
+    veh 312 a=-30.4 lat=3.6 v=9.0 lane=rt14:0 ind=none
+    veh 315 a=-40.5 lat=-0.0 v=12.1 lane=rt14:1 ind=none
+t=191.0 d=3793 v=1.1 lane=-
+    veh 18 a=2.4 lat=3.6 v=3.0 lane=rt14:0 ind=none
+    veh 97 a=10.5 lat=3.6 v=7.7 lane=rt14:0 ind=none
+    veh 104 a=8.5 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=24.2 lat=-3.0 v=20.8 lane=rt15:1 ind=none
+    veh 312 a=-28.1 lat=3.6 v=8.7 lane=rt14:0 ind=none
+    veh 315 a=-37.6 lat=-0.0 v=10.0 lane=rt14:1 ind=none
+t=191.3 d=3793 v=0.5 lane=-
+    veh 18 a=3.3 lat=3.6 v=3.7 lane=rt14:0 ind=none
+    veh 97 a=13.0 lat=3.6 v=8.4 lane=rt14:0 ind=none
+    veh 104 a=8.3 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=31.0 lat=-2.3 v=20.8 lane=rt15:1 ind=none
+    veh 312 a=-25.4 lat=3.6 v=8.5 lane=rt14:0 ind=none
+    veh 315 a=-34.7 lat=-0.0 v=8.8 lane=rt14:1 ind=none
+t=191.7 d=3793 v=0.5 lane=-
+    veh 18 a=4.5 lat=3.6 v=4.4 lane=rt14:0 ind=none
+    veh 97 a=15.8 lat=3.4 v=9.0 lane=rt15:0 ind=none
+    veh 104 a=8.2 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=37.8 lat=-2.2 v=20.8 lane=rt15:1 ind=none
+    veh 312 a=-22.8 lat=3.6 v=8.4 lane=rt14:0 ind=none
+    veh 315 a=-32.1 lat=-0.0 v=8.0 lane=rt14:1 ind=none
+t=192.0 d=3793 v=0.5 lane=-
+    veh 18 a=5.9 lat=3.6 v=5.0 lane=rt14:0 ind=none
+    veh 97 a=18.7 lat=2.5 v=9.7 lane=rt15:0 ind=none
+    veh 104 a=8.0 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 310 a=44.6 lat=-2.3 v=20.8 lane=rt15:1 ind=none
+    veh 312 a=-20.2 lat=3.6 v=8.3 lane=rt14:0 ind=none
+    veh 315 a=-29.7 lat=-0.0 v=7.3 lane=rt14:1 ind=none
+t=192.3 d=3794 v=0.5 lane=-
+    veh 18 a=7.5 lat=3.6 v=5.7 lane=rt14:0 ind=none
+    veh 97 a=21.9 lat=1.7 v=10.4 lane=rt15:0 ind=none
+    veh 104 a=7.8 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 312 a=-17.6 lat=3.6 v=8.4 lane=rt14:0 ind=none
+    veh 315 a=-27.6 lat=-0.0 v=6.6 lane=rt14:1 ind=none
+t=192.7 d=3794 v=0.5 lane=-
+    veh 18 a=9.4 lat=3.6 v=6.4 lane=rt14:0 ind=none
+    veh 97 a=25.3 lat=1.6 v=11.0 lane=rt15:0 ind=none
+    veh 104 a=7.7 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 312 a=-14.9 lat=3.6 v=8.4 lane=rt14:0 ind=none
+    veh 315 a=-25.6 lat=-0.0 v=6.0 lane=rt14:1 ind=none
+t=193.0 d=3794 v=0.5 lane=-
+    veh 18 a=11.5 lat=3.6 v=7.0 lane=rt14:0 ind=none
+    veh 97 a=29.0 lat=1.6 v=11.7 lane=rt15:0 ind=none
+    veh 104 a=7.5 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 312 a=-12.2 lat=3.6 v=8.6 lane=rt14:0 ind=none
+    veh 315 a=-23.9 lat=-0.0 v=5.5 lane=rt14:1 ind=none
+t=193.3 d=3794 v=0.5 lane=-
+    veh 18 a=13.8 lat=3.6 v=7.7 lane=rt15:0 ind=none
+    veh 97 a=32.8 lat=1.5 v=12.4 lane=rt15:0 ind=none
+    veh 104 a=7.4 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=-9.5 lat=3.6 v=9.0 lane=rt14:0 ind=none
+    veh 315 a=-22.3 lat=-0.0 v=5.0 lane=rt14:1 ind=none
+t=193.7 d=3794 v=0.5 lane=-
+    veh 18 a=16.4 lat=2.8 v=8.4 lane=rt15:0 ind=none
+    veh 97 a=36.9 lat=1.4 v=13.0 lane=rt15:0 ind=none
+    veh 104 a=7.2 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=-6.5 lat=3.6 v=9.6 lane=rt14:0 ind=none
+    veh 315 a=-20.9 lat=-0.0 v=4.5 lane=rt14:1 ind=none
+t=194.0 d=3794 v=0.5 lane=-
+    veh 18 a=19.1 lat=1.9 v=9.0 lane=rt15:0 ind=none
+    veh 97 a=41.2 lat=1.4 v=13.7 lane=rt15:0 ind=none
+    veh 104 a=7.0 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=-3.4 lat=3.6 v=10.3 lane=rt14:0 ind=none
+    veh 315 a=-19.7 lat=-0.0 v=4.1 lane=rt14:1 ind=none
+t=194.3 d=3795 v=0.5 lane=-
+    veh 18 a=22.0 lat=1.7 v=9.7 lane=rt15:0 ind=none
+    veh 104 a=6.9 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=0.0 lat=3.6 v=11.0 lane=rt14:0 ind=none
+    veh 315 a=-18.5 lat=-0.0 v=3.8 lane=rt14:1 ind=none
+t=194.7 d=3795 v=0.5 lane=-
+    veh 18 a=25.2 lat=1.6 v=10.4 lane=rt15:0 ind=none
+    veh 104 a=6.7 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=3.6 lat=3.6 v=11.6 lane=rt14:0 ind=none
+    veh 315 a=-17.5 lat=-0.0 v=3.4 lane=rt14:1 ind=left
+t=195.0 d=3795 v=0.5 lane=-
+    veh 18 a=28.7 lat=1.6 v=11.0 lane=rt15:0 ind=none
+    veh 104 a=6.6 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 312 a=7.4 lat=3.6 v=12.3 lane=rt14:0 ind=none
+    veh 315 a=-16.6 lat=-0.0 v=3.2 lane=rt14:1 ind=left
+    veh 325 a=-44.4 lat=-3.7 v=22.1 lane=rt14:2 ind=none
+t=195.3 d=3795 v=0.5 lane=-
+    veh 18 a=32.3 lat=1.5 v=11.7 lane=rt15:0 ind=none
+    veh 104 a=6.4 lat=-0.0 v=0.0 lane=rt14:1 ind=none
+    veh 312 a=11.5 lat=3.6 v=13.0 lane=rt14:0 ind=none
+    veh 315 a=-15.8 lat=-0.0 v=2.9 lane=rt14:1 ind=left
+    veh 325 a=-37.2 lat=-3.7 v=22.1 lane=rt14:2 ind=none
+t=195.7 d=3795 v=0.5 lane=-
+    veh 18 a=36.1 lat=1.4 v=12.4 lane=rt15:0 ind=none
+    veh 104 a=6.2 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=15.4 lat=3.2 v=10.9 lane=rt15:0 ind=none
+    veh 315 a=-15.0 lat=-0.0 v=2.7 lane=rt14:1 ind=left
+    veh 325 a=-30.0 lat=-3.7 v=22.1 lane=rt14:2 ind=none
+t=196.0 d=3795 v=0.5 lane=-
+    veh 18 a=40.2 lat=1.4 v=13.0 lane=rt15:0 ind=none
+    veh 104 a=6.1 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=18.8 lat=2.3 v=10.9 lane=rt15:0 ind=none
+    veh 315 a=-14.3 lat=-0.0 v=2.4 lane=rt14:1 ind=left
+    veh 325 a=-22.8 lat=-3.7 v=22.1 lane=rt14:2 ind=none
+t=196.3 d=3796 v=0.5 lane=-
+    veh 18 a=44.5 lat=1.3 v=13.7 lane=rt15:0 ind=none
+    veh 104 a=5.9 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=22.3 lat=1.7 v=11.5 lane=rt15:0 ind=none
+    veh 315 a=-13.7 lat=0.3 v=2.3 lane=rt14:1 ind=left
+    veh 325 a=-15.6 lat=-3.7 v=22.1 lane=rt14:2 ind=none
+t=196.7 d=3796 v=0.5 lane=-
+    veh 104 a=5.8 lat=-0.0 v=0.0 lane=rt14:1 ind=left
+    veh 312 a=26.1 lat=1.6 v=12.0 lane=rt15:0 ind=none
+    veh 315 a=-13.2 lat=1.0 v=2.1 lane=rt14:1 ind=left
+    veh 325 a=-8.4 lat=-3.7 v=22.1 lane=rt14:2 ind=none
+t=197.0 d=3796 v=0.5 lane=-
+    veh 104 a=5.6 lat=0.0 v=0.2 lane=rt14:1 ind=left
+    veh 312 a=30.0 lat=1.5 v=12.6 lane=rt15:0 ind=none
+    veh 315 a=-12.7 lat=1.9 v=1.9 lane=rt14:0 ind=left
+    veh 325 a=-1.2 lat=-3.7 v=22.1 lane=rt14:2 ind=none
+t=197.3 d=3796 v=0.5 lane=-
+    veh 104 a=5.6 lat=0.5 v=0.9 lane=rt14:1 ind=left
+    veh 312 a=34.2 lat=1.5 v=13.2 lane=rt15:0 ind=none
+    veh 315 a=-12.2 lat=2.7 v=1.8 lane=rt14:0 ind=left
+    veh 325 a=6.0 lat=-3.7 v=22.1 lane=rt14:2 ind=none
+t=197.7 d=3796 v=0.5 lane=-
+    veh 104 a=5.9 lat=1.2 v=1.6 lane=rt14:1 ind=left
+    veh 312 a=38.5 lat=1.4 v=13.8 lane=rt15:0 ind=none
+    veh 315 a=-11.8 lat=3.4 v=1.7 lane=rt14:0 ind=left
+    veh 325 a=13.1 lat=-3.6 v=21.4 lane=rt15:1 ind=none
+t=198.0 d=3796 v=0.5 lane=-
+    veh 104 a=6.4 lat=2.1 v=2.2 lane=rt14:0 ind=left
+    veh 312 a=43.1 lat=1.3 v=14.4 lane=rt15:0 ind=none
+    veh 315 a=-11.5 lat=3.6 v=1.5 lane=rt14:0 ind=none
+    veh 325 a=19.9 lat=-3.1 v=21.0 lane=rt15:1 ind=none
+    veh 331 a=-44.9 lat=3.6 v=8.8 lane=rt14:0 ind=none
+t=198.3 d=3797 v=1.6 lane=-
+    veh 104 a=6.9 lat=3.0 v=2.9 lane=rt14:0 ind=left
+    veh 315 a=-11.1 lat=3.6 v=2.2 lane=rt14:0 ind=none
+    veh 325 a=26.6 lat=-2.3 v=21.0 lane=rt15:1 ind=none
+    veh 331 a=-42.4 lat=3.6 v=8.4 lane=rt14:0 ind=none
+t=198.7 d=3797 v=2.9 lane=-
+    veh 104 a=7.3 lat=3.5 v=3.6 lane=rt14:0 ind=left
+    veh 315 a=-11.0 lat=3.6 v=2.9 lane=rt14:0 ind=none
+    veh 325 a=32.9 lat=-2.2 v=21.0 lane=rt15:1 ind=none
+    veh 331 a=-40.4 lat=3.6 v=8.1 lane=rt14:0 ind=none
+t=199.0 d=3799 v=4.2 lane=-
+    veh 104 a=7.4 lat=3.6 v=4.2 lane=rt14:0 ind=none
+    veh 315 a=-11.2 lat=3.6 v=3.5 lane=rt14:0 ind=none
+    veh 325 a=38.7 lat=-2.3 v=21.0 lane=rt15:1 ind=none
+    veh 331 a=-38.9 lat=3.6 v=8.0 lane=rt14:0 ind=none
+t=199.3 d=3800 v=5.6 lane=-
+    veh 104 a=7.3 lat=3.5 v=4.9 lane=rt15:0 ind=none
+    veh 315 a=-11.5 lat=3.6 v=4.2 lane=rt14:0 ind=none
+    veh 325 a=44.0 lat=-2.4 v=21.0 lane=rt15:1 ind=none
+    veh 331 a=-37.9 lat=3.6 v=7.9 lane=rt14:0 ind=none
+    veh 335 a=-39.9 lat=-3.7 v=21.6 lane=rt14:2 ind=none
+t=199.7 d=3802 v=6.9 lane=-
+    veh 104 a=7.0 lat=2.8 v=5.6 lane=rt15:0 ind=none
+    veh 315 a=-12.1 lat=3.6 v=4.9 lane=rt14:0 ind=none
+    veh 331 a=-37.3 lat=3.6 v=7.9 lane=rt14:0 ind=none
+    veh 335 a=-34.8 lat=-3.7 v=21.6 lane=rt14:2 ind=none
+t=200.0 d=3805 v=6.3 lane=-
+    veh 104 a=6.6 lat=1.9 v=6.2 lane=rt15:0 ind=none
+    veh 315 a=-12.7 lat=3.6 v=5.5 lane=rt14:0 ind=none
+    veh 331 a=-37.1 lat=3.6 v=7.9 lane=rt14:0 ind=none
+    veh 335 a=-30.0 lat=-3.7 v=21.6 lane=rt14:2 ind=none
+t=200.3 d=3807 v=4.7 lane=-
+    veh 104 a=6.9 lat=2.1 v=6.9 lane=rt15:0 ind=none
+    veh 315 a=-12.7 lat=3.0 v=6.2 lane=rt14:0 ind=none
+    veh 331 a=-36.3 lat=1.6 v=8.0 lane=rt14:0 ind=none
+    veh 335 a=-24.3 lat=-5.0 v=21.6 lane=rt14:2 ind=none
+t=200.7 d=3807 v=5.7 lane=-
+    veh 104 a=7.5 lat=2.7 v=7.6 lane=rt15:0 ind=none
+    veh 315 a=-12.3 lat=2.4 v=6.9 lane=rt14:0 ind=none
+    veh 331 a=-35.3 lat=-0.2 v=8.2 lane=rt14:0 ind=none
+    veh 335 a=-18.5 lat=-5.6 v=21.6 lane=rt14:2 ind=none
+t=201.0 d=3810 v=7.0 lane=-
+    veh 104 a=7.9 lat=3.3 v=8.2 lane=rt15:0 ind=none
+    veh 315 a=-12.2 lat=2.3 v=7.5 lane=rt14:0 ind=none
+    veh 331 a=-34.7 lat=-1.1 v=8.4 lane=rt14:0 ind=none
+    veh 335 a=-13.3 lat=-5.2 v=21.6 lane=rt14:2 ind=none
+t=201.3 d=3813 v=8.3 lane=-
+    veh 104 a=8.1 lat=3.8 v=8.9 lane=rt15:0 ind=none
+    veh 315 a=-12.1 lat=2.7 v=8.2 lane=rt14:0 ind=none
+    veh 331 a=-34.4 lat=-0.9 v=8.7 lane=rt14:0 ind=none
+    veh 335 a=-8.7 lat=-4.2 v=21.6 lane=rt14:2 ind=none
+t=201.7 d=3816 v=9.7 lane=-
+    veh 104 a=8.2 lat=4.0 v=9.6 lane=rt15:0 ind=none
+    veh 315 a=-12.3 lat=3.3 v=8.9 lane=rt14:0 ind=none
+    veh 331 a=-34.5 lat=0.2 v=9.0 lane=rt14:0 ind=none
+    veh 335 a=-4.8 lat=-3.0 v=20.4 lane=rt15:1 ind=none
+  CONTACT crash vehicle(v335) rel 8.682770602571773 at d=3817.866991216003
+t=202.0 d=3819 v=6.3 lane=-
+    veh 104 a=8.7 lat=3.6 v=10.2 lane=rt15:0 ind=none
+    veh 315 a=-12.0 lat=3.3 v=9.4 lane=rt15:0 ind=none
+    veh 331 a=-34.3 lat=0.6 v=9.4 lane=rt14:0 ind=none
+    veh 335 a=-1.5 lat=-2.0 v=18.1 lane=rt15:1 ind=hazard
+t=202.3 d=3821 v=6.3 lane=-
+    veh 104 a=10.2 lat=2.9 v=10.9 lane=rt15:0 ind=none
+    veh 315 a=-11.1 lat=2.0 v=8.6 lane=rt15:0 ind=none
+    veh 331 a=-33.1 lat=-0.1 v=10.0 lane=rt14:0 ind=none
+    veh 335 a=2.0 lat=-1.8 v=15.8 lane=rt15:1 ind=hazard
+t=202.7 d=3823 v=6.3 lane=-
+    veh 104 a=11.9 lat=2.9 v=11.6 lane=rt15:0 ind=none
+    veh 315 a=-10.1 lat=1.1 v=9.2 lane=rt15:0 ind=none
+    veh 331 a=-31.8 lat=-0.0 v=10.7 lane=rt14:0 ind=none
+    veh 335 a=4.8 lat=-1.5 v=13.4 lane=rt15:1 ind=hazard
+t=203.0 d=3825 v=6.3 lane=-
+    veh 104 a=13.8 lat=3.3 v=12.2 lane=rt15:0 ind=none
+    veh 315 a=-9.0 lat=1.0 v=9.9 lane=rt15:0 ind=none
+    veh 331 a=-30.2 lat=0.4 v=11.4 lane=rt14:0 ind=none
+    veh 335 a=6.7 lat=-1.1 v=11.1 lane=rt15:1 ind=hazard
+t=203.3 d=3827 v=7.2 lane=-
+    veh 104 a=15.5 lat=4.3 v=12.9 lane=rt15:0 ind=none
+    veh 315 a=-8.3 lat=1.1 v=8.0 lane=rt15:0 ind=none
+    veh 331 a=-28.6 lat=-0.0 v=12.0 lane=rt14:0 ind=none
+    veh 335 a=7.7 lat=-0.4 v=8.8 lane=rt15:1 ind=hazard
+t=203.7 d=3829 v=5.8 lane=-
+    veh 104 a=17.7 lat=5.1 v=13.6 lane=rt15:0 ind=none
+    veh 315 a=-8.2 lat=1.3 v=5.7 lane=rt15:0 ind=none
+    veh 331 a=-26.7 lat=0.4 v=12.7 lane=rt14:0 ind=none
+    veh 335 a=8.0 lat=0.0 v=6.4 lane=rt15:1 ind=hazard
+t=204.0 d=3831 v=4.1 lane=-
+    veh 104 a=20.7 lat=5.7 v=14.2 lane=rt15:0 ind=none
+    veh 315 a=-8.4 lat=1.6 v=3.9 lane=rt15:0 ind=none
+    veh 331 a=-24.0 lat=1.2 v=13.1 lane=rt15:0 ind=none
+    veh 335 a=8.1 lat=0.2 v=4.1 lane=rt15:1 ind=hazard
+t=204.3 d=3832 v=2.0 lane=-
+    veh 104 a=24.5 lat=6.2 v=14.9 lane=rt15:0 ind=none
+    veh 315 a=-7.9 lat=1.8 v=4.6 lane=rt15:0 ind=none
+    veh 331 a=-21.0 lat=1.3 v=10.7 lane=rt15:0 ind=none
+    veh 335 a=8.1 lat=0.3 v=1.8 lane=rt15:1 ind=hazard
+    veh 346 a=-41.9 lat=-8.5 v=21.8 lane=rt14:2 ind=none
+t=204.7 d=3832 v=0.5 lane=-
+    veh 104 a=29.2 lat=6.8 v=15.6 lane=rt15:0 ind=none
+    veh 315 a=-6.6 lat=2.1 v=5.3 lane=rt15:0 ind=none
+    veh 331 a=-18.1 lat=1.0 v=8.4 lane=rt15:0 ind=none
+    veh 335 a=7.9 lat=0.3 v=0.0 lane=rt15:1 ind=hazard
+    veh 346 a=-35.1 lat=-7.4 v=21.8 lane=rt14:2 ind=none
+t=205.0 d=3833 v=0.5 lane=-
+    veh 104 a=34.3 lat=7.4 v=16.2 lane=rt15:0 ind=none
+    veh 315 a=-4.9 lat=2.3 v=5.9 lane=rt15:0 ind=none
+    veh 331 a=-15.9 lat=0.9 v=6.1 lane=rt15:0 ind=none
+    veh 335 a=7.8 lat=0.3 v=0.2 lane=rt15:1 ind=none
+    veh 342 a=-40.4 lat=-0.7 v=15.5 lane=rt14:0 ind=none
+    veh 346 a=-28.1 lat=-6.3 v=21.8 lane=rt14:2 ind=none
+t=205.3 d=3833 v=0.5 lane=-
+    veh 104 a=39.6 lat=8.2 v=16.9 lane=rt15:0 ind=none
+    veh 315 a=-3.0 lat=2.6 v=6.6 lane=rt15:0 ind=none
+    veh 331 a=-14.4 lat=1.1 v=4.4 lane=rt15:0 ind=none
+    veh 335 a=7.8 lat=0.3 v=0.9 lane=rt15:1 ind=none
+    veh 342 a=-35.3 lat=0.1 v=16.1 lane=rt14:0 ind=none
+    veh 346 a=-21.3 lat=-5.1 v=20.5 lane=rt15:1 ind=none
+t=205.7 d=3833 v=0.5 lane=-
+    veh 315 a=-0.8 lat=2.9 v=7.3 lane=rt15:0 ind=none
+    veh 331 a=-13.0 lat=1.4 v=5.0 lane=rt15:0 ind=none
+    veh 335 a=8.1 lat=0.3 v=1.6 lane=rt15:1 ind=none
+    veh 342 a=-30.0 lat=1.0 v=16.8 lane=rt14:0 ind=none
+    veh 346 a=-15.2 lat=-3.5 v=18.1 lane=rt15:1 ind=none
+t=206.0 d=3833 v=0.7 lane=-
+    veh 315 a=1.5 lat=3.2 v=7.9 lane=rt15:0 ind=none
+    veh 331 a=-11.4 lat=1.6 v=5.6 lane=rt15:0 ind=none
+    veh 335 a=8.5 lat=0.4 v=2.2 lane=rt15:1 ind=none
+    veh 342 a=-24.6 lat=1.7 v=16.4 lane=rt15:0 ind=none
+    veh 346 a=-9.9 lat=-2.0 v=15.8 lane=rt15:1 ind=none
+t=206.3 d=3833 v=1.7 lane=-
+    veh 315 a=3.9 lat=3.5 v=8.6 lane=rt15:0 ind=none
+    veh 331 a=-9.8 lat=1.9 v=6.2 lane=rt15:0 ind=none
+    veh 335 a=9.0 lat=0.5 v=2.9 lane=rt15:1 ind=none
+    veh 342 a=-19.8 lat=1.7 v=14.1 lane=rt15:0 ind=none
+    veh 346 a=-5.5 lat=-1.3 v=13.5 lane=rt15:1 ind=none
+  CONTACT crash vehicle(v346) rel 10.674027798901996 at d=3833.858541795212
+t=206.7 d=3836 v=1.2 lane=-
+    veh 315 a=3.9 lat=3.6 v=9.3 lane=rt15:0 ind=none
+    veh 331 a=-10.6 lat=1.9 v=6.7 lane=rt15:0 ind=none
+    veh 335 a=7.1 lat=0.3 v=3.6 lane=rt15:1 ind=none
+    veh 342 a=-18.4 lat=1.2 v=11.7 lane=rt15:0 ind=none
+    veh 346 a=-4.4 lat=-1.1 v=11.1 lane=rt15:1 ind=hazard
+t=207.0 d=3840 v=1.2 lane=-
+    veh 315 a=3.8 lat=3.6 v=9.9 lane=rt15:0 ind=none
+    veh 331 a=-11.6 lat=1.8 v=7.3 lane=rt15:0 ind=none
+    veh 335 a=5.1 lat=0.1 v=4.2 lane=rt15:1 ind=none
+    veh 342 a=-18.2 lat=1.0 v=9.4 lane=rt15:0 ind=none
+    veh 346 a=-4.4 lat=-1.0 v=8.8 lane=rt15:1 ind=hazard
+t=207.3 d=3842 v=1.2 lane=-
+    veh 315 a=4.7 lat=3.7 v=10.6 lane=rt15:0 ind=none
+    veh 331 a=-11.6 lat=1.8 v=8.0 lane=rt15:0 ind=none
+    veh 335 a=4.1 lat=-0.1 v=4.9 lane=rt15:1 ind=none
+    veh 342 a=-18.0 lat=1.0 v=7.1 lane=rt15:0 ind=none
+    veh 346 a=-4.4 lat=-1.1 v=6.5 lane=rt15:1 ind=hazard
+t=207.7 d=3844 v=1.3 lane=-
+    veh 315 a=6.7 lat=3.4 v=11.3 lane=rt15:0 ind=none
+    veh 331 a=-10.5 lat=1.3 v=7.7 lane=rt15:0 ind=none
+    veh 335 a=4.2 lat=-0.6 v=5.6 lane=rt15:1 ind=none
+    veh 342 a=-17.7 lat=0.5 v=4.7 lane=rt15:0 ind=none
+    veh 346 a=-4.3 lat=-1.6 v=4.1 lane=rt15:1 ind=hazard
+t=208.0 d=3845 v=2.7 lane=-
+    veh 315 a=9.5 lat=3.7 v=11.9 lane=rt15:0 ind=none
+    veh 331 a=-9.4 lat=1.5 v=5.3 lane=rt15:0 ind=none
+    veh 335 a=5.2 lat=-0.5 v=6.2 lane=rt15:1 ind=none
+    veh 342 a=-17.6 lat=0.5 v=2.8 lane=rt15:0 ind=none
+    veh 346 a=-4.3 lat=-1.6 v=1.8 lane=rt15:1 ind=hazard
+t=208.3 d=3846 v=4.0 lane=-
+    veh 315 a=12.4 lat=4.3 v=12.6 lane=rt15:0 ind=none
+    veh 331 a=-9.2 lat=1.6 v=3.5 lane=rt15:0 ind=none
+    veh 335 a=6.2 lat=-0.2 v=6.9 lane=rt15:1 ind=none
+    veh 342 a=-17.9 lat=0.6 v=2.0 lane=rt15:0 ind=none
+    veh 346 a=-5.2 lat=-1.6 v=0.0 lane=rt15:1 ind=hazard
+t=208.7 d=3848 v=5.2 lane=-
+    veh 315 a=15.2 lat=4.7 v=13.3 lane=rt15:0 ind=none
+    veh 331 a=-9.4 lat=1.8 v=4.1 lane=rt15:0 ind=none
+    veh 335 a=7.1 lat=0.1 v=7.6 lane=rt15:1 ind=none
+    veh 342 a=-18.7 lat=0.7 v=2.5 lane=rt15:0 ind=none
+    veh 346 a=-6.8 lat=-1.5 v=0.0 lane=rt15:1 ind=hazard
+t=209.0 d=3850 v=6.3 lane=-
+    veh 315 a=17.8 lat=5.0 v=13.9 lane=rt15:0 ind=none
+    veh 331 a=-9.8 lat=2.1 v=4.8 lane=rt15:0 ind=none
+    veh 335 a=7.8 lat=0.3 v=8.2 lane=rt15:1 ind=none
+    veh 342 a=-19.7 lat=1.1 v=3.0 lane=rt15:0 ind=none
+    veh 346 a=-8.7 lat=-1.4 v=0.0 lane=rt15:1 ind=hazard
+t=209.3 d=3852 v=7.3 lane=-
+    veh 315 a=20.4 lat=5.1 v=14.6 lane=rt15:0 ind=none
+    veh 331 a=-10.4 lat=2.5 v=5.5 lane=rt15:0 ind=none
+    veh 335 a=8.4 lat=0.4 v=8.9 lane=rt15:1 ind=none
+    veh 342 a=-20.8 lat=1.6 v=3.6 lane=rt15:0 ind=none
+    veh 346 a=-11.0 lat=-1.2 v=0.0 lane=rt15:1 ind=hazard
+t=209.7 d=3854 v=8.3 lane=-
+    veh 315 a=22.9 lat=5.1 v=15.3 lane=rt15:0 ind=none
+    veh 331 a=-11.0 lat=2.9 v=6.1 lane=rt15:0 ind=none
+    veh 335 a=8.8 lat=0.4 v=9.6 lane=rt15:1 ind=none
+    veh 342 a=-22.1 lat=2.2 v=4.1 lane=rt15:0 ind=none
+    veh 346 a=-13.6 lat=-0.9 v=0.4 lane=rt15:1 ind=none
+t=210.0 d=3857 v=9.2 lane=-
+    veh 315 a=25.3 lat=4.8 v=15.9 lane=rt15:0 ind=none
+    veh 331 a=-11.6 lat=3.2 v=6.8 lane=rt15:0 ind=none
+    veh 335 a=9.2 lat=0.3 v=10.2 lane=rt15:1 ind=none
+    veh 342 a=-23.5 lat=2.8 v=4.6 lane=rt15:0 ind=none
+    veh 346 a=-16.3 lat=-0.6 v=1.1 lane=rt15:1 ind=none
