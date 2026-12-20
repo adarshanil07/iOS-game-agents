@@ -8,7 +8,7 @@ enum EnforcementGeometry {
         let yaw = vehicle.pose.yaw
         let half = vehicle.size.x / 2
         let p = vehicle.pose.position
-        return Vec3(p.x - sin(yaw) * half, p.y, p.z - cos(yaw) * half)
+        return Vec3(p.x - DMath.sin(yaw) * half, p.y, p.z - DMath.cos(yaw) * half)
     }
 
     /// True if the XZ segment p0 -> p1 crosses the XZ segment a -> b.
@@ -27,8 +27,8 @@ enum EnforcementGeometry {
     /// True if the XZ segment from -> to passes through the vehicle's footprint rectangle.
     static func segment(from: Vec3, to: Vec3, hits vehicle: VehicleState) -> Bool {
         let yaw = vehicle.pose.yaw
-        let fx = -sin(yaw), fz = -cos(yaw)          // forward
-        let rx = cos(yaw), rz = -sin(yaw)           // right
+        let fx = -DMath.sin(yaw), fz = -DMath.cos(yaw)          // forward
+        let rx = DMath.cos(yaw), rz = -DMath.sin(yaw)           // right
         func local(_ p: Vec3) -> (Double, Double) {
             let dx = p.x - vehicle.pose.position.x, dz = p.z - vehicle.pose.position.z
             return (dx * rx + dz * rz, dx * fx + dz * fz)

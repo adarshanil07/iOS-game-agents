@@ -48,7 +48,7 @@ public struct HUDSnapshot: Hashable, Sendable {
     /// Pure helper behind `nearestTrafficAheadMetres`; ties go to the lower id (vehicles are sorted by id).
     public static func nearestTrafficAhead(of player: VehicleState, in vehicles: [VehicleState])
         -> (id: VehicleID, distance: Double)? {
-        let forward = Vec2(-sin(player.pose.yaw), -cos(player.pose.yaw))
+        let forward = Vec2(-DMath.sin(player.pose.yaw), -DMath.cos(player.pose.yaw))
         let right = Vec2(-forward.y, forward.x)
         let origin = Plan.xz(player.pose.position)
         var best: (id: VehicleID, distance: Double)?

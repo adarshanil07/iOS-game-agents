@@ -34,7 +34,7 @@ struct RoadGraphBuilder {
     private var pendingLinks: [(JunctionID, LaneLink)] = []
 
     mutating func add(_ original: RouteSectionData) throws {
-        guard original.formatVersion == RouteSectionData.currentFormatVersion else {
+        guard RouteSectionData.supportedFormatVersions.contains(original.formatVersion) else {
             throw RoadGraphError.unsupportedFormat(section: original.section, version: original.formatVersion)
         }
         guard !original.routePath.roads.isEmpty, original.routePath.lengthMetres > 0 else {
@@ -84,7 +84,7 @@ struct RoadGraphBuilder {
                 let len = (dx * dx + dz * dz).squareRoot()
                 if len < 1e-6 { continue }
                 pieces.append(Segment(ax: a.x, az: a.z, ay: a.y, bx: b.x, bz: b.z, by: b.y, dx: dx / len, dz: dz / len,
-                                      len: len, usable: len, cum: cum, yaw: atan2(-dx, -dz), road: Int32(index),
+                                      len: len, usable: len, cum: cum, yaw: DMath.atan2(-dx, -dz), road: Int32(index),
                                       isRoute: road.role == .route, leftEdge: left, rightEdge: left + width,
                                       laneStart: Int32(firstLane), laneCount: Int32(offsets.count),
                                       taper: cum < (road.startTaper?.lengthMetres ?? 0) ? road.startTaper : nil))

@@ -10,8 +10,13 @@
 
 /// Top-level route section file.
 public struct RouteSectionData: Hashable, Codable, Sendable {
-    /// Bumped on any breaking schema change; loaders reject unknown major versions.
-    public static let currentFormatVersion = 1
+    /// Bumped on any schema change; loaders reject versions outside `supportedFormatVersions`.
+    /// 2 (T-093): adds edge profiles, carriageway pairing, junction surfaces, structures, barriers, terrain and
+    /// more marking kinds, all optional (RouteDataV2.swift).
+    public static let currentFormatVersion = 2
+    /// Versions this build reads. Format 1 (the M1 files) is accepted during M2 only; its v2 fields decode as
+    /// absent. Dropping 1 is a contract change once every bundled route file is format 2.
+    public static let supportedFormatVersions: ClosedRange<Int> = 1...2
 
     public var formatVersion: Int
     public var section: SectionID
@@ -43,17 +48,72 @@ public struct RouteSectionData: Hashable, Codable, Sendable {
     public var areas: [AreaData]
     /// Plan-view bounds of everything in the file (min x, min z, max x, max z).
     public var bounds: Bounds2
+    /// Format 2: decks, piers, walls and portals. Empty when absent (format 1); omitted from the JSON when empty.
+    public var structures: StructureData
+    /// Format 2: free-standing barrier lines. Empty when absent; omitted from the JSON when empty.
+    public var barriers: [BarrierData]
+    /// Format 2: ground height grid. Nil = flat ground at y 0 (format 1 behaviour).
+    public var terrain: TerrainData?
 
     public init(formatVersion: Int = RouteSectionData.currentFormatVersion, section: SectionID, route: RouteID,
                 name: String, origin: GeoPoint, originOffset: Vec3, provenance: Provenance, roads: [RoadData],
                 junctions: [JunctionData], routePath: RoutePathData, signals: [SignalData], cameras: [CameraData],
                 signs: [SignData], markings: [MarkingData], buildings: [BuildingData], shopSlots: [ShopSlotData],
-                coverZones: [CoverZoneData], props: [PropData], areas: [AreaData], bounds: Bounds2) {
+                coverZones: [CoverZoneData], props: [PropData], areas: [AreaData], bounds: Bounds2,
+                structures: StructureData = .empty, barriers: [BarrierData] = [], terrain: TerrainData? = nil) {
         self.formatVersion = formatVersion; self.section = section; self.route = route; self.name = name
         self.origin = origin; self.originOffset = originOffset; self.provenance = provenance; self.roads = roads
         self.junctions = junctions; self.routePath = routePath; self.signals = signals; self.cameras = cameras
         self.signs = signs; self.markings = markings; self.buildings = buildings; self.shopSlots = shopSlots
         self.coverZones = coverZones; self.props = props; self.areas = areas; self.bounds = bounds
+        self.structures = structures; self.barriers = barriers; self.terrain = terrain
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case formatVersion, section, route, name, origin, originOffset, provenance, roads, junctions, routePath, signals
+        case cameras, signs, markings, buildings, shopSlots, coverZones, props, areas, bounds, structures, barriers, terrain
+    }
+
+    /// Format 1 keys are required as before; format 2 keys are optional.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(formatVersion: try c.decode(Int.self, forKey: .formatVersion),
+                  section: try c.decode(SectionID.self, forKey: .section), route: try c.decode(RouteID.self, forKey: .route),
+                  name: try c.decode(String.self, forKey: .name), origin: try c.decode(GeoPoint.self, forKey: .origin),
+                  originOffset: try c.decode(Vec3.self, forKey: .originOffset),
+                  provenance: try c.decode(Provenance.self, forKey: .provenance),
+                  roads: try c.decode([RoadData].self, forKey: .roads),
+                  junctions: try c.decode([JunctionData].self, forKey: .junctions),
+                  routePath: try c.decode(RoutePathData.self, forKey: .routePath),
+                  signals: try c.decode([SignalData].self, forKey: .signals),
+                  cameras: try c.decode([CameraData].self, forKey: .cameras),
+                  signs: try c.decode([SignData].self, forKey: .signs),
+                  markings: try c.decode([MarkingData].self, forKey: .markings),
+                  buildings: try c.decode([BuildingData].self, forKey: .buildings),
+                  shopSlots: try c.decode([ShopSlotData].self, forKey: .shopSlots),
+                  coverZones: try c.decode([CoverZoneData].self, forKey: .coverZones),
+                  props: try c.decode([PropData].self, forKey: .props), areas: try c.decode([AreaData].self, forKey: .areas),
+                  bounds: try c.decode(Bounds2.self, forKey: .bounds),
+                  structures: try c.decodeIfPresent(StructureData.self, forKey: .structures) ?? .empty,
+                  barriers: try c.decodeIfPresent([BarrierData].self, forKey: .barriers) ?? [],
+                  terrain: try c.decodeIfPresent(TerrainData.self, forKey: .terrain))
+    }
+
+    /// Format 2 keys are written only when they carry data, so a file without them stays byte-identical.
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(formatVersion, forKey: .formatVersion); try c.encode(section, forKey: .section)
+        try c.encode(route, forKey: .route); try c.encode(name, forKey: .name); try c.encode(origin, forKey: .origin)
+        try c.encode(originOffset, forKey: .originOffset); try c.encode(provenance, forKey: .provenance)
+        try c.encode(roads, forKey: .roads); try c.encode(junctions, forKey: .junctions)
+        try c.encode(routePath, forKey: .routePath); try c.encode(signals, forKey: .signals)
+        try c.encode(cameras, forKey: .cameras); try c.encode(signs, forKey: .signs); try c.encode(markings, forKey: .markings)
+        try c.encode(buildings, forKey: .buildings); try c.encode(shopSlots, forKey: .shopSlots)
+        try c.encode(coverZones, forKey: .coverZones); try c.encode(props, forKey: .props); try c.encode(areas, forKey: .areas)
+        try c.encode(bounds, forKey: .bounds)
+        if !structures.isEmpty { try c.encode(structures, forKey: .structures) }
+        if !barriers.isEmpty { try c.encode(barriers, forKey: .barriers) }
+        try c.encodeIfPresent(terrain, forKey: .terrain)
     }
 }
 
@@ -137,6 +197,14 @@ public struct RoadData: Hashable, Codable, Sendable {
     /// Extra surface at the road start after a lane drop (D-A19). Nil (and absent from the JSON) for every other
     /// road. Read the edges with `drivableEdges(atDistance:)`, never by summing lanes.
     public var startTaper: StartTaper?
+    /// Format 2: what lies beyond the lanes on each side (shoulder, kerb, verge, barrier). Nil = unknown (format 1):
+    /// physics keeps "outside the lanes is a wall" and `kerbs`. Read with `edgeLines(atDistance:)`.
+    public var edges: EdgeProfile?
+    /// Format 2: the other carriageway of a dual carriageway (same `ref`, opposite direction), if paired.
+    public var pairedRoad: RoadID?
+    /// Format 2: width of the central reservation between this carriageway's right lane edge and the paired
+    /// carriageway's, metres. Nil when not paired.
+    public var reservationWidthMetres: Double?
 
     public enum Structure: String, Hashable, Codable, Sendable { case ground, bridge, tunnel, underpass }
     public struct KerbSides: Hashable, Codable, Sendable {
@@ -148,11 +216,13 @@ public struct RoadData: Hashable, Codable, Sendable {
 
     public init(id: RoadID, roadClass: RoadClass, role: RoadRole, ref: String?, centreline: [Vec3], lanes: [LaneData],
                 speedLimits: [LimitSpan], drivableLengthMetres: Double?, blockKind: String?, isBusRoute: Bool,
-                structure: Structure, kerbs: KerbSides, source: [SourceRef], startTaper: StartTaper? = nil) {
+                structure: Structure, kerbs: KerbSides, source: [SourceRef], startTaper: StartTaper? = nil,
+                edges: EdgeProfile? = nil, pairedRoad: RoadID? = nil, reservationWidthMetres: Double? = nil) {
         self.id = id; self.roadClass = roadClass; self.role = role; self.ref = ref; self.centreline = centreline
         self.lanes = lanes; self.speedLimits = speedLimits; self.drivableLengthMetres = drivableLengthMetres
         self.blockKind = blockKind; self.isBusRoute = isBusRoute; self.structure = structure; self.kerbs = kerbs
-        self.source = source; self.startTaper = startTaper
+        self.source = source; self.startTaper = startTaper; self.edges = edges; self.pairedRoad = pairedRoad
+        self.reservationWidthMetres = reservationWidthMetres
     }
 
     /// Same as the synthesised decoder, plus: a taper longer than the drivable road is refused.
@@ -167,9 +237,16 @@ public struct RoadData: Hashable, Codable, Sendable {
                   isBusRoute: try c.decode(Bool.self, forKey: .isBusRoute),
                   structure: try c.decode(Structure.self, forKey: .structure), kerbs: try c.decode(KerbSides.self, forKey: .kerbs),
                   source: try c.decode([SourceRef].self, forKey: .source),
-                  startTaper: try c.decodeIfPresent(StartTaper.self, forKey: .startTaper))
+                  startTaper: try c.decodeIfPresent(StartTaper.self, forKey: .startTaper),
+                  edges: try c.decodeIfPresent(EdgeProfile.self, forKey: .edges),
+                  pairedRoad: try c.decodeIfPresent(RoadID.self, forKey: .pairedRoad),
+                  reservationWidthMetres: try c.decodeIfPresent(Double.self, forKey: .reservationWidthMetres))
         guard startTaperFits else {
             throw DecodingError.dataCorruptedError(forKey: .startTaper, in: c, debugDescription: "Start taper is longer than the road")
+        }
+        if let width = reservationWidthMetres, !(width.isFinite && width >= 0) {
+            throw DecodingError.dataCorruptedError(forKey: .reservationWidthMetres, in: c,
+                                                   debugDescription: "Reservation width must be finite and not negative")
         }
     }
 }
@@ -207,8 +284,13 @@ public struct JunctionData: Hashable, Codable, Sendable {
     /// Lane-level connectivity through the junction.
     public var links: [LaneLink]
     public var signal: SignalID?
-    public init(id: JunctionID, kind: Kind, position: Vec3, links: [LaneLink], signal: SignalID?) {
+    /// Format 2: the junction's paved area as one polygon with islands. Nil = not built (format 1, or a junction
+    /// the pipeline could not outline); GameWorld then falls back to overlapping ribbons.
+    public var surface: JunctionSurface?
+    public init(id: JunctionID, kind: Kind, position: Vec3, links: [LaneLink], signal: SignalID?,
+                surface: JunctionSurface? = nil) {
         self.id = id; self.kind = kind; self.position = position; self.links = links; self.signal = signal
+        self.surface = surface
     }
 }
 
@@ -342,7 +424,12 @@ public struct SignData: Hashable, Codable, Sendable {
 }
 
 public struct MarkingData: Hashable, Codable, Sendable {
-    public enum Kind: String, Hashable, Codable, Sendable { case yellowBox, hatching, busLaneText, keepClear, arrow, stopLine, giveWayLine }
+    /// Format 2 adds `chevrons` (merge/diverge gores) and `edgeLine` (solid edge lines the pipeline cannot
+    /// express as `EdgeSide.edgeLine`, e.g. around junction surfaces). Readers ignore kinds they do not draw.
+    public enum Kind: String, Hashable, Codable, Sendable {
+        case yellowBox, hatching, busLaneText, keepClear, arrow, stopLine, giveWayLine
+        case chevrons, edgeLine
+    }
     public var kind: Kind
     /// Polygon outline on the road surface (plan view, y = surface height).
     public var outline: [Vec3]

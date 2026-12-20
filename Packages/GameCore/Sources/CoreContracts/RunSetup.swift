@@ -29,10 +29,14 @@ public struct RunSetup: Hashable, Codable, Sendable {
     public var vanSeed: UInt64
     /// In-game clock used for bus-lane hours and signal plans (`world.json: gameClock`); never the device clock.
     public var gameClock: GameClock
+    /// Driving assists the player chose (T-093 C4). Ranked runs store `.rankedDefault`; GameCore reads
+    /// `effectiveAssists`, never this field directly.
+    public var assists: DrivingAssists
 
     /// `vanSeed` defaults to `seed` (right for Clean Licence). Time Trial callers must pass a fresh random value.
+    /// `assists` defaults to `.standard`; a ranked setup always gets `.rankedDefault`.
     public init(mode: GameMode, sections: [SectionID], car: CarID, ranked: Bool, seed: UInt64, gameClock: GameClock,
-                vanSeed: UInt64? = nil) {
+                vanSeed: UInt64? = nil, assists: DrivingAssists = .standard) {
         self.mode = mode
         self.sections = sections
         self.car = car
@@ -40,11 +44,15 @@ public struct RunSetup: Hashable, Codable, Sendable {
         self.seed = seed
         self.gameClock = gameClock
         self.vanSeed = vanSeed ?? seed
+        self.assists = ranked ? .rankedDefault : assists
     }
 
-    private enum CodingKeys: String, CodingKey { case mode, sections, car, ranked, seed, gameClock, vanSeed }
+    /// The assists the simulation applies: `.rankedDefault` for ranked runs whatever `assists` says.
+    public var effectiveAssists: DrivingAssists { ranked ? .rankedDefault : assists }
 
-    /// Files written before `vanSeed` existed decode with `vanSeed = seed`.
+    private enum CodingKeys: String, CodingKey { case mode, sections, car, ranked, seed, gameClock, vanSeed, assists }
+
+    /// Files written before `vanSeed` existed decode with `vanSeed = seed`; before `assists`, with `.standard`.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         mode = try c.decode(GameMode.self, forKey: .mode)
@@ -54,10 +62,12 @@ public struct RunSetup: Hashable, Codable, Sendable {
         seed = try c.decode(UInt64.self, forKey: .seed)
         gameClock = try c.decode(GameClock.self, forKey: .gameClock)
         vanSeed = try c.decodeIfPresent(UInt64.self, forKey: .vanSeed) ?? seed
+        let stored = try c.decodeIfPresent(DrivingAssists.self, forKey: .assists) ?? .standard
+        assists = ranked ? .rankedDefault : stored
     }
 
-    /// `vanSeed` is written only when it differs from `seed`, so the canonical encoding (and every `Digest`
-    /// already stored for a setup whose van seed is the run seed) is unchanged.
+    /// `vanSeed` is written only when it differs from `seed`, and `assists` only when it differs from `.standard`,
+    /// so the canonical encoding (and every `Digest` already stored for such a setup) is unchanged.
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(mode, forKey: .mode)
@@ -67,6 +77,7 @@ public struct RunSetup: Hashable, Codable, Sendable {
         try c.encode(seed, forKey: .seed)
         try c.encode(gameClock, forKey: .gameClock)
         if vanSeed != seed { try c.encode(vanSeed, forKey: .vanSeed) }
+        if assists != .standard { try c.encode(assists, forKey: .assists) }
     }
 }
 

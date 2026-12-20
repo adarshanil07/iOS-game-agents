@@ -141,7 +141,9 @@ import CoreTestSupport
 @Suite struct RouteDataCodingTests {
     @Test func handWrittenRouteFileDecodes() throws {
         let route = try JSONDecoder().decode(RouteSectionData.self, from: Fixtures.minimalRouteData)
-        #expect(route.formatVersion == RouteSectionData.currentFormatVersion)
+        // The fixture is a format 1 file (T-093: current is 2, and 1 is still read during M2).
+        #expect(route.formatVersion == 1)
+        #expect(RouteSectionData.supportedFormatVersions.contains(route.formatVersion))
         #expect(route.section == "t1s1")
         #expect(route.route == "t1")
         #expect(route.roads.first?.id == "t1s1_r0")
@@ -158,9 +160,10 @@ import CoreTestSupport
     }
 
     @Test func loaderRejectsOtherFormatVersions() throws {
-        let json = Fixtures.minimalRouteJSON.replacingOccurrences(of: #""formatVersion": 1"#, with: #""formatVersion": 2"#)
+        // T-093: 1 and 2 are supported, so the first unknown version is 3.
+        let json = Fixtures.minimalRouteJSON.replacingOccurrences(of: #""formatVersion": 1"#, with: #""formatVersion": 3"#)
         let loader = TuningLoader(source: .inMemory(["t1s1.route.json": Data(json.utf8)]))
-        #expect(throws: DataError.unsupportedFormatVersion(file: "t1s1.route.json", found: 2, supported: 1)) {
+        #expect(throws: DataError.unsupportedFormatVersion(file: "t1s1.route.json", found: 3, supported: 2)) {
             try loader.loadRoute("t1s1")
         }
     }

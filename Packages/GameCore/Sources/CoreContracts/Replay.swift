@@ -1,6 +1,16 @@
 // Owner: technical-architect (contract). Do not edit; ask the architect.
 import Foundation
 
+/// Version of the physics and rules that turn inputs into states (T-093 C9). An `InputLog` only re-simulates on
+/// the version that recorded it: M1 inputs would drive differently on the M2 dynamic model. Bumped by the
+/// architect when a GameCore change alters what any input sequence produces (the driving task asks for it).
+public enum SimulationVersion {
+    /// M1 kinematic driving (vertical slice). Logs and ghosts written before the field existed decode as this.
+    public static let m1 = 1
+    /// The version this build simulates.
+    public static let current = 1
+}
+
 /// A run's inputs, run-length encoded. With the `RunSetup` (seed) and the same tuning + route data, a
 /// `GameSimulation` replays the run exactly. Used for QA replay tests, leaderboard plausibility checks
 /// (docs/SECURITY.md §6) and, later, Drive Together resync.
@@ -14,10 +24,39 @@ public struct InputLog: Hashable, Codable, Sendable {
     public var tickRate: TickRate
     /// Fingerprints of tuning and route files the run used; a replay with different data is rejected.
     public var dataFingerprint: UInt64
+    /// `SimulationVersion` that recorded the log. Absent in the JSON = `SimulationVersion.m1`; written only when it
+    /// differs from m1, so M1 logs encode exactly as before.
+    public var simulationVersion: Int
     public private(set) var runs: [Run]
 
-    public init(setup: RunSetup, tickRate: TickRate, dataFingerprint: UInt64) {
-        self.setup = setup; self.tickRate = tickRate; self.dataFingerprint = dataFingerprint; self.runs = []
+    public init(setup: RunSetup, tickRate: TickRate, dataFingerprint: UInt64,
+                simulationVersion: Int = SimulationVersion.current) {
+        self.setup = setup; self.tickRate = tickRate; self.dataFingerprint = dataFingerprint
+        self.simulationVersion = simulationVersion; self.runs = []
+    }
+
+    /// False when the log was recorded on other physics: callers must not re-simulate it (replay tests skip it,
+    /// leaderboard plausibility rejects it).
+    public var canResimulate: Bool { simulationVersion == SimulationVersion.current }
+
+    private enum CodingKeys: String, CodingKey { case setup, tickRate, dataFingerprint, simulationVersion, runs }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        setup = try c.decode(RunSetup.self, forKey: .setup)
+        tickRate = try c.decode(TickRate.self, forKey: .tickRate)
+        dataFingerprint = try c.decode(UInt64.self, forKey: .dataFingerprint)
+        simulationVersion = try c.decodeIfPresent(Int.self, forKey: .simulationVersion) ?? SimulationVersion.m1
+        runs = try c.decode([Run].self, forKey: .runs)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(setup, forKey: .setup)
+        try c.encode(tickRate, forKey: .tickRate)
+        try c.encode(dataFingerprint, forKey: .dataFingerprint)
+        if simulationVersion != SimulationVersion.m1 { try c.encode(simulationVersion, forKey: .simulationVersion) }
+        try c.encode(runs, forKey: .runs)
     }
 
     public mutating func append(_ input: PlayerInput) {
@@ -53,8 +92,37 @@ public struct GhostTrack: Hashable, Codable, Sendable {
     public var tickRate: TickRate
     public var finalSeconds: Double
     public var samples: [Sample]
-    public init(setup: RunSetup, tickRate: TickRate, finalSeconds: Double, samples: [Sample]) {
+    /// `SimulationVersion` that recorded the ghost (same encoding rule as `InputLog.simulationVersion`). A ghost
+    /// from older physics still plays back (poses), but GameUI labels it "older physics" and it is never used
+    /// for plausibility checks.
+    public var simulationVersion: Int
+    public init(setup: RunSetup, tickRate: TickRate, finalSeconds: Double, samples: [Sample],
+                simulationVersion: Int = SimulationVersion.current) {
         self.setup = setup; self.tickRate = tickRate; self.finalSeconds = finalSeconds; self.samples = samples
+        self.simulationVersion = simulationVersion
+    }
+
+    /// True when the ghost was driven on the physics this build runs.
+    public var isCurrentPhysics: Bool { simulationVersion == SimulationVersion.current }
+
+    private enum CodingKeys: String, CodingKey { case setup, tickRate, finalSeconds, samples, simulationVersion }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        setup = try c.decode(RunSetup.self, forKey: .setup)
+        tickRate = try c.decode(TickRate.self, forKey: .tickRate)
+        finalSeconds = try c.decode(Double.self, forKey: .finalSeconds)
+        samples = try c.decode([Sample].self, forKey: .samples)
+        simulationVersion = try c.decodeIfPresent(Int.self, forKey: .simulationVersion) ?? SimulationVersion.m1
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(setup, forKey: .setup)
+        try c.encode(tickRate, forKey: .tickRate)
+        try c.encode(finalSeconds, forKey: .finalSeconds)
+        try c.encode(samples, forKey: .samples)
+        if simulationVersion != SimulationVersion.m1 { try c.encode(simulationVersion, forKey: .simulationVersion) }
     }
     /// Van placement seed of the recorded run (stored in `setup`; see `RunSetup.vanSeed`).
     public var vanSeed: UInt64 { setup.vanSeed }

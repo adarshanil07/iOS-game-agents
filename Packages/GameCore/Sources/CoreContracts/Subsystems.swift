@@ -37,11 +37,37 @@ public protocol RoadQuerying: Sendable {
     /// has no taper at that point; a surface with a taper wins ties within 0.05 m, so the joint with the wider
     /// road never reads as an end wall. Callers use their normal rule when it is nil.
     func taperNormal(near position: Vec3, maxDistance: Double) -> Vec2?
+    /// What is under `position` (plan view; `y` picks the level where roads stack): lanes, lines, hard shoulder,
+    /// kerb, verge or gravel, with height and normal (T-093 C5). Nil when no road data covers the point (off the
+    /// map, or an implementation without edge data); callers then keep the M1 rule "outside the lanes is a wall".
+    func surface(at position: Vec3) -> SurfaceSample?
+    /// The nearest solid barrier line (route `BarrierData`, `EdgeSide.barrier`, structure parapets and walls)
+    /// within `maxDistance` in plan view, on the level of `position`. Nil when none is that close.
+    func barrier(near position: Vec3, maxDistance: Double) -> BarrierHit?
 }
 
 extension RoadQuerying {
     /// Roads without tapers (fakes, old route files).
     public func taperNormal(near position: Vec3, maxDistance: Double) -> Vec2? { nil }
+
+    /// Fallback for roads without edge data (fakes, route format 1): asphalt anywhere within a lane's width of a
+    /// lane centre, at that lane's height, flat; nil elsewhere. Lanes are measured from the located lane only, so
+    /// it never claims a verge or shoulder exists.
+    public func surface(at position: Vec3) -> SurfaceSample? {
+        guard let location = locate(position, maxDistance: Self.fallbackSurfaceSearchMetres) else { return nil }
+        let laneList = lanes(of: location.lane.road)
+        guard laneList.indices.contains(location.lane.lane),
+              abs(location.lateralOffset) <= laneList[location.lane.lane].widthMetres / 2,
+              let pose = pose(on: location.lane, atDistance: location.distance) else { return nil }
+        return SurfaceSample(kind: .asphalt, height: pose.position.y, normal: Vec3(0, 1, 0), road: location.lane.road)
+    }
+
+    /// Roads without barrier data have no barriers (M1 physics walls come from the lane edges instead).
+    public func barrier(near position: Vec3, maxDistance: Double) -> BarrierHit? { nil }
+
+    /// Search radius of the fallback `surface(at:)`: wider than any lane (UK lanes are at most ~3.7 m), so the
+    /// nearest centre is always found from anywhere inside its lane.
+    public static var fallbackSurfaceSearchMetres: Double { 5 }
 }
 
 public struct RoadLocation: Hashable, Sendable {
