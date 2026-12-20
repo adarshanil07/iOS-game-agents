@@ -17,3 +17,9 @@ All green except TrafficFollowUpTests step-time under 0.5 ms (timing, load-depen
 
 ## Missing tuning keys
 None found; HandlingParams defaults are used where cars.json lacks `impulses` keys (restitutionCarWall 0.1, restitutionCarCar 0.2). Designer may set them explicitly.
+
+## Gate (SIM iPhone 17 Pro, attempt 1)
+FAIL, not only UI timing:
+- RunSessionTests.autopilotFinishes (T-052, RunSessionTests.swift:261): the autopilot does not finish r1s1 on the new model (the GameCore DrivingR1S1 bot does). Same cause as SliceFlowTests "autopilot ran out of time". The app-level autopilot needs retuning for the slip-limited car (aim point / speed cap) outside T-095 paths.
+- TrafficJointTests.noSidewaysStepsAndNoVanishing (T-063, TrafficJointTests.swift:75): flaky (passed in one standalone swift test run, failed in gate).
+- Credits/Pause UI tests: timing.
