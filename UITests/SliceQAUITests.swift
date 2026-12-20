@@ -1,4 +1,6 @@
 // Owner: qa-engineer (T-032). Slice walk-through: pause menu (all five buttons), settings, quit, backgrounding.
+// All QA_* variables (QA_FULL, QA_DRIVE, QA_EVERY, QA_WINDOWS, QA_TIMINGS, QA_FPS, SLICE_SHOTS_DIR) are passed on the
+// command line with the TEST_RUNNER_ prefix, e.g. TEST_RUNNER_QA_FULL=1.
 // Shots go to $SLICE_SHOTS_DIR (TEST_RUNNER_SLICE_SHOTS_DIR on the command line) and are attached to the result.
 import XCTest
 
@@ -82,10 +84,11 @@ final class SliceQAUITests: XCTestCase {
         app.buttons["Pause"].waitUntilHittable("Pause")
         Thread.sleep(forTimeInterval: 8)
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        Thread.sleep(forTimeInterval: 4)   // time spent away is the point of the test
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
-        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 10) || app.buttons["Pause"].waitForExistence(timeout: 10))
         shot("T-032-after-background")
         XCTAssertTrue(app.buttons["Resume"].exists || app.buttons["Pause"].exists, "no pause or resume control after returning")
         if app.buttons["Resume"].exists { app.buttons["Resume"].tap() }
@@ -100,8 +103,10 @@ final class SliceQAUITests: XCTestCase {
         let cont = app.buttons["creditsContinue"]
         if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 5)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        Thread.sleep(forTimeInterval: 5)   // time spent away is the point of the test
         app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
         shot("T-032-after-background-loading")
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 120), "run never appeared after backgrounding while loading")
     }
@@ -122,7 +127,7 @@ final class SliceQAUITests: XCTestCase {
             return p.count == 2 ? p[0]...p[1] : nil
         }
         var lastShot = -100.0
-        while !results.exists, Date().timeIntervalSince(t0) < 420 {
+        while !results.exists, Date().timeIntervalSince(t0) < 450 {  // r1s1 timeCap is 420 s (data/tuning/modes.json); leave room past it
             let t = Date().timeIntervalSince(t0)
             if windows.contains(where: { $0.contains(t) }) || t - lastShot >= every {
                 shot(String(format: "T-032-drive-%05.1f", t)); lastShot = t

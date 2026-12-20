@@ -116,7 +116,7 @@ import CoreTestSupport
         #expect(Digest.of(Self.setup(seed: 5, vanSeed: 5)) == base)
         #expect(Digest.of(Self.setup(seed: 5, vanSeed: 6)) != base)
         // Pinned: a change here means every stored replay digest changed.
-        #expect(Digest.of(Self.setup(seed: 5, vanSeed: nil)) == Digest.of(Self.setup(seed: 5, vanSeed: nil)))
+        #expect(base == 9_814_435_840_900_366_412)
     }
 
     // MARK: mobileSpeed alias
@@ -175,7 +175,7 @@ import CoreTestSupport
         #expect(HUDSnapshot.nearestTrafficAhead(of: west, in: cars)?.id == VehicleID(1))
     }
 
-    @Test func snapshotRoundsMetresAndNilWhenEmpty() throws {
+    @Test func nearestTrafficAheadIsNilWhenThereIsNoTraffic() throws {
         #expect(HUDSnapshot.nearestTrafficAhead(of: Self.player, in: []) == nil)
     }
 }

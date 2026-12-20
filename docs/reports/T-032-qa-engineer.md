@@ -59,3 +59,6 @@ picture: docs/reports/screens/T-032-blue-car-close-pass.png, T-032-lorry-beside-
 - Pause on the small device, results on the small device, accessibility audit.
 - Exact distance of the queue sighting and the finish effect (capture ends at the finish).
 - Part B items (Release timing, memory, 9+ variant, name audit).
+
+## Known issue (not a blocker)
+- BUG-T032-01: r1s1.route.json carries the old attribution text ("© OpenStreetMap contributors, ODbL"). Already tracked as T-020d. The credits screen shows the correct full text too.
