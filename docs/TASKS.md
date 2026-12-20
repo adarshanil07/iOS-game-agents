@@ -709,9 +709,29 @@ acceptance:
 Known issue until then: a short queue can form where a lane ends (rt14)
 
 ## T-070 Balance pass on the Milestone 1 slice
-owner: playtester-balancer · status: doing
+owner: playtester-balancer · status: done
 paths: docs/reports/T-070-playtester-balancer.md
 depends: T-063
 acceptance:
 - Simulated drivers of several skill levels over r1s1, many seeds: finish rate, times against the medal times, crashes, tickets, Coins per run
 - Any soft-lock, unfair crash or impossible medal is reported with its seed and place; tuning changes are proposed, not made
+
+## T-071 Medal times a player can reach on r1s1
+owner: game-designer · status: doing
+paths: data/tuning/modes.json, data/tuning/economy.json, docs/GDD.md, docs/reports/T-071-game-designer.md
+depends: T-070
+spec: docs/reports/T-070-playtester-balancer.md F1 (0 of 344 runs earned a medal)
+acceptance:
+- On r1s1 a careful clean run earns bronze, a quick clean run silver, and gold needs a very good run; breaking the limit is never the only way to a medal
+- The formula no longer assumes average speeds above the road's limit; the GDD says the same as the data
+
+## T-072 Traffic merges fairly where a lane ends
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/{TrafficAITests,GameCoreTests}/**, docs/reports/T-072-gameplay-engineer.md
+depends: T-063, T-070
+spec: docs/reports/T-070-playtester-balancer.md F2 and docs/reports/sim/T-070-r1s1-lanedrop-trace.txt
+acceptance:
+- A merging car never moves into the side of the player or cuts in with less room than it would give other traffic, also across a road joint; it waits or slows instead
+- Traffic brakes for a slow or stopped player ahead, also across a road joint, and does not hit a player who was already there
+- A careful driver on seed 1406001 gets no traffic-caused crash at 3.8 km for any of 10 van seeds; over 8 traffic seeds, stalls there of over 4 s fall well below the 55% measured
+- Traffic step time stays under its 0.5 ms bound; no pinned digest changes without an explanation
