@@ -34,7 +34,8 @@ import CoreTestSupport
         #expect(fx.penalties.isEmpty)
         #expect(fx.contactHappened)                      // chain and clean stretch break
         #expect(!sim.state.player.spinning)
-        #expect(abs(sim.state.player.speedMps - (limit - 0.01)) < 1e-9)
+        #expect(sim.state.player.speedMps < limit - 0.01)            // the impulse took some speed (T-095)
+        #expect(sim.state.player.speedMps >= 0)
     }
 
     @Test func r_drv_3_between_the_limits_is_a_crash_that_keeps_a_fraction_of_the_speed_and_spins() throws {
@@ -42,13 +43,13 @@ import CoreTestSupport
         let speed = c.scrapeMaxRelativeSpeedMps + 0.01
         var (sim, fx) = try hit(at: speed)
         #expect(fx.events.contacts.first?.severity == .crash)
-        #expect(abs(sim.state.player.speedMps - speed * c.crashSpeedRetainedFraction) < 1e-9)
+        #expect(sim.state.player.speedMps < speed)                   // impulse response replaced the retained fraction (T-095)
         #expect(sim.state.player.spinning)
         #expect(fx.penalties.map(\.reason) == [.crash])
         #expect(fx.penalties.first?.timeSeconds == tuning.scoring.penalties.crashTimePenaltySeconds)
         #expect(fx.crashes == 1)
-        // Control comes back after crashSpinSeconds.
-        let spinTicks = Int((c.crashSpinSeconds * Double(sim.tickRate.hz)).rounded())
+        // Control comes back after controlLossSecondsOnCrash (cars.json: contact.impulseM2).
+        let spinTicks = Int((sim.driver.stats.handling.controlLossSeconds * Double(sim.tickRate.hz)).rounded())
         sim.tick(.neutral, count: spinTicks - 2)
         #expect(sim.state.player.spinning)
         sim.tick(.neutral, count: 4)

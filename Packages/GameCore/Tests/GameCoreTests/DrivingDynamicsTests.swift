@@ -8,7 +8,7 @@ import CoreTestSupport
 @Suite struct DrivingDynamicsTests {
     @Test func r_drv_1_average_acceleration_to_27_mps_matches_cars_json_within_5_percent() throws {
         let tuning = try emptyRoadTuning()
-        for id in ["nippy", "zing", "decker"] {
+        for id in ["nippy", "saunter", "errand", "decker"] {
             let car = try tuning.cars.car(CarID(id))
             var sim = try runningSim(setup: driveSetup(car: CarID(id)), tuning: tuning)
             var ticks = 0
@@ -26,22 +26,25 @@ import CoreTestSupport
         }
     }
 
-    @Test func speed_never_exceeds_the_top_speed() throws {
+    @Test func speed_never_exceeds_the_top_speed_and_gets_within_half_a_metre_per_second_of_it() throws {
+        // T-095: the drive curve a(v) = a0 (1 - (v/V)^2) approaches V from below (cars.json: topSpeedReachedWithinMps 0.5).
         var sim = try runningSim()
         let top = try loadTuning().cars.car("nippy").topSpeedMps
         var worst = 0.0
-        for _ in 0..<(60 * 20) {
+        for _ in 0..<(60 * 60) {
             sim.tick(fullThrottle)
             worst = max(worst, sim.state.player.speedMps)
         }
-        #expect(worst == top)
+        #expect(worst <= top)
+        #expect(worst >= top - 0.5)
     }
 
     @Test func ranked_runs_use_the_equal_ranked_tuning() throws {
         let tuning = try emptyRoadTuning()
         var sim = try runningSim(setup: driveSetup(car: "arrowhead", ranked: true), tuning: tuning)
-        sim.tick(fullThrottle, count: 60 * 20)
-        #expect(sim.state.player.speedMps == tuning.cars.rankedTuning.topSpeedMps)
+        sim.tick(fullThrottle, count: 60 * 60)
+        let top = tuning.cars.rankedTuning.topSpeedMps
+        #expect(sim.state.player.speedMps <= top && sim.state.player.speedMps >= top - 0.5)
     }
 
     @Test func brake_stops_the_car_and_never_pushes_it_backwards() throws {
@@ -51,16 +54,22 @@ import CoreTestSupport
         #expect(sim.state.player.speedMps == 0 || sim.state.player.speedMps < 0)
     }
 
-    @Test func steering_angle_limit_falls_linearly_with_speed() throws {
+    @Test func steering_angle_limit_falls_with_speed_to_what_the_tyres_can_use() throws {
+        // T-095 (steeringM2): the wheel limit is the angle that asks for slightly more than the grip limit, so it
+        // shrinks as 1 / v^2 and never exceeds the car's own lock.
         let tuning = try emptyRoadTuning()
         let car = try tuning.cars.car("nippy")
-        let low = car.steerMaxDegLow * DMath.pi / 180
-        let top = tuning.controls.steering.maxSteerDegreesAtTopSpeed * DMath.pi / 180
-        var sim = try runningSim(tuning: tuning)
-        sim.placePlayer(sim.state.player.pose, speedMps: car.topSpeedMps / 2)
-        sim.tick(PlayerInput(steer: 1, throttle: 0, brake: 0), count: 12)
-        // The brief at half top speed: exactly the midpoint of the standstill and top-speed limits.
-        #expect(abs(sim.state.player.steerAngle - (low + top) / 2) < 1e-3)
+        let lock = car.steerMaxDegLow * DMath.pi / 180
+        var previous = Double.infinity
+        for speed in [2.0, 10.0, 20.0, 30.0, 44.0] {
+            var sim = try runningSim(tuning: tuning)
+            sim.placePlayer(sim.state.player.pose, speedMps: speed)
+            sim.tick(PlayerInput(steer: 1, throttle: 0, brake: 0), count: 20)
+            let wheel = sim.state.player.steerAngle
+            #expect(wheel > 0 && wheel <= lock + 1e-9)
+            #expect(wheel < previous, "wheel angle at \(speed) m/s")
+            previous = wheel
+        }
     }
 
     @Test func steering_right_turns_the_car_right_and_left_turns_left() throws {

@@ -17,6 +17,8 @@ public struct WorldTuning: TuningFile {
     public var stuck: Stuck
     public var kerbs: Kerbs
     public var sideRoads: SideRoads
+    /// `surfaces`: grip and drag per surface kind (T-093 C5). Missing = `SurfaceTuning()` defaults.
+    public var surfaces: SurfaceTuning?
 
     public struct WrongWay: Decodable, Sendable {
         public var headingErrorDegrees: Double
@@ -58,10 +60,22 @@ public struct CarsTuning: TuningFile {
         /// Optional engine braking when no pedal is held. Not in `cars.json` yet: 0 means the car keeps its
         /// speed until braked (producer note in docs/reports/T-023-gameplay-engineer.md).
         public var coastDecelMps2: Double?
+        /// Kerb weight (M2 dynamics). Missing = 1400.
+        public var massKg: Double?
+        /// Body class: a key of `cars.json: handling.classDefaults`. Missing = hatchback.
+        public var bodyClass: String?
         /// Bounding box in the `VehicleState.size` order: length, width, height.
         public var size: Vec3 { Vec3(lengthM, widthM, heightM) }
+
+        private enum CodingKeys: String, CodingKey {
+            case id, lengthM, widthM, heightM, topSpeedMps, accelMps2, brakeMps2, gripG, steerMaxDegLow, rankedAllowed
+            case coastDecelMps2, massKg
+            case bodyClass = "class"
+        }
     }
     public var cars: [Car]
+    /// `cars.json: handling` (T-095). Every key is optional; defaults live in `HandlingTuning`.
+    public var handling: HandlingTuning?
     public var contact: Contact
     public var rankedTuning: RankedTuning
 
@@ -73,6 +87,8 @@ public struct CarsTuning: TuningFile {
         public var crashSpinSeconds: Double
         public var wreckRespawnDelaySeconds: Double
         public var wreckRespawnSpeedFraction: Double
+        /// `impulseM2` (T-095). Missing = `ImpulseTuning()` defaults.
+        public var impulseM2: ImpulseTuning?
     }
     /// `cars.json: rankedTuning`: replaces the car's stats in ranked runs.
     public struct RankedTuning: Decodable, Sendable {
@@ -105,6 +121,10 @@ public struct ControlsTuning: TuningFile {
     }
     public var reverse: Reverse
     public var steering: Steering
+    /// `steeringM2` (T-095). Missing = `SteeringM2Tuning()` defaults.
+    public var steeringM2: SteeringM2Tuning?
+    /// `assists`: strength per level (T-093 C4). Missing = `AssistTuning()` defaults.
+    public var assists: AssistTuning?
 }
 
 /// `data/tuning/scoring.json: penalties` (time penalties for contact and resets).
