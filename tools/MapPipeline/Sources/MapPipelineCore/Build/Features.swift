@@ -31,13 +31,19 @@ extension RouteBuilder {
         for i in 0..<max(routeRoads.count - 1, 0) {
             let a = routeRoads[i], b = routeRoads[i + 1]
             let na = a.data.lanes.count, nb = b.data.lanes.count
-            let links = (0..<max(na, nb)).map { l in
-                LaneLink(from: LaneRef(road: a.data.id, lane: min(l, na - 1)), to: LaneRef(road: b.data.id, lane: min(l, nb - 1)))
-            }
+            let links = JointLinks.links(from: a.data, to: b.data)
             let signal = signalAt[a.endNode]
             let kind: JunctionData.Kind = signal != nil ? .signalised : nb > na ? .merge : nb < na ? .diverge : .priority
             out.append(JunctionData(id: JunctionID(String(format: "jn%02d", i + 1)), kind: kind, position: a.line.pts[a.line.pts.count - 1],
                                     links: links, signal: signal))
+        }
+        // Where one piece of the opposing carriageway hands over to the next, so traffic on it carries on (T-063).
+        let opposing = owners.filter { $0.data.role == .opposing }.map(\.data)
+        for a in opposing.sorted(by: { $0.id < $1.id }) {
+            guard let b = JointLinks.next(after: a, in: opposing), let end = a.centreline.last else { continue }
+            let na = a.lanes.count, nb = b.lanes.count
+            out.append(JunctionData(id: JunctionID("jo_\(a.id.rawValue)"), kind: nb > na ? .merge : nb < na ? .diverge : .priority,
+                                    position: end, links: JointLinks.links(from: a, to: b), signal: nil))
         }
         // Where side roads and slips leave.
         var byNode: [Int64: JunctionData] = [:]

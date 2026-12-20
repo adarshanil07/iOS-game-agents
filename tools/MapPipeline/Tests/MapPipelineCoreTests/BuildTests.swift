@@ -539,3 +539,68 @@ struct TaperBuildTests {
         #expect(abs(extent.left - 9.625) < 1e-9 && abs(extent.right - 9.625) < 1e-9)
     }
 }
+
+@Suite("Lane links at route joints (T-063)")
+struct JointLinkTests {
+    static func road(_ id: String, lanes: Int, from x: Double = 0) -> RoadData {
+        RoadData(id: RoadID(id), roadClass: .trunk, role: .route, ref: nil, centreline: [Vec3(x, 0, 0), Vec3(x + 100, 0, 0)],
+                 lanes: Array(repeating: LaneData(kind: .general, widthMetres: 3.65, busHours: nil, rightLine: "dashed"), count: lanes),
+                 speedLimits: [], drivableLengthMetres: nil, blockKind: nil, isBusRoute: false, structure: .ground,
+                 kerbs: RoadData.KerbSides(left: false, right: false), source: [])
+    }
+
+    func pairs(_ a: Int, _ b: Int) -> [[Int]] {
+        JointLinks.links(from: Self.road("a", lanes: a), to: Self.road("b", lanes: b, from: 100)).map { [$0.from.lane, $0.to.lane] }
+    }
+
+    @Test("equal lane counts link lane to lane")
+    func same() { #expect(pairs(3, 3) == [[0, 0], [1, 1], [2, 2]]) }
+
+    @Test("a road that gains two lanes (3 to 5, centred) links each lane to the lane level with it")
+    func widens() { #expect(pairs(3, 5) == [[0, 1], [1, 2], [2, 3]]) }
+
+    @Test("5 to 3 lanes: the outer lanes end on the nearest lane, the others line up")
+    func drops() { #expect(pairs(5, 3) == [[0, 0], [1, 0], [2, 1], [3, 2], [4, 2]]) }
+
+    @Test("a change of one lane is a tie on both sides: the lower lane, and no two lanes of the narrower road share a link")
+    func oddChange() {
+        #expect(pairs(2, 3) == [[0, 0], [1, 1]])
+        #expect(pairs(3, 2) == [[0, 0], [1, 0], [2, 1]])
+    }
+}
+
+@Suite("Committed r1s1 lane links (T-063)")
+struct R1S1JointLinkTests {
+    @Test("every link between two route roads in r1s1.route.json is the one JointLinks finds from the geometry")
+    func committedLinksMatchTheRule() throws {
+        let route = try BuildR1S1Tests.load()
+        let byID = Dictionary(uniqueKeysWithValues: route.roads.map { ($0.id, $0) })
+        let path = route.routePath.roads
+        var checked = 0
+        for (a, b) in zip(path, path.dropFirst()) {
+            let junction = try #require(route.junctions.first { j in j.links.contains { $0.from.road == a && $0.to.road == b } })
+            let committed = junction.links.filter { $0.from.road == a && $0.to.road == b }
+            let expected = JointLinks.links(from: try #require(byID[a]), to: try #require(byID[b]))
+            #expect(committed == expected, "\(a) to \(b)")
+            checked += 1
+        }
+        #expect(checked == path.count - 1)
+    }
+}
+
+@Suite("Committed r1s1 opposing links (T-063)")
+struct R1S1OpposingLinkTests {
+    @Test("each opposing road that another starts at has the links JointLinks finds, in a junction called jo_<road>")
+    func committedOpposingLinks() throws {
+        let route = try BuildR1S1Tests.load()
+        let opposing = route.roads.filter { $0.role == .opposing }
+        var chained = 0
+        for a in opposing.sorted(by: { $0.id < $1.id }) {
+            guard let b = JointLinks.next(after: a, in: opposing) else { continue }
+            let junction = try #require(route.junctions.first { $0.id == JunctionID("jo_\(a.id.rawValue)") }, "\(a.id)")
+            #expect(junction.links == JointLinks.links(from: a, to: b), "\(a.id) to \(b.id)")
+            chained += 1
+        }
+        #expect(chained == 19)
+    }
+}
