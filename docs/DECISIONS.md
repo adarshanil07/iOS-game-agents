@@ -114,3 +114,6 @@ security-compliance (T-039): the Data licences screen must add the ODbL 4.6 line
 
 ## 2026-12-19 · D-P16 Internal TestFlight upload approved, with conditions (user)
 The user approved uploading the Milestone 1 build of `com.adarshanil.londondrive` to TestFlight, for internal testers only, once the gate, QA (T-032) and the full security audit all pass. Not covered: external testing, App Review, App Store submission, or uploading with any of those checks failing.
+
+## 2026-12-20 · D-P17 OPEN: App Store signing with the API key is NOT approved (producer)
+STOP for T-056: do not use `-allowProvisioningUpdates` with the API key, in any step or test, and do not add it to scripts/testflight.sh. This overrides the fix round 2 brief, items 1, 3 and 5. Export cannot sign without it on this Mac, so the question waits for the user. Allowed now: brief items 2 and 4 with their tests, and the docs. Then report back.
