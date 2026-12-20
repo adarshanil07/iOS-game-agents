@@ -743,3 +743,31 @@ depends: T-071, T-072
 acceptance:
 - The T-070 sweep repeated on the combined build: medals per driver type, traffic-caused crashes, stalls, places with new trouble
 - Says whether a driver who keeps to the limits can win gold on seed 1406001
+
+## T-074 Show what happened: finish, near-miss, penalty and medal moments
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameUI/Sources/**, Packages/GameUI/Tests/**, docs/reports/T-074-platform-ui-engineer.md, docs/reports/screens/T-074-*
+depends: T-032 part A (QA-A2, QA-A3, QA-A4)
+spec: docs/GDD.md section 8 (near miss, crash, wreck, camera flash, finish, medal, new personal best) and 9.1 item 9
+acceptance:
+- Near miss shows its points; a crash, wreck and ticket each show the time (and Coins) lost, from the event or tuning values, never hard-coded
+- The finish shows a chequered banner with the time before the results card; a medal and a new best get a short entrance
+- Each has its Reduce Motion version and is announced or labelled for VoiceOver; nothing covers the pedals, pause or the road centre
+- The tutorial tells a driver to slow down only when over the limit; "Driven" reads as a time
+- The HUD still does not redraw when nothing changed (T-067 tests stay green)
+
+## T-075 World side of the feel table
+owner: gameplay-engineer · status: todo (not blocking the first internal build)
+paths: Packages/GameWorld/Sources/**, Packages/GameWorld/Tests/**
+depends: T-074
+spec: docs/GDD.md section 8; FeelPlayer.onVisualEffect has no listener in the app
+acceptance:
+- Camera shake, FOV kicks, finish slow-mo, crash puffs and sparks, with Reduce Motion versions; numbers from feel.json
+- Run time and the simulation are not changed by slow-mo
+
+## T-076 Kerb and road edge gap where a lane is added
+owner: gameplay-engineer · status: todo (cosmetic, not blocking)
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/**
+spec: docs/reports/T-032-qa-engineer.md QA-A1
+acceptance:
+- The road edge and kerb are continuous at every lane add on r1s1; screenshots before and after
