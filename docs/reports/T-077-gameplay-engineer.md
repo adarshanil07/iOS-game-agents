@@ -34,3 +34,22 @@ Also added view presets (Portal in, Cutting, Underpass, Portal out, LaneAdd ...)
 - Lane add rt19/rt20 (4:15) and rt05/rt06 were not captured on screen; covered by `LaneAddKerbTests` only.
 - Roundabout, flyovers, slips, side-road mouths: covered by the vertical-ray test (all pass within 30 m of route/opposing roads) but not by screenshots, and side roads and junction roads are not sampled by the test.
 - Full gate not run (producer's job); only GameWorld tests.
+
+# Round 2 (wall slit, strips, step kerb, joins)
+
+## 1. Wall slit (cause and fix)
+Cause confirmed by test: `joins()` only mitred `isLowSurface` roads, so consecutive tunnel/underpass roads kept squared ends and the two wall ends on a bend left a wedge. `TrenchJoinTests.trenchWallEndsMeet` (wall-end positions of consecutive trench roads of the same role, both sides) failed with 8 issues before the fix and passes after. `joins()` now also mitres trench to trench (same role only; a trench never joins a ground road). Ground clip, road, wall base and wall all use `ribbon.edge`, so they share the joined edge.
+## 2. Trench strips
+`Trench.convexPieces`: convex quad stays one strip; concave quad splits from the reflex vertex; bow-tie splits at the crossing into two triangles; zero-area gives none; tiny sliver kept. `TrenchStripTests` (4 tests). A symmetric bow-tie has zero signed area, so the old "skip when area is 0" check is gone (it would have dropped it).
+## 3. underKerb
+The exemption is now only the step kerb: for the wide road of a lane add, a kerb centroid within 0.25 m (plus 0.05) behind the mitred start line. It no longer covers everything up to 1 m ahead.
+## 4. Joins
+Same-width successor first; the lane-add candidate (wider next road) only when there is none.
+
+## Mesh fingerprint change
+364,779 -> 364,737 vertices (hash 24144a1425fe09f). Per kind, vertices: ground 3,768 -> 3,726 (-42; the fewer, exact strips); kerb, concrete (walls and trench floors), asphalt and all others identical in count. Wall positions at trench joints moved (hash only). Walls: 0 vertices, kerbs: 0, ground: -42.
+Budgets: tiles/parts unchanged, so draw calls unchanged; triangles 121,943 -> 121,929 (-14, ground); build time unchanged within noise.
+
+## Follow-ups (not done)
+- T-junction hairlines between ground tiles.
+- Oblique rays on side roads and junction roads (the coverage test samples only route and opposing roads).
