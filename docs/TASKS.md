@@ -789,3 +789,12 @@ depends: T-077
 spec: docs/reports/T-077-gameplay-engineer.md follow-ups; docs/reports/screens/T-077-after2-clock-3-53.0.png (small speck of sky where the wall ends on the central strip)
 acceptance:
 - The speck at 3:53 is closed; edges of neighbouring ground tiles share vertices (test); side and junction roads are covered by the gap test
+- trenchWallEndsMeet counts only the joints it really compares (T-077 round 2 review)
+
+## T-079 Large-text and iPad layout polish
+owner: platform-ui-engineer · status: todo (minor, not blocking)
+paths: Packages/GameUI/Sources/**, Packages/GameUI/Tests/**
+spec: docs/reports/T-032-qa-engineer.md MIN-C1 to MIN-C4
+acceptance:
+- Results card labels are not cut off at accessibility-large; messages and the penalty badge do not touch; every Settings row can be reached
+- On iPad the menu and pause card use the space; the results card is centred
