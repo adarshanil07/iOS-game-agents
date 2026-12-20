@@ -466,7 +466,7 @@ acceptance:
 - The gate fails if the benchmark step matches zero tests; the gate is at most about 30 s slower
 
 ## T-055 Security audit before internal TestFlight
-owner: security-compliance · status: doing
+owner: security-compliance · status: done (internal TestFlight approved on 7450c91; repeat after any change outside docs/)
 paths: docs/reports/T-055-security-compliance.md
 depends: T-031 (final delta check after it merges)
 acceptance:
