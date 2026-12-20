@@ -44,6 +44,34 @@
   },
   "boostButton": {
     "diameterPoints": 64,
-    "_scope": "v1"
+    "_scope": "M2"
+  },
+  "handbrakeButton": {
+    "_scope": "M2",
+    "diameterPoints": 64,
+    "placement": "aboveBrake",
+    "holdToActivate": true
+  },
+  "steeringM2": {
+    "_scope": "M2",
+    "_supersedes": "steering (T-092 removes the old block once the new model reads this one)",
+    "_rule": "Input u in -1..1 after the dead zone is shaped s = sign(u) x |u|^inputCurveExponent (fine control near centre). Wheel angle chases s x maxAngle(v) at lockFractionPerSecond of full lock per second (returnFractionPerSecond when the target is nearer centre). maxAngle(v) = clamp(atan(wheelbase x gripG x g x lateralOverdrive / v^2), minSteerDegreesAtSpeed, maxSteerDegreesAtStandstill): full lock at any speed asks for slightly more than the tyres give, so the player can find the limit but a full drag never ploughs or spins.",
+    "inputCurveExponent": 1.6,
+    "lockFractionPerSecond": 7.0,
+    "returnFractionPerSecond": 9.0,
+    "maxSteerDegreesAtStandstill": 32,
+    "minSteerDegreesAtSpeed": 0.8,
+    "lateralOverdrive": 1.15,
+    "dragAnchorFollowsBeyondFullLock": true,
+    "_anchorNote": "Drag steer: when the finger goes past full lock, the touch-down anchor slides with it, so reversing direction starts at once instead of after a dead stretch.",
+    "sensitivityOptions": [0.8, 1.0, 1.25],
+    "defaultSensitivity": 1.0,
+    "_sensitivityNote": "Settings option; divides dragSteer.fullLockDragPoints and tilt.fullLockRollDegrees."
+  },
+  "assistsSetting": {
+    "_scope": "M2",
+    "options": ["casual", "standard", "pro"],
+    "default": "casual",
+    "_note": "Shown in Settings as Driving assists: Full, Some, Off. Values in cars.json handling.assists."
   }
 }

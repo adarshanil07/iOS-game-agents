@@ -19,6 +19,49 @@
     "kerbBarrierHeightMetres": 0.5
   },
   "pedestriansNearRoad": false,
+  "roadFurnitureM2": {
+    "_scope": "M2",
+    "_doc": "docs/GDD.md#124-roads-r1s1-must-read-as-the-a406",
+    "_verify": "Marking sizes are working values: T-093 checks each against the Traffic Signs Manual Chapter 5 (DfT, 2018) and TSRGD 2016 and sets verified true or corrects it. Placement defaults apply until the T-094 reference survey gives a per-stretch override in the level data.",
+    "markings": {
+      "laneLine": { "markMetres": 3.0, "gapMetres": 6.0, "widthMetres": 0.10, "colour": "white", "verified": false },
+      "edgeLine": { "continuous": true, "widthMetres": 0.15, "colour": "white", "verified": false },
+      "laneDropArrows": { "count": 3, "spacingMetres": 40, "firstBeforeTaperMetres": 150, "verified": false },
+      "noseHatching": { "stripeWidthMetres": 0.15, "stripeSpacingMetres": 2.0, "chevronsPointWithTraffic": true, "verified": false }
+    },
+    "roadStuds": {
+      "spacingMetres": 18.0,
+      "laneLineColour": "white",
+      "leftEdgeColour": "red",
+      "centralReservationEdgeColour": "amber",
+      "slipMouthColour": "green",
+      "verified": false
+    },
+    "centralReservation": {
+      "minWidthMetres": 1.5,
+      "barrier": "steelDoubleRail",
+      "barrierHeightMetres": 0.7,
+      "continuousWhereCarriagewaysWithinMetres": 15,
+      "isCollisionWall": true
+    },
+    "lightingColumns": {
+      "defaultPlacement": "bothVergesStaggered",
+      "spacingMetres": 35,
+      "heightMetres": 10,
+      "armLengthMetres": 1.5
+    },
+    "structures": {
+      "minHeadroomMetres": 5.1,
+      "_note": "UK standard minimum headroom is 5.03 m (16 ft 6 in); 5.1 m leaves a margin. Every deck crossing above the route clears it."
+    },
+    "signs": {
+      "advanceDirectionSignBeforeDivergeMetres": 300,
+      "finalDirectionSignAtNose": true,
+      "laneEndsSignBeforeTaperMetres": 200,
+      "speedLimitTerminalSignsBothSides": true,
+      "faceSource": "gov.uk traffic sign images (OGL, Crown copyright statement in credits)"
+    }
+  },
   "gameClock": {
     "weekday": "Tuesday",
     "time": "14:00",
