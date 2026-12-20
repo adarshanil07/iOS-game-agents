@@ -683,3 +683,12 @@ acceptance:
 - Pause works on every one of 20 taps in a UI test, with and without heavy CPU load; UI tests wait until Pause can be tapped
 - A run whose loading ends while the app is not active starts paused
 - "Not counted" shows only for a rejected run; the save failure message is true
+
+## T-068 Audio session starts without blocking the main thread
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameServices/Sources/GameServices/Feel/**, Packages/GameServices/Tests/GameServicesTests/**, docs/reports/T-068-platform-ui-engineer.md
+depends: T-031
+spec: gate on merge/m1-d, 2026-12-20: runtime warning "This method can lead to UI unresponsiveness if called on the main thread" in all 4 UI tests (FeelOutputs.swift:169 and 214)
+acceptance:
+- No UI test shows the warning; sound still starts, and resumes after an interruption
+- Pause, quit and leaving the app while audio is still starting never leave sound playing
