@@ -115,3 +115,10 @@ New opt-in UI test file UITests/DeviceCheckQAUITests.swift (TEST_RUNNER_QA_C=1; 
 
 ## Item 7: finish banner length (done)
 Measured by polling the `finishBanner` element in the finishBanner scenario with no captures: 1.00 s, 0.96 s (and 0.95 s with a screenshot every poll in the scenario). The app does exactly feel.json's 1.0 s. The roughly 4 s seen in part B was the slow capture loop (3D scene plus a screenshot every 0.1 s on the main thread stretches wall time vs the run clock). Not a bug.
+
+## Item 2 and 4: iPhone 17e (landscape), normal size and accessibility-large (done)
+Normal size: menu, settings, run HUD, pause (five buttons), quit confirm popover, near miss/crash/ticket/wreck popups, finish banner and results card: all fit, nothing clipped (T-032c-17e-normal-messages-results.png). The Quit confirm popover covers the Restart and Settings buttons of the pause card while open (standard popover, Quit run reachable).
+Accessibility-large (content size set back to large afterwards): menu, pause card, quit popover, message slot, finish banner all usable (T-032c-17e-largetext-menu-pause.png, T-032c-17e-largetext-hud-results.png). Findings:
+- MIN-C2 minor: results card at accessibility-large truncates the row label "Speeding tic..." and wraps "Drive again" onto two lines; values and both buttons still readable and tappable.
+- MIN-C3 minor: at accessibility-large the ticket and wreck/crash message pills and the penalty badge ("+5.0 s") sit tight against the Debug-only "Slip Away - internal build" label and each other (the ticket pill touches the "+5.0 s" badge). The label is DEBUG only, so Release is clearer. HUD texts (Skip, message pill, timer) do not scale with the text size at all (fixed fonts): acceptable for a driving HUD, but note for the accessibility story.
+- MIN-C4 minor / not fully verified: in landscape the Settings sheet shows about 3 rows at accessibility-large; Haptics and About rows need scrolling. Done is visible; I did not scroll to prove the rest is reachable.
