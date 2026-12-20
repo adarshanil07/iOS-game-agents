@@ -73,6 +73,8 @@ final class Shell {
     private(set) var run: RunViewModel?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
+    /// Mirrors the scene phase (set by `ShellView`). A run that finishes loading while this is false starts paused.
+    @ObservationIgnored var sceneIsActive = true
     private static let log = Logger(subsystem: "GameUI", category: "shell")
 
     var ui: UITuning { config.ui }
@@ -105,6 +107,7 @@ final class Shell {
                 run = RunViewModel(session: session, tuning: config.ui, settings: settings, tutorialEnabled: firstRun,
                                    core: config.core, feel: feel, firstRun: firstRun)
                 screen = .run
+                if !sceneIsActive { appBecameInactive() }   // loaded in the background: wait paused, silent
             } catch {
                 if Task.isCancelled || error is CancellationError { return }
                 Self.log.error("Run load failed: \(String(describing: type(of: error)), privacy: .public)")
@@ -165,8 +168,11 @@ private struct ShellView: View {
                               secondary: MessageAction("Back to menu", id: "backToMenu") { shell.goToMenu() })
             }
         }
-        .task { shell.begin() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { shell.appBecameInactive() } }
+        .task { shell.sceneIsActive = scenePhase == .active; shell.begin() }
+        .onChange(of: scenePhase) { _, phase in
+            shell.sceneIsActive = phase == .active
+            if phase != .active { shell.appBecameInactive() }
+        }
     }
 }
 
