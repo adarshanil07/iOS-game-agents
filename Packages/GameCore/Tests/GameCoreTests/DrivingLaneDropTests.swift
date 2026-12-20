@@ -79,7 +79,7 @@ import RoadNetwork
                             d += 0.5
                         }
                         progress = best
-                        let q = try #require(graph.pose(on: goal, atDistance: best + 16))   // T-095: a longer aim point for the slip-limited car
+                        let q = try #require(graph.pose(on: goal, atDistance: best + 24))   // T-095: a longer aim point for the slip-limited car
                         let desired = DMath.atan2(-(q.position.x - p.pose.position.x), -(q.position.z - p.pose.position.z))
                         let steer = botSteer(error: DMath.wrap(desired - p.pose.yaw))   // 10 m aim point as before
                         events += s.tick(PlayerInput(steer: steer, throttle: p.speedMps < speed ? 0.7 : 0, brake: 0))

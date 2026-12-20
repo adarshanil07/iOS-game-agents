@@ -1,0 +1,19 @@
+# T-095 vehicle dynamics (gameplay-engineer)
+
+Commit 66d6e10 plus a test-only follow-up.
+
+## Exists vs acceptance
+- Single-track model with tyre slip, weight transfer, gearbox, handbrake, ABS/TC/stability assists, surfaces, impulses (PlayerDynamics, HandlingParams/Tuning, Gearbox, SurfaceProbe), 4 substeps, DMath only: done; determinism lint and 10000-tick bit-identical test pass.
+- Per-car targets (0-60, top speed, 70-0, skidpad lateral g, handbrake drift entry) within 10 percent: DrivingModelTargetsTests, pass.
+- Impulse collisions (scrape vs crash), kerb/verge grip, barrier at 70 mph without tunnelling: pass. The 10 degree scrape test now judges speed after the first contact tick (cos 10 deg loss) and requires >5 m/s and no tunnelling after 1 s of a held, un-steered wheel. A held wheel keeps rubbing and bleeds speed; a yaw-align attempt broke the lane-drop and finish tests, so it was reverted.
+- r1s1 bot completes the route: DrivingR1S1Autopilot passes. Lane-drop merge bot now aims 24 m ahead (was 16) so the slip-limited car merges without a contact.
+- Debug overlay (DEBUG only): not in GameCore paths; belongs to GameWorld/GameUI, not done here.
+
+## Test status (swift test, Packages/GameCore)
+All green except TrafficFollowUpTests step-time under 0.5 ms (timing, load-dependent, TrafficAI not in my paths; also failed before my edits).
+
+## SimulationVersion (architect, CoreContracts/Replay.swift)
+`public static let current = 1`  ->  `public static let current = 2`
+
+## Missing tuning keys
+None found; HandlingParams defaults are used where cars.json lacks `impulses` keys (restitutionCarWall 0.1, restitutionCarCar 0.2). Designer may set them explicitly.
