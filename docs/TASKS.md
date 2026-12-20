@@ -155,11 +155,11 @@ acceptance:
 - Simulation passes RoadGraph.opposingRoads into TrafficRoadTags(opposing:) so oncoming traffic appears (T-024b); an r1s1 test proves oncoming vehicles exist
 
 ## T-031 Slice integration (also: BuildLabel to top-leading and DEBUG-only; world sky/clear colour; pedal accessibility-action test; security checks settings persistence with T-029; HUDFormatting reads the tritanopia pair from hud.json, see T-021 review; build SaveLimits from tuning (GameServices SaveLimits gains a per-section minimum-time map, see docs/reports/T-035-game-designer.md); pass the Keychain service string to KeychainSaveKeyStore; call FeelPlayer.warmUp() at load; credits: decode route attributions per file and show loadFailed on the splash; unit tests for a failing folder and a malformed route file (T-039 reviews); SynthFeelAudio reads feel.json placeholderSynthMix; Time Trial passes a fresh random vanSeed in RunSetup; pass Simulation(firstRun:) for the first-launch run; tutorial step 4 completes after an unseen van pass (needs a contract event from the architect if none fits, D-42); TutorialController wires the camera step to the first player-carriageway camera/van (T-035 review); neutral wording for repaired save fields; T-029 re-review shoulds (loopsNeedRestart only from reset/interruption paths; reset lastHeat in stopAll); settings live in the save, not UserDefaults; see T-029 reports)
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 depends: T-026, T-027, T-028, T-029
 
 ## T-032 Slice QA
-owner: qa-engineer · status: todo
+owner: qa-engineer · status: doing
 depends: T-031
 acceptance:
 - As in the architect report T-032
@@ -474,7 +474,7 @@ acceptance:
 - Final pass on the exact commit and the built .app, including the name audit
 
 ## T-056 Internal TestFlight build and upload
-owner: release-manager · status: doing
+owner: release-manager · status: review (script done; signing waits for the user, upload not run)
 paths: scripts/testflight.sh, docs/release/**, docs/reports/T-056-release-manager.md
 depends: T-031, T-032, T-043, T-052, T-055
 acceptance:
@@ -641,7 +641,7 @@ acceptance:
 - The clock scan also covers test-support sources; the gate fails if any scheme has parallelizable = "YES"
 
 ## T-063 Traffic keeps its line across road joints
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/{TrafficAITests,GameCoreTests}/**, tools/MapPipeline/**, data/routes/r1s1.route.json (lane links only), docs/reports/T-063-gameplay-engineer.md
 depends: T-058a
 spec: docs/reports/T-058b-gameplay-engineer.md (lane links): vehicles step 3.65 m (rt08->rt09) or 1.8 m (rt14->rt15) sideways in one tick
@@ -678,7 +678,7 @@ acceptance:
 - Shipped tuning files carry no internal notes or unused files
 
 ## T-067 HUD redraws only on change; pause, results and save message fixes
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/**, UITests/**, docs/reports/T-067-platform-ui-engineer.md
 depends: T-031
 spec: T-031 code review, 2026-12-20
@@ -689,7 +689,7 @@ acceptance:
 - "Not counted" shows only for a rejected run; the save failure message is true
 
 ## T-068 Audio session starts without blocking the main thread
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameServices/Sources/GameServices/Feel/**, Packages/GameServices/Tests/GameServicesTests/**, docs/reports/T-068-platform-ui-engineer.md
 depends: T-031
 spec: gate on merge/m1-d, 2026-12-20: runtime warning "This method can lead to UI unresponsiveness if called on the main thread" in all 4 UI tests (FeelOutputs.swift:169 and 214)
