@@ -57,6 +57,8 @@ struct HUDView: View {
                 CentrePrompts(model: model, hud: hud, palette: palette, reduceMotion: reduceMotion)
                 Spacer()
             }
+            // Message slot: top left under the pause button, away from the road ahead, pedals and the centre banners.
+            MessageSlot(model: model, palette: palette, reduceMotion: reduceMotion)
             // Bottom left, above the steer zone, clear of the car (bottom centre) and the pedals (bottom right).
             VStack {
                 Spacer()
@@ -72,6 +74,86 @@ struct HUDView: View {
         .padding(.vertical, 8)
         .allowsHitTesting(true)
         .accessibilityIdentifier("hud")
+    }
+}
+
+/// Near miss, crash, wreck and ticket messages. One slot: a new or more important message replaces the old one.
+private struct MessageSlot: View {
+    let model: RunViewModel
+    let palette: HUDPalette
+    let reduceMotion: Bool
+    var body: some View {
+        VStack(alignment: .leading) {
+            if let m = model.message {
+                Banner(icon: Self.icon(m.kind), text: m.text,
+                       colour: Color(m.kind == .nearMiss ? palette.good : palette.warning))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 440, alignment: .leading)
+                    .id(m.serial)
+                    .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
+                    .accessibilityHidden(m.kind == .nearMiss)   // the model announces penalties; near misses would flood VoiceOver
+                    .accessibilityIdentifier("feedbackMessage")
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.top, 84)
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.2), value: model.message?.serial)
+        .allowsHitTesting(false)
+    }
+    private static func icon(_ k: FeedbackMessage.Kind) -> String {
+        switch k {
+        case .nearMiss: "bolt.fill"
+        case .crash: "exclamationmark.triangle.fill"
+        case .wreck: "burst.fill"
+        case .ticket: "camera.fill"
+        }
+    }
+}
+
+/// Chequered banner with the final time, shown for a moment before the results card.
+struct FinishBanner: View {
+    let result: RunResult
+    let reduceMotion: Bool
+    @State private var shown = false
+    @ScaledMetric(relativeTo: .title) private var titleSize = 22
+    @ScaledMetric(relativeTo: .largeTitle) private var timeSize = 44
+    private func strip() -> some View {
+        Canvas { ctx, size in
+            let s: CGFloat = 10
+            for row in 0..<Int((size.height / s).rounded(.up)) {
+                for col in 0..<Int((size.width / s).rounded(.up)) where (row + col) % 2 == 0 {
+                    ctx.fill(Path(CGRect(x: CGFloat(col) * s, y: CGFloat(row) * s, width: s, height: s)), with: .color(.white))
+                }
+            }
+        }
+        .frame(height: 10).background(.black)
+    }
+    var body: some View {
+        VStack {
+            VStack(spacing: 0) {
+                strip()
+                VStack(spacing: 2) {
+                    Label("Finished!", systemImage: "flag.checkered").font(.system(size: min(titleSize, 34), weight: .heavy, design: .rounded))
+                    Text(HUDFormatting.resultTime(result.finalSeconds))
+                        .font(.system(size: min(timeSize, 64), weight: .black, design: .rounded)).monospacedDigit()
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                }
+                .foregroundStyle(.white).padding(.horizontal, 28).padding(.vertical, 8)
+                strip()
+            }
+            .frame(maxWidth: 360)
+            .background(.black.opacity(0.85))
+            .clipShape(.rect(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 2))
+            .offset(y: reduceMotion || shown ? 0 : -140)
+            .opacity(shown ? 1 : 0)
+            Spacer()
+        }
+        .padding(.top, 8)
+        .onAppear { withAnimation(reduceMotion ? .easeIn(duration: 0.15) : .spring(duration: 0.35, bounce: 0.3)) { shown = true } }
+        .accessibilityHidden(true)   // RunViewModel announces "Finished. Time ..." once; no second reading here
+        .accessibilityIdentifier("finishBanner")
     }
 }
 
@@ -141,8 +223,8 @@ private struct CentrePrompts: View {
                 }
                 .accessibilityIdentifier("resetPrompt")
             }
-            if let step = model.tutorial.activeStep, !model.isPaused {
-                Banner(icon: "hand.point.up.left.fill", text: step.prompt, colour: .white, dark: true)
+            if let prompt = model.tutorialPrompt, !model.isPaused {
+                Banner(icon: "hand.point.up.left.fill", text: prompt, colour: .white, dark: true)
                     .accessibilityIdentifier("tutorialPrompt")
             }
         }

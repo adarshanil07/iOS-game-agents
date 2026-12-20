@@ -85,16 +85,57 @@ public struct SpeedToleranceTuning: TuningFile {
     }
 }
 
+/// `feel.json: events`, only the on-screen durations GameUI needs (message slot, finish banner).
+public struct FeelPopupTuning: TuningFile {
+    public static let fileName = "feel.json"
+    public struct Event: Decodable, Sendable {
+        public var popupSeconds: Double?
+        public var slowMoSeconds: Double?
+        public init(popupSeconds: Double? = nil, slowMoSeconds: Double? = nil) {
+            self.popupSeconds = popupSeconds; self.slowMoSeconds = slowMoSeconds
+        }
+    }
+    public var events: [String: Event]
+    /// Events whose `popupSeconds` the message slot needs; a file without them is rejected at load.
+    static let requiredPopups = ["nearMiss", "crash", "wreck", "cameraFlash"]
+
+    public init(events: [String: Event]) { self.events = events }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let events = try c.decode([String: Event].self, forKey: .events)
+        for name in Self.requiredPopups {
+            guard let s = events[name]?.popupSeconds, s.isFinite, s > 0 else {
+                throw DecodingError.dataCorruptedError(forKey: .events, in: c,
+                    debugDescription: "feel.json events.\(name).popupSeconds is missing or not positive")
+            }
+        }
+        guard let s = events["finish"]?.slowMoSeconds, s.isFinite, s > 0 else {
+            throw DecodingError.dataCorruptedError(forKey: .events, in: c,
+                debugDescription: "feel.json events.finish.slowMoSeconds is missing or not positive")
+        }
+        self.events = events
+    }
+    private enum CodingKeys: String, CodingKey { case events }
+
+    /// `events[event].popupSeconds`; validated at load, so 0 (shown for no time) only for hand-built values.
+    public func popupSeconds(_ event: String) -> Double { events[event]?.popupSeconds ?? 0 }
+    /// How long the chequered banner shows before the results card: the finish slow-mo length from feel.json.
+    public var finishBannerSeconds: Double { events["finish"]?.slowMoSeconds ?? 0 }
+}
+
 /// Everything GameUI reads from `data/tuning`, loaded once at launch. Loading fails closed.
 public struct UITuning: Sendable {
     public var controls: ControlsTuning
     public var hud: HUDTuning
     public var tutorial: TutorialTuning
     public var tolerance: SpeedToleranceTuning
+    public var feel: FeelPopupTuning
     /// `world.json: mphToMps`, to turn the HUD's whole mph back into m/s for tutorial thresholds.
     public var mphToMps: Double
     public init(controls: ControlsTuning, hud: HUDTuning, tutorial: TutorialTuning, tolerance: SpeedToleranceTuning,
-                mphToMps: Double) {
+                mphToMps: Double, feel: FeelPopupTuning) {
+        self.feel = feel
         self.controls = controls; self.hud = hud; self.tutorial = tutorial; self.tolerance = tolerance
         self.mphToMps = mphToMps
     }
@@ -102,7 +143,8 @@ public struct UITuning: Sendable {
     public static func load(_ loader: TuningLoader) throws -> UITuning {
         UITuning(controls: try loader.load(ControlsTuning.self), hud: try loader.load(HUDTuning.self),
                  tutorial: try loader.load(TutorialTuning.self), tolerance: try loader.load(SpeedToleranceTuning.self),
-                 mphToMps: try loader.load(WorldTuning.self).mphToMps)
+                 mphToMps: try loader.load(WorldTuning.self).mphToMps,
+                 feel: try loader.load(FeelPopupTuning.self))
     }
 
     /// The app bundle's `tuning/` folder (ARCHITECTURE 7.1).
