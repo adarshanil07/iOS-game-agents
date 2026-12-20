@@ -6,8 +6,8 @@ Owner: release-manager. Covers D-P11 and D-P16: internal testers only, no App Re
 
 1. Producer confirms the gate, QA (T-032) and the security audit (T-055) passed on the commit to ship, and the branch is merged.
 2. `scripts/testflight.sh check` (read-only): tools, secrets, and App Store Connect (app record, builds, beta groups).
-3. `scripts/testflight.sh archive` (about 1-2 minutes; needs a clean tree). Release archive, local `.ipa`, then checks: bundle id, version, build number, app icon, privacy manifest, no export-compliance prompt, no DEBUG or autopilot strings, route files and OSM attribution, no debug entitlement, name audit on the `.app`. Build number is the minutes since 2026-01-01 UTC, passed on the command line, so it only goes up and no tracked file changes. Output: `build/testflight/<commit>-<build>/`.
-4. The user says go. Then `scripts/testflight.sh upload <full 40-character hash of HEAD>`. It refuses if the hash is not HEAD, the archive is from another commit, the `.ipa` changed, or the build number is not above what App Store Connect already has.
+3. `scripts/testflight.sh archive` (about 1-2 minutes; needs a clean tree). Release archive, local `.ipa`, then checks: bundle id, version, build number, app icon, privacy manifest, no export-compliance prompt, no DEBUG or autopilot strings, route files and OSM attribution, no debug entitlement, name audit on the `.app` (tool rebuilt from the current commit), and a distribution-signing check on the exported `.ipa` (distribution certificate, embedded App Store profile). Every check fails closed: a missing tool, binary or unreadable answer stops the run. Build number is the minutes since 2026-01-01 UTC, passed on the command line, so it only goes up and no tracked file changes. Output: `build/testflight/<commit>-<build>/`.
+4. The user says go. Then `scripts/testflight.sh upload <full 40-character hash of HEAD>`. It refuses if the hash is not HEAD, the archive is from another commit, the `.ipa` changed, or the build number or bundle id inside the `.ipa` differs from the record, or App Store Connect cannot be read, or the build number is not above what it already has (all pages of builds are read).
 5. Apple processes the build (usually 5-30 minutes). The user gets an email.
 
 Secrets stay in the main folder's git-ignored `secrets/` (`asc-api.txt`, `AuthKey_<id>.p8`, `apple-team-id.txt`, `banned-names.txt`). The script masks them in output. Worktrees pass the team on the command line, so `Config/Signing.local.xcconfig` is not needed.
@@ -41,9 +41,9 @@ Tell us if anything crashes, stutters, is hard to read, or confuses you.
 1. Read the email or the build's status in TestFlight. "Invalid Binary" lists the reason (icon, privacy manifest, version, missing or wrong signing).
 2. A "build number already used" error means the clock-based number was not above an earlier upload. Run `archive` again (a new minute gives a new number).
 3. Fix the cause on a branch, get the gate green, and run `archive` again. Never edit the version by hand in the `.ipa` and never reuse an old `.ipa`.
-4. If signing fails: Xcode, Settings, Accounts, sign in and select the team; the API key must have the App Manager or Admin role.
+4. If signing fails: the script never passes `-allowProvisioningUpdates` (with the API key it can create or change certificates, profiles and App IDs). It stops and says which step (archive or export) could not sign. An App Store build needs an Apple Distribution certificate and an App Store profile for the bundle id on this Mac; create them in Xcode yourself, or the producer decides whether to allow the flag for one run.
 5. Still stuck: producer reports the exact message (not the key or Team ID) to the user.
 
 ## Known audit note
 
-The name audit on the `.app` hits entries 10 and 11 of the banned list in the main executable and compressed image data (an ordinary-word entry matching a Swift type name, and a two-letter entry matching binary bytes). `scripts/testflight.sh` accepts only those entry numbers in those files; any other hit fails the archive. security-compliance should confirm this, or the app type behind entry 10 is renamed.
+The name audit on the `.app` hits entries 10 and 11 of the banned list. The script accepts only: entry 10 in the main executable; entry 11 in the main executable, `Assets.car` and `.png` files inside the app. Any other hit, any unknown audit log line, or a hit count that differs from the summary fails the archive. security-compliance should confirm this, or the app type behind entry 10 is renamed.
