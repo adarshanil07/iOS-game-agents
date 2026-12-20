@@ -167,6 +167,10 @@ acceptance:
 - WorldAssets test: every file in Resources has exactly one manifest entry and vice versa (T-030 review)
 - CoreTestSupport Fixtures.swift:17 uses Provenance.osmAttribution (T-020b note)
 - Tests: RunSetup.vanSeed round trip and replay digest stability; mobileSpeed alias decodes to mobileVan; HUD nearest-traffic-ahead corridor (T-020b review)
+- Pause works on 20 of 20 taps, with and without heavy load, on the merged build (T-067)
+- The traffic queue where rt14's lane ends can be seen early enough to react at 50 mph (T-063)
+- The speed-camera van's stripe is checked close up; the 9+ build and the Release build both run; load time is measured
+- The deciding gate runs with nothing else on the Mac, and no test app is killed or restarted
 
 ## Milestone 0 — Concept and foundation
 Input: docs/BRIEF.md. Concept checkpoint (user approves GDD, MONETIZATION, GROWTH, name) comes before T-003 starts.
@@ -672,3 +676,34 @@ spec: docs/reports/T-055-security-compliance.md B1, B5
 acceptance:
 - One window only on iPad, so two save owners cannot share a file
 - Shipped tuning files carry no internal notes or unused files
+
+## T-067 HUD redraws only on change; pause, results and save message fixes
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameUI/**, UITests/**, docs/reports/T-067-platform-ui-engineer.md
+depends: T-031
+spec: T-031 code review, 2026-12-20
+acceptance:
+- HUDView and ControlsView bodies are not re-run when nothing they show has changed; a test or measurement gives the rate before and after
+- Pause works on every one of 20 taps in a UI test, with and without heavy CPU load; UI tests wait until Pause can be tapped
+- A run whose loading ends while the app is not active starts paused
+- "Not counted" shows only for a rejected run; the save failure message is true
+
+## T-068 Audio session starts without blocking the main thread
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameServices/Sources/GameServices/Feel/**, Packages/GameServices/Tests/GameServicesTests/**, docs/reports/T-068-platform-ui-engineer.md
+depends: T-031
+spec: gate on merge/m1-d, 2026-12-20: runtime warning "This method can lead to UI unresponsiveness if called on the main thread" in all 4 UI tests (FeelOutputs.swift:169 and 214)
+acceptance:
+- No UI test shows the warning; sound still starts, and resumes after an interruption
+- Pause, quit and leaving the app while audio is still starting never leave sound playing
+
+## T-069 Traffic joint follow-ups
+owner: gameplay-engineer · status: todo (not blocking internal TestFlight)
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/**
+depends: T-063
+spec: T-063 code review, 2026-12-20
+acceptance:
+- Two next roads at the same point are chosen by smaller turn, and a bend of up to about 60 degrees still carries on
+- A car held at a lane end always gets going again without leaving view; a test proves there is no deadlock
+- Tests cover wrong headings, no candidates, the turn limit and dead-end removal
+Known issue until then: a short queue can form where a lane ends (rt14)
