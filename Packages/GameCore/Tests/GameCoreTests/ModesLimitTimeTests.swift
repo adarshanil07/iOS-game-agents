@@ -40,12 +40,19 @@ import RoadNetwork
         #expect(t.gold < t.silver && t.silver < t.bronze && t.bronze < t.timeCap)
     }
 
-    @Test func r1s1_gold_needs_no_speeding_and_a_gold_time_run_is_plausible() throws {
+    @Test func r1s1_time_trial_is_a_pace_mode_gold_beats_the_legal_time_and_a_gold_run_is_plausible() throws {
         let tuning = try loadTuning()
         let t = try #require(tuning.modeRules.medals.timeTrial["r1s1"])
         let graph = try loadR1S1Graph()
         let limit = try #require(RouteLimitTime.seconds(roads: graph.sections.flatMap(\.roads), mphToMps: 0.44704))
-        #expect(t.gold > limit)                       // driving exactly at every limit is slower than gold would need
+        // D-46: Time Trial is a pace mode; gold needs speeding between cameras, so gold beats the legal time
+        // but stays above the physical minimum for the section.
+        #expect(t.gold < limit)
+        let minPhysical = try #require(tuning.modeRules.saveLimits.minPhysicalSeconds["r1s1"])
+        #expect(t.gold > minPhysical)
+        #expect(t.gold == 165 && t.silver == 185 && t.bronze == 215 && t.timeCap == 320)
+        let pen = tuning.scoring.penalties
+        #expect(pen.crashTimePenaltySeconds == 5 && pen.wreckTimePenaltySeconds == 8)
         let setup = RunSetup(mode: .timeTrial, sections: [SectionID("r1s1")], car: "nippy", ranked: false, seed: 1,
                              gameClock: driveGameClock)
         let run = RunResult(setup: setup, outcome: .finished, drivenSeconds: t.gold, finalSeconds: t.gold, penalties: [],
