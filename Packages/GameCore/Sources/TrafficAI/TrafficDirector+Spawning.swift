@@ -30,7 +30,8 @@ extension TrafficDirector {
             let roadLength = world.road.length(of: car.road)
             if car.distance > roadLength {
                 if !carryOn(&car, roadLength: roadLength, world, config: config) {
-                    // No road to carry on to: the car stays until it is out of the player's view, so it never vanishes in sight.
+                    // No road to carry on to: the car drives on past the end until it is out of the player's view, so it never vanishes in sight.
+                    car.pastDeadEnd = true
                     remove = !isVisible(position: car.state.pose.position, yaw: car.state.pose.yaw, length: car.length, in: world.view)
                 }
             }

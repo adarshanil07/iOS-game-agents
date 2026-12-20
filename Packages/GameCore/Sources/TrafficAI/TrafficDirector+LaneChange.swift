@@ -71,6 +71,11 @@ extension TrafficDirector {
                 }
                 if progress >= lc.laneOwnershipThreshold { laneRef = there }
             }
+            if car.pastDeadEnd {
+                let over = car.distance - world.road.length(of: car.road)
+                pose.position.x -= over * sin(pose.yaw)
+                pose.position.z -= over * cos(pose.yaw)
+            }
             if car.isEasing {
                 let s = car.joinProgress * car.joinProgress * (3 - 2 * car.joinProgress)
                 let side = car.joinOffset * (1 - s)

@@ -39,6 +39,9 @@ struct TrafficCar: Sendable {
     var joinProgress = 1.0
     var joinSeconds = 1.0
 
+    /// The road ends in nothing: the car drives on in a straight line past the end until it is out of the player's view.
+    var pastDeadEnd = false
+
     var isEasing: Bool { joinProgress < 1 }
     var length: Double { state.size.x }
     var isSpinning: Bool { spinSecondsLeft > 0 }

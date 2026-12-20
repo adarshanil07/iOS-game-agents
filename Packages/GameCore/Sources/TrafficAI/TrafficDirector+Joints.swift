@@ -61,10 +61,11 @@ extension TrafficDirector {
         car.escapeLane = car.laneEnds ? Self.escapeLane(from: ref, on: world.road) : nil
     }
 
-    /// How far before its road ends a car in a lane that ends has to start moving over (indicator and move, at its speed, plus the gaps).
+    /// How far before its road ends a car in a lane that ends starts looking for room to move over: time for three tries
+    /// (indicator and move, at its speed), plus the gaps. Cars slow down only for the last stretch (`updateSpeeds`).
     func dropZone(of car: TrafficCar, config: Config) -> Double {
         let lc = config.tuning.laneChange
-        return car.state.speedMps * (lc.indicatorBeforeSeconds + lc.durationSeconds) + lc.minGapAheadMetres + car.length
+        return 3 * car.state.speedMps * (lc.indicatorBeforeSeconds + lc.durationSeconds) + lc.minGapAheadMetres + car.length
     }
 
     /// Moves `car` onto the next road at a joint. Its position does not jump: the sideways gap to the new lane's centre is kept
