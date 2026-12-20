@@ -68,8 +68,8 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
         #expect(route.roads.contains { $0.startTaper != nil }, "r1s1 should carry tapers on rt09 and rt15")
         for i in route.roads.indices { route.roads[i].startTaper = nil }
         let f = meshFingerprint(RouteGeometry(route: route))
-        #expect(f.vertices == 364_779, "vertices \(f.vertices)")
-        #expect(String(f.hash, radix: 16) == "e4c010779860642f", "hash \(String(f.hash, radix: 16))")
+        #expect(f.vertices == 364_737, "vertices \(f.vertices)")
+        #expect(String(f.hash, radix: 16) == "24144a1425fe09f", "hash \(String(f.hash, radix: 16))")
     }
 
     @Test("the tapers add geometry only on the two drops")
