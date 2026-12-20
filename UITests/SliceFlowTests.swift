@@ -31,6 +31,7 @@ final class SliceFlowTests: XCTestCase {
         // Pause and resume work mid-run.
         if ProcessInfo.processInfo.environment["SLICE_SHOTS_DIR"] != nil { Thread.sleep(forTimeInterval: 25) }
         shot("T-031-driving")
+        app.buttons["Pause"].waitUntilHittable("Pause button")
         app.buttons["Pause"].tap()
         XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 30), "pause menu did not open")
         XCTAssertTrue(app.buttons["Resume"].isHittable, "Resume is clipped off screen")
