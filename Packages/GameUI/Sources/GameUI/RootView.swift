@@ -212,9 +212,7 @@ struct GameView: View {
         .task { await frameLoop() }
         .task(id: model.showsFinishBanner) {
             guard model.showsFinishBanner else { return }
-            #if DEBUG
-            if DebugLaunch.flag("-uiHoldMessage") { return }   // screenshots: keep the banner up
-            #endif
+            if model.holdsOverlays { return }   // screenshots: keep the banner up
             try? await Task.sleep(for: .seconds(model.tuning.feel.finishBannerSeconds))
             if !Task.isCancelled { model.endFinishBanner() }
         }

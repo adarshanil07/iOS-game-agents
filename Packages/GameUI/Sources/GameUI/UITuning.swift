@@ -96,23 +96,32 @@ public struct FeelPopupTuning: TuningFile {
         }
     }
     public var events: [String: Event]
-    public init(events: [String: Event] = [:]) { self.events = events }
+    /// Events whose `popupSeconds` the message slot needs; a file without them is rejected at load.
+    static let requiredPopups = ["nearMiss", "crash", "wreck", "cameraFlash"]
 
-    /// Used for a penalty message when feel.json has no `popupSeconds` for crash, wreck or cameraFlash yet
-    /// (proposed to the game designer in docs/reports/T-074-platform-ui-engineer.md).
-    public static let defaultPenaltySeconds = 1.6
-    /// Used for the finish banner when `events.finish.slowMoSeconds` is missing.
-    public static let defaultFinishBannerSeconds = 1.0
+    public init(events: [String: Event]) { self.events = events }
 
-    public func popupSeconds(_ event: String, fallback: Double) -> Double {
-        guard let s = events[event]?.popupSeconds, s.isFinite, s > 0 else { return fallback }
-        return s
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let events = try c.decode([String: Event].self, forKey: .events)
+        for name in Self.requiredPopups {
+            guard let s = events[name]?.popupSeconds, s.isFinite, s > 0 else {
+                throw DecodingError.dataCorruptedError(forKey: .events, in: c,
+                    debugDescription: "feel.json events.\(name).popupSeconds is missing or not positive")
+            }
+        }
+        guard let s = events["finish"]?.slowMoSeconds, s.isFinite, s > 0 else {
+            throw DecodingError.dataCorruptedError(forKey: .events, in: c,
+                debugDescription: "feel.json events.finish.slowMoSeconds is missing or not positive")
+        }
+        self.events = events
     }
+    private enum CodingKeys: String, CodingKey { case events }
+
+    /// `events[event].popupSeconds`; validated at load, so 0 (shown for no time) only for hand-built values.
+    public func popupSeconds(_ event: String) -> Double { events[event]?.popupSeconds ?? 0 }
     /// How long the chequered banner shows before the results card: the finish slow-mo length from feel.json.
-    public var finishBannerSeconds: Double {
-        guard let s = events["finish"]?.slowMoSeconds, s.isFinite, s > 0 else { return Self.defaultFinishBannerSeconds }
-        return s
-    }
+    public var finishBannerSeconds: Double { events["finish"]?.slowMoSeconds ?? 0 }
 }
 
 /// Everything GameUI reads from `data/tuning`, loaded once at launch. Loading fails closed.
@@ -125,7 +134,7 @@ public struct UITuning: Sendable {
     /// `world.json: mphToMps`, to turn the HUD's whole mph back into m/s for tutorial thresholds.
     public var mphToMps: Double
     public init(controls: ControlsTuning, hud: HUDTuning, tutorial: TutorialTuning, tolerance: SpeedToleranceTuning,
-                mphToMps: Double, feel: FeelPopupTuning = FeelPopupTuning()) {
+                mphToMps: Double, feel: FeelPopupTuning) {
         self.feel = feel
         self.controls = controls; self.hud = hud; self.tutorial = tutorial; self.tolerance = tolerance
         self.mphToMps = mphToMps

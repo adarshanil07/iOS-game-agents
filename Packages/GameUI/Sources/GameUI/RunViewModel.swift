@@ -56,6 +56,13 @@ public final class RunViewModel: GameEventObserver {
     public private(set) var showsFinishBanner = false
     @ObservationIgnored private var messageRemaining = 0.0
     @ObservationIgnored private var messageSerial = 0
+    var holdsOverlays: Bool { holdMessages }
+    /// Screenshots only: keep the message on screen. Read once at creation, not every frame.
+    #if DEBUG
+    @ObservationIgnored private let holdMessages = DebugLaunch.flag("-uiHoldMessage")
+    #else
+    @ObservationIgnored private let holdMessages = false
+    #endif
     @ObservationIgnored private var lastPenaltySeconds = 0.0
     /// Speaks a line to VoiceOver. Replaced in tests.
     @ObservationIgnored var announce: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
@@ -136,12 +143,7 @@ public final class RunViewModel: GameEventObserver {
     /// Called every frame by the controls view: samples touches into the session and feeds the tutorial.
     public func frame(dt: Double) {
         guard !isPaused, result == nil else { return }
-        #if DEBUG
-        let holdMessage = DebugLaunch.flag("-uiHoldMessage")   // screenshots: keep the message on screen
-        #else
-        let holdMessage = false
-        #endif
-        if message != nil, !holdMessage {
+        if message != nil, !holdMessages {
             messageRemaining -= dt.isFinite ? max(dt, 0) : 0
             if messageRemaining <= 0 { message = nil }
         }
@@ -217,13 +219,16 @@ public final class RunViewModel: GameEventObserver {
     private func showMessage(for events: [GameEvent], hud: HUDSnapshot) {
         let delta = hud.penaltySeconds - lastPenaltySeconds
         lastPenaltySeconds = hud.penaltySeconds
-        guard result == nil,
-              let new = Feedback.choose(events: events, penaltyDelta: delta, popups: tuning.feel, serial: messageSerial + 1),
+        guard result == nil else { return }
+        // Every penalty is spoken, even one that does not get the slot because a more important message shows.
+        for c in Feedback.candidates(events: events, penaltyDelta: delta) where c.kind.isPenalty {
+            announce(Feedback.spoken(FeedbackMessage(kind: c.kind, text: c.text, seconds: 0, serial: 0)))
+        }
+        guard let new = Feedback.choose(events: events, penaltyDelta: delta, popups: tuning.feel, serial: messageSerial + 1),
               Feedback.replaces(new, message) else { return }
         messageSerial += 1
         message = new
         messageRemaining = new.seconds
-        if new.kind.isPenalty { announce(new.text) }
     }
 
     /// Ends the chequered banner early or on time (the view's timer calls it). Safe to call twice.

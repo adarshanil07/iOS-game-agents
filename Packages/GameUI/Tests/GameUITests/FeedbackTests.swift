@@ -31,24 +31,50 @@ import Testing
         let (m, s, _, _) = try make(); defer { withExtendedLifetime(m) {} }
         s.emit([nearMiss(225)])
         #expect(m.message?.text == "+225 Near miss!" && m.message?.kind == .nearMiss)
-        #expect(m.message?.seconds == m.tuning.feel.popupSeconds("nearMiss", fallback: -1))   // from feel.json
+        #expect(m.message?.seconds == m.tuning.feel.popupSeconds("nearMiss"))   // from feel.json
     }
 
     @Test func crashAndWreckShowTheTimeTheSimulationTookOff() throws {
         let base = hud(penalty: 2)
         let (m, s, _, _) = try make(hud: base); defer { withExtendedLifetime(m) {} }
         s.hud = hud(penalty: 4.5); s.emit([contact(.crash)])
-        #expect(m.message?.text == "Crash \u{2212}2.5 s")
+        #expect(m.message?.text == "Crash +2.5 s")
         s.hud = hud(penalty: 10.5); s.emit([contact(.wreck), contact(.crash)])
-        #expect(m.message?.text == "Wreck \u{2212}6.0 s")
+        #expect(m.message?.text == "Wreck +6.0 s")
     }
 
     @Test func ticketShowsTimeAndCoinsFromThePenalty() throws {
         let (m, s, _, _) = try make(hud: hud(penalty: 0)); defer { withExtendedLifetime(m) {} }
         s.hud = hud(penalty: 5); s.emit([.cameraFlash("r1s1_cam1"), .ticket(ticket)])
-        #expect(m.message?.text == "Speeding ticket \u{2212}5.0 s \u{00B7} \u{2212}100 Coins")
+        #expect(m.message?.text == "Speeding ticket +5.0 s \u{00B7} \u{2212}100 Coins")
         // A crash in the same tick is shown as the ticket would be: tickets outrank crashes, time is split out.
         #expect(Feedback.choose(events: [contact(.crash), .ticket(ticket)], penaltyDelta: 7, popups: m.tuning.feel, serial: 1)?.kind == .ticket)
+    }
+
+    @Test func crashUnderAMoreImportantMessageIsStillAnnounced() throws {
+        let (m, s, _, _) = try make(hud: hud(penalty: 0)); defer { withExtendedLifetime(m) {} }
+        final class Box: @unchecked Sendable { var lines: [String] = [] }
+        let box = Box(); m.announce = { box.lines.append($0) }
+        s.hud = hud(penalty: 6); s.emit([contact(.wreck)])
+        s.hud = hud(penalty: 8); s.emit([contact(.crash)])
+        #expect(m.message?.kind == .wreck)                                        // the wreck keeps the slot
+        #expect(box.lines == ["Wreck 6 seconds added", "Crash 2 seconds added"])  // but the crash is spoken
+    }
+
+    @Test func crashAndTicketInOneFrameBothKeepTheirOwnTime() throws {
+        let (m, s, _, _) = try make(hud: hud(penalty: 1)); defer { withExtendedLifetime(m) {} }
+        final class Box: @unchecked Sendable { var lines: [String] = [] }
+        let box = Box(); m.announce = { box.lines.append($0) }
+        // Several simulation ticks in one frame: a crash (2.0 s) and a ticket (5.0 s) raise the HUD penalty by 7.0 s.
+        s.hud = hud(penalty: 8)
+        let events = [contact(.crash), GameEvent.cameraFlash("r1s1_cam1"), .ticket(ticket)]
+        let c = Feedback.candidates(events: events, penaltyDelta: 7)
+        #expect(c.first { $0.kind == .crash }?.text == "Crash +2.0 s")
+        #expect(c.first { $0.kind == .ticket }?.text == "Speeding ticket +5.0 s \u{00B7} \u{2212}100 Coins")
+        s.emit(events)
+        #expect(m.message?.text == "Speeding ticket +5.0 s \u{00B7} \u{2212}100 Coins")
+        #expect(box.lines.contains("Crash 2 seconds added"))
+        #expect(box.lines.contains("Speeding ticket 5 seconds added \u{00B7} minus 100 Coins"))
     }
 
     @Test func scrapeShowsNothingAndNoTimeMeansNoNumber() throws {
@@ -95,8 +121,7 @@ import Testing
         s.emit([nearMiss(100)]); s.emit([nearMiss(120)])
         #expect(box.lines.isEmpty)
         s.hud = hud(penalty: 2); s.emit([contact(.crash)])
-        #expect(box.lines == ["Crash \u{2212}2.0 s"])
-        #expect(box.lines.count == 1)
+        #expect(box.lines == ["Crash 2 seconds added"])
     }
 
     @Test func idleFramesWithTheMessageSlotDoNotNotify() throws {
@@ -149,8 +174,15 @@ import Testing
     @Test func bannerLengthComesFromFeelJson() throws {
         let t = try TestData.tuning()
         #expect(t.feel.finishBannerSeconds == t.feel.events["finish"]?.slowMoSeconds)
-        #expect(FeelPopupTuning().finishBannerSeconds == FeelPopupTuning.defaultFinishBannerSeconds)
+        #expect(t.feel.popupSeconds("crash") == 1.6 && t.feel.popupSeconds("wreck") == 1.6 && t.feel.popupSeconds("cameraFlash") == 1.6)
     }
+
+    @Test func feelJsonWithoutAPopupDurationFailsLoading() throws {
+        func decode(_ json: String) throws -> FeelPopupTuning { try JSONDecoder().decode(FeelPopupTuning.self, from: Data(json.utf8)) }
+        let good = #"{"events":{"nearMiss":{"popupSeconds":0.8},"crash":{"popupSeconds":1.6},"wreck":{"popupSeconds":1.6},"cameraFlash":{"popupSeconds":1.6},"finish":{"slowMoSeconds":1.0}}}"#
+        _ = try decode(good)
+        #expect(throws: DecodingError.self) { try decode(good.replacingOccurrences(of: #""crash":{"popupSeconds":1.6},"#, with: #""crash":{},"#)) }
+        #expect(throws: DecodingError.self) { try decode(good.replacingOccurrences(of: #","finish":{"slowMoSeconds":1.0}"#, with: "")) }    }
 
     @Test func restartClearsMessageAndBanner() throws {
         let (m, s, _, _) = try make(tutorial: true); defer { withExtendedLifetime(m) {} }
@@ -183,7 +215,9 @@ import Testing
         #expect(under.0 == "camera")
         #expect(under.1 == HUDFormatting.tutorialCameraNeutral)
         let over = try promptAtCameraStep(.previewSpeeding)      // 65 mph
-        #expect(over.1?.contains("Slow down") == true || over.0 == "brake")
+        #expect(over.0 == "brake")                                // over the limit near the camera: step 4b
+        #expect(over.1 == (try TestData.tuning().tutorial.step("brake")).prompt)   // its prompt from tutorial.json
+        #expect(over.1 != HUDFormatting.tutorialCameraNeutral)
     }
 
     @Test func neutralCameraTextDoesNotTellToSlowDown() {

@@ -116,6 +116,8 @@ struct FinishBanner: View {
     let result: RunResult
     let reduceMotion: Bool
     @State private var shown = false
+    @ScaledMetric(relativeTo: .title) private var titleSize = 22
+    @ScaledMetric(relativeTo: .largeTitle) private var timeSize = 44
     private func strip() -> some View {
         Canvas { ctx, size in
             let s: CGFloat = 10
@@ -132,9 +134,10 @@ struct FinishBanner: View {
             VStack(spacing: 0) {
                 strip()
                 VStack(spacing: 2) {
-                    Label("Finished!", systemImage: "flag.checkered").font(.system(size: 22, weight: .heavy, design: .rounded))
+                    Label("Finished!", systemImage: "flag.checkered").font(.system(size: min(titleSize, 34), weight: .heavy, design: .rounded))
                     Text(HUDFormatting.resultTime(result.finalSeconds))
-                        .font(.system(size: 44, weight: .black, design: .rounded)).monospacedDigit()
+                        .font(.system(size: min(timeSize, 64), weight: .black, design: .rounded)).monospacedDigit()
+                        .minimumScaleFactor(0.6).lineLimit(1)
                 }
                 .foregroundStyle(.white).padding(.horizontal, 28).padding(.vertical, 8)
                 strip()
@@ -149,8 +152,7 @@ struct FinishBanner: View {
         }
         .padding(.top, 8)
         .onAppear { withAnimation(reduceMotion ? .easeIn(duration: 0.15) : .spring(duration: 0.35, bounce: 0.3)) { shown = true } }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Finished. Time \(HUDFormatting.resultTime(result.finalSeconds))")
+        .accessibilityHidden(true)   // RunViewModel announces "Finished. Time ..." once; no second reading here
         .accessibilityIdentifier("finishBanner")
     }
 }
