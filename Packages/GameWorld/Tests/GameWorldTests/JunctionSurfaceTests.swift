@@ -62,14 +62,14 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
 }
 
 @Suite struct JunctionSurfaceTests {
-    @Test("without its lane-drop tapers r1s1 builds the T-043 mesh exactly")
+    @Test("without its lane-drop tapers r1s1 builds the pinned mesh (T-043, re-pinned by T-077 for the exact trench ground and lane-add kerbs)")
     func roadsWithoutTaperGiveTheSameMesh() throws {
         var route = try loadRoute()
         #expect(route.roads.contains { $0.startTaper != nil }, "r1s1 should carry tapers on rt09 and rt15")
         for i in route.roads.indices { route.roads[i].startTaper = nil }
         let f = meshFingerprint(RouteGeometry(route: route))
-        #expect(f.vertices == 372_147, "vertices \(f.vertices)")
-        #expect(String(f.hash, radix: 16) == "a83e2aa03f10c682", "hash \(String(f.hash, radix: 16))")
+        #expect(f.vertices == 364_779, "vertices \(f.vertices)")
+        #expect(String(f.hash, radix: 16) == "e4c010779860642f", "hash \(String(f.hash, radix: 16))")
     }
 
     @Test("the tapers add geometry only on the two drops")
@@ -157,10 +157,23 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
 
     @Test("no kerb lies on the drivable surface of another road on r1s1")
     func r1s1NothingOnSurface() throws {
-        let geo = RouteGeometry(route: try loadRoute())
+        let route = try loadRoute()
+        let geo = RouteGeometry(route: route)
         #expect(geo.clipper.surfaces.count > 50)
+        // T-076: the kerb along a lane-add step sits just behind the wide road's first edge, inside the round end cap
+        // the clipper uses for a surface's start. Those surfaces are not counted for kerbs within a metre of their start line.
+        let wideStarts = Dictionary(uniqueKeysWithValues: RouteGeometry.laneAdds(route.roads).map { ($0.wide, route.roads[$0.wide].centreline) })
+        func underKerb(_ p: Vec3) -> Int {
+            geo.clipper.surfaces.filter { s in
+                guard JunctionClipper.onSurface(s, x: p.x, z: p.z, y: p.y, margin: 0.4) else { return false }
+                guard let line = wideStarts[s.owner], line.count > 1 else { return true }
+                let d = simd_normalize(Vec3(line[1].x - line[0].x, 0, line[1].z - line[0].z))
+                // The mitred step line leans off the first segment's perpendicular, so allow a metre either way.
+                return simd_dot(Vec3(p.x - line[0].x, 0, p.z - line[0].z), d) > 1.0
+            }.count
+        }
         // A kerb sits beside its own road, so any surface under it belongs to another road.
-        let kerbsOn = centroids(geo, .kerb).filter { surfaceCount(geo, $0, margin: 0.4) >= 1 }
+        let kerbsOn = centroids(geo, .kerb).filter { underKerb($0) >= 1 }
         #expect(kerbsOn.isEmpty, "kerb triangles on a road surface: \(kerbsOn.count)")
     }
 
