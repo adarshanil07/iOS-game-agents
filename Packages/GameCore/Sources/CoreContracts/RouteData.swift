@@ -134,6 +134,9 @@ public struct RoadData: Hashable, Codable, Sendable {
     public var structure: Structure
     public var kerbs: KerbSides
     public var source: [SourceRef]
+    /// Extra surface at the road start after a lane drop (D-A19). Nil (and absent from the JSON) for every other
+    /// road. Read the edges with `drivableEdges(atDistance:)`, never by summing lanes.
+    public var startTaper: StartTaper?
 
     public enum Structure: String, Hashable, Codable, Sendable { case ground, bridge, tunnel, underpass }
     public struct KerbSides: Hashable, Codable, Sendable {
@@ -145,11 +148,29 @@ public struct RoadData: Hashable, Codable, Sendable {
 
     public init(id: RoadID, roadClass: RoadClass, role: RoadRole, ref: String?, centreline: [Vec3], lanes: [LaneData],
                 speedLimits: [LimitSpan], drivableLengthMetres: Double?, blockKind: String?, isBusRoute: Bool,
-                structure: Structure, kerbs: KerbSides, source: [SourceRef]) {
+                structure: Structure, kerbs: KerbSides, source: [SourceRef], startTaper: StartTaper? = nil) {
         self.id = id; self.roadClass = roadClass; self.role = role; self.ref = ref; self.centreline = centreline
         self.lanes = lanes; self.speedLimits = speedLimits; self.drivableLengthMetres = drivableLengthMetres
         self.blockKind = blockKind; self.isBusRoute = isBusRoute; self.structure = structure; self.kerbs = kerbs
-        self.source = source
+        self.source = source; self.startTaper = startTaper
+    }
+
+    /// Same as the synthesised decoder, plus: a taper longer than the drivable road is refused.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(RoadID.self, forKey: .id), roadClass: try c.decode(RoadClass.self, forKey: .roadClass),
+                  role: try c.decode(RoadRole.self, forKey: .role), ref: try c.decodeIfPresent(String.self, forKey: .ref),
+                  centreline: try c.decode([Vec3].self, forKey: .centreline), lanes: try c.decode([LaneData].self, forKey: .lanes),
+                  speedLimits: try c.decode([LimitSpan].self, forKey: .speedLimits),
+                  drivableLengthMetres: try c.decodeIfPresent(Double.self, forKey: .drivableLengthMetres),
+                  blockKind: try c.decodeIfPresent(String.self, forKey: .blockKind),
+                  isBusRoute: try c.decode(Bool.self, forKey: .isBusRoute),
+                  structure: try c.decode(Structure.self, forKey: .structure), kerbs: try c.decode(KerbSides.self, forKey: .kerbs),
+                  source: try c.decode([SourceRef].self, forKey: .source),
+                  startTaper: try c.decodeIfPresent(StartTaper.self, forKey: .startTaper))
+        guard startTaperFits else {
+            throw DecodingError.dataCorruptedError(forKey: .startTaper, in: c, debugDescription: "Start taper is longer than the road")
+        }
     }
 }
 

@@ -69,17 +69,20 @@ struct AutopilotPort {
 }
 
 @Suite struct DrivingR1S1AutopilotTests {
-    @Test("T-052: a Nippy-sized car centred in any lane of any route road, at 2 m steps, is never judged off the road")
+    @Test("T-052: a Nippy-sized car centred in any lane of any route road, over its full length (except the end of the last road), is never judged off the road")
     func laneScanFindsNoOffRoadBox() throws {
         let graph = try loadR1S1Graph()
         let sim = try Simulation(setup: driveSetup(mode: .freeRoam, section: "r1s1", seed: 1_406_001), tuning: emptyRoadTuning(), road: graph)
         let size = sim.state.player.size
         var hits: [String] = []
-        for roadID in graph.sections.flatMap(\.routePath.roads) {
+        let roads = graph.sections.flatMap(\.routePath.roads)
+        for roadID in roads {
+            // The last road ends at the finish, where the nose leaves the map; every other road is scanned to its end.
             let length = graph.geometricLength(of: roadID)
+            let scanEnd = roadID == roads.last ? length - size.x / 2 : length
             for lane in 0..<graph.lanes(of: roadID).count {
                 var d = 0.0
-                while d <= length - 2 {
+                while d <= scanEnd {
                     if let pose = graph.pose(on: LaneRef(road: roadID, lane: lane), atDistance: d) {
                         let car = VehicleState(id: VehicleID(1), kind: sim.state.player.kind, pose: pose, speedMps: 20, steerAngle: 0, lane: nil,
                                                indicator: .none, lights: [], spinning: false, size: size)

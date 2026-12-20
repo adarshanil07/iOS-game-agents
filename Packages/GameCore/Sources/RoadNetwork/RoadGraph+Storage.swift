@@ -21,6 +21,10 @@ struct Segment: Sendable {
     /// Lane centre offsets live in `RoadGraph.laneOffsets[laneStart ..< laneStart + laneCount]`.
     var laneStart: Int32
     var laneCount: Int32
+    /// Extra surface at the road start; nil once this piece starts at or past the end of the taper.
+    var taper: StartTaper?
+    /// Sum of the lane widths (the edges without any taper).
+    var width: Double { rightEdge - leftEdge }
 }
 
 struct StopRef: Sendable { var id: SignalID; var distance: Double }
