@@ -24,6 +24,7 @@ final class SliceQAUITests: XCTestCase {
 
     @MainActor
     func testPauseMenuAllFiveButtonsThenQuit() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["QA_FULL"] == "1", "long walk-through (66 s): set TEST_RUNNER_QA_FULL=1")
         let app = launchIntoRun()
         let pause = app.buttons["Pause"]
         XCTAssertTrue(pause.waitForExistence(timeout: 120))
