@@ -323,7 +323,10 @@ public final class SynthFeelAudio: FeelAudioOutput {
     }
 
     public func stopAll() {
-        invalidateSession()
+        // A pending activation is dropped so it cannot start sound later; a finished one is kept so the next
+        // run's first cue is not lost. A failed one may retry once, on the next request.
+        if activationTask != nil { invalidateSession() }
+        activationFailed = false
         silenceLoops()
         for (_, entry) in oneShots { entry.node.stop() }
     }

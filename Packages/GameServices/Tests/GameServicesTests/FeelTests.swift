@@ -320,6 +320,33 @@ struct AudioSessionOrderingTests {
         audio.play(.go); audio.play(.crash)
         audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true)
         #expect(!audio.sessionActive && audio.engineStartAttempts == 0 && session.calls == 1)
+        audio.stopAll()   // run start, pause or leave: one retry allowed
+        audio.play(.go); audio.play(.crash); await settle()
+        #expect(session.calls == 2)
+        session.finish(true); await settle()
+        #expect(audio.sessionActive)
+    }
+
+    @Test func soundComesBackAfterStopAllWhilePending() async throws {
+        let session = GatedSession(); let audio = try make(session)
+        audio.warmUp(); await settle()
+        audio.stopAll()
+        audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true); await settle()
+        #expect(audio.engineStartAttempts == 0 && session.calls == 2)
+        session.finish(true); await settle()
+        audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true)
+        audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true)
+        #expect(audio.engineStartAttempts == 1 && audio.loopsStarted)
+    }
+
+    @Test func stopAllKeepsFinishedActivationSoNextCuePlaysAtOnce() async throws {
+        let session = GatedSession(); let audio = try make(session)
+        audio.warmUp(); await settle()
+        session.finish(true); await settle()
+        audio.stopAll()
+        #expect(audio.sessionActive)
+        audio.play(.go)
+        #expect(audio.engineStartAttempts == 1 && session.calls == 1)
     }
 
     #if os(iOS)
@@ -332,6 +359,20 @@ struct AudioSessionOrderingTests {
         audio.handleInterruption(typeRaw: AVAudioSession.InterruptionType.ended.rawValue); await settle()
         session.finish(true); await settle()
         #expect(audio.sessionActive)
+    }
+
+    @Test func interruptionBeganAndEndedWhilePausedReactivates() async throws {
+        let session = GatedSession(); let audio = try make(session)
+        audio.warmUp(); await settle()
+        session.finish(true); await settle()
+        audio.stopAll()   // paused
+        audio.handleInterruption(typeRaw: AVAudioSession.InterruptionType.began.rawValue)
+        #expect(!audio.sessionActive)
+        audio.handleInterruption(typeRaw: AVAudioSession.InterruptionType.ended.rawValue); await settle()
+        session.finish(true); await settle()
+        #expect(audio.sessionActive)
+        audio.play(.go)
+        #expect(audio.engineStartAttempts == 1)
     }
     #endif
 }
