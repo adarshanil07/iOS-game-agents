@@ -587,3 +587,21 @@ spec: docs/reports/T-020-T-021-security-compliance.md §1 should
 acceptance:
 - Real names replaced with spin-off ids or generic words; audit over docs/ (excluding screenshots) gives 0 hits
 - SECURITY.md gains: leaderboards never submit values read from the save
+
+## T-060 Lane taper follow-ups
+owner: gameplay-engineer · status: todo (not blocking the internal TestFlight build)
+paths: Packages/GameCore/Sources/{RoadNetwork,GameCore/Driving}/**, Packages/GameCore/Tests/**, tools/MapPipeline/**
+depends: T-058a
+spec: T-058a and T-057 code reviews, 2026-12-20
+acceptance:
+- taperNormal picks by distance, then segment index, then the taper rule, so the result never depends on visit order; a test covers a tie at a bend
+- A barrier hit scans for a taper once per tick; tests cover rt15's normal, and no normal near the ends of rt08 and rt14
+- The pipeline fails on an edge crossing a taper, counts prop radius, and throws when a lane drop's road ends do not meet; the decoder's taper length check allows 1e-6 m of rounding
+
+## T-061 Version stamp on run logs and ghosts
+owner: technical-architect · status: todo (must land before ghosts or leaderboards ship)
+paths: Packages/GameCore/Sources/CoreContracts/**, docs/DECISIONS.md
+depends: none
+spec: T-058a code review: road or rules changes make an old run log replay differently
+acceptance:
+- Run logs and ghosts carry a rules and route-data version; a mismatch is refused with a clear reason
