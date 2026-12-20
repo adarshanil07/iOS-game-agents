@@ -5,7 +5,7 @@
   "currency": "coins",
   "runPayout": {
     "coinsPerPoint": 0.1,
-    "finishCoinBonus": 200,
+    "finishCoinBonus": 400,
     "roundDown": true,
     "targetCoinsPerTypicalRun": 600
   },
