@@ -18,3 +18,9 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [gameplay-engineer] Open your own screenshot and compare it with the previous one before reporting done: the T-027 car was drawn flat on a ramp and lost its wheels with every test green. Prove the cause before fixing (the producer's first guess was wrong).
 - [gameplay-engineer] Reward rules must cover every path: save, results screen and multi-section runs (T-026 paid Coins for an implausible finish).
 - [producer] Code review reads code only: look at every new screenshot yourself before merging a visual change.
+- [producer] Run the deciding gate alone and from a clean build: incremental builds hide warnings and several simulators at once get test apps killed.
+- [producer] Create a worktree before launching its agent, and cut QA into parts of at most 45 turns with the report written from the start (T-032 lost two runs).
+- [qa-engineer] Compare the slice list in GDD 9.1 row by row with what is on screen: T-032 rated a missing finish effect as minor, and most of the feel table was not shown.
+- [game-designer] Derive times from the road's speed limits and check them with the bots: the first medal times needed an average of 54 mph on a 50 mph road.
+- [gameplay-engineer] Rules that involve the player need human reaction time (about 1 s): a bot that brakes at once hides unfair traffic. Perception must cross road joints.
+- [all] A test must be able to fail: never compare a value with itself, and name the test after what it checks.
