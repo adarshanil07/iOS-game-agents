@@ -115,11 +115,17 @@ final class SliceQAUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 120))
         let t0 = Date()
         let results = app.descendants(matching: .any)["results"]
-        var n = 0
+        // QA_WINDOWS="44-58,85-100": shoot back to back inside those second ranges, one shot per `every` seconds outside.
+        let windows: [ClosedRange<Double>] = (env["QA_WINDOWS"] ?? "").split(separator: ",").compactMap {
+            let p = $0.split(separator: "-").compactMap { Double($0) }
+            return p.count == 2 ? p[0]...p[1] : nil
+        }
+        var lastShot = -100.0
         while !results.exists, Date().timeIntervalSince(t0) < 420 {
-            shot(String(format: "T-032-drive-%03d", Int(Date().timeIntervalSince(t0))))
-            n += 1
-            Thread.sleep(forTimeInterval: every)
+            let t = Date().timeIntervalSince(t0)
+            if windows.contains(where: { $0.contains(t) }) || t - lastShot >= every {
+                shot(String(format: "T-032-drive-%05.1f", t)); lastShot = t
+            } else { Thread.sleep(forTimeInterval: 0.05) }
         }
         shot("T-032-results")
     }
