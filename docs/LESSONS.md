@@ -24,3 +24,4 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [game-designer] Derive times from the road's speed limits and check them with the bots: the first medal times needed an average of 54 mph on a 50 mph road.
 - [gameplay-engineer] Rules that involve the player need human reaction time (about 1 s): a bot that brakes at once hides unfair traffic. Perception must cross road joints.
 - [all] A test must be able to fail: never compare a value with itself, and name the test after what it checks.
+- [producer] On the 8 GB M2, three gates at once push load to ~65 and the UI tests (Credits, SliceFlow, Pause) time out: run at most 2 gates together and the deciding pre-merge gate alone. (2026-12-20)
