@@ -160,16 +160,20 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
         let route = try loadRoute()
         let geo = RouteGeometry(route: route)
         #expect(geo.clipper.surfaces.count > 50)
-        // T-076: the kerb along a lane-add step sits just behind the wide road's first edge, inside the round end cap
-        // the clipper uses for a surface's start. Those surfaces are not counted for kerbs within a metre of their start line.
-        let wideStarts = Dictionary(uniqueKeysWithValues: RouteGeometry.laneAdds(route.roads).map { ($0.wide, route.roads[$0.wide].centreline) })
+        // T-076: the step kerb sits just behind the wide road's mitred first edge (0.25 m deep), inside the round end cap
+        // the clipper uses for a surface's start. Only a kerb in that band, behind the step line, is exempt for that road.
+        let ribbons = RouteGeometry.joinedRibbons(route.roads)
+        var steps: [Int: (origin: Vec3, fwd: Vec3)] = [:]
+        for add in RouteGeometry.laneAdds(route.roads) {
+            guard let r = ribbons[add.wide] else { continue }
+            steps[add.wide] = (r.points[0], simd_normalize(Vec3(r.right[0].z, 0, -r.right[0].x)))
+        }
         func underKerb(_ p: Vec3) -> Int {
             geo.clipper.surfaces.filter { s in
                 guard JunctionClipper.onSurface(s, x: p.x, z: p.z, y: p.y, margin: 0.4) else { return false }
-                guard let line = wideStarts[s.owner], line.count > 1 else { return true }
-                let d = simd_normalize(Vec3(line[1].x - line[0].x, 0, line[1].z - line[0].z))
-                // The mitred step line leans off the first segment's perpendicular, so allow a metre either way.
-                return simd_dot(Vec3(p.x - line[0].x, 0, p.z - line[0].z), d) > 1.0
+                guard let step = steps[s.owner] else { return true }
+                let along = simd_dot(Vec3(p.x - step.origin.x, 0, p.z - step.origin.z), step.fwd)
+                return !(along > -RouteGeometry.kerbWidth - 0.05 && along < 0.05)
             }.count
         }
         // A kerb sits beside its own road, so any surface under it belongs to another road.

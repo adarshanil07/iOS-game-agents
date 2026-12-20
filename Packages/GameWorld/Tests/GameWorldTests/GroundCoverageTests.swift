@@ -105,3 +105,77 @@ private struct TopDownIndex {
         }
     }
 }
+
+@Suite struct TrenchJoinTests {
+    @Test("T-077: wall ends of consecutive trench roads meet at every joint, both sides")
+    func trenchWallEndsMeet() throws {
+        let route = try loadR1S1()
+        let ribbons = RouteGeometry.joinedRibbons(route.roads)
+        func isTrench(_ r: RoadData) -> Bool { r.structure == .tunnel || r.structure == .underpass }
+        var joints = 0
+        for (ia, a) in route.roads.enumerated() where isTrench(a) {
+            for (ib, b) in route.roads.enumerated() where ib != ia && isTrench(b) && a.role == b.role {
+                guard let ra = ribbons[ia], let rb = ribbons[ib], let e = ra.points.last, let s = rb.points.first,
+                      simd_length(Vec2(e.x - s.x, e.z - s.z)) < 0.5, abs(e.y - s.y) < 0.5,
+                      simd_dot(ra.endDirection, rb.startDirection) > 0.3 else { continue }
+                joints += 1
+                let n = ra.points.count - 1
+                let ha = a.lanes.reduce(0) { $0 + $1.widthMetres } / 2 + RouteGeometry.trenchFloorMetres
+                let hb = b.lanes.reduce(0) { $0 + $1.widthMetres } / 2 + RouteGeometry.trenchFloorMetres
+                for sign in [-1.0, 1.0] where abs(ha - hb) < 1e-9 {
+                    let p = ra.edge(n, sign * ha), q = rb.edge(0, sign * hb)
+                    #expect(simd_length(p - q) < 1e-6, "\(a.id) -> \(b.id) side \(sign): wall ends \(simd_length(p - q)) m apart")
+                }
+            }
+        }
+        #expect(joints >= 2, "r1s1 has trench-to-trench joints")
+    }
+}
+
+@Suite struct TrenchStripTests {
+    private func pieces(_ c: [Vec2]) -> [RouteGeometry.Strip] { RouteGeometry.Trench.convexPieces(c) }
+    private func convex(_ s: RouteGeometry.Strip) -> Bool {
+        let c = s.corners
+        return c.indices.allSatisfy { k in
+            let a = c[k], b = c[(k + 1) % c.count], d = c[(k + 2) % c.count]
+            return (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) >= -1e-9
+        }
+    }
+
+    @Test("T-077: a convex quad stays one strip")
+    func convexQuad() {
+        #expect(pieces([Vec2(0, 0), Vec2(4, 0), Vec2(4, 2), Vec2(0, 2)]).count == 1)
+    }
+
+    @Test("T-077: a concave quad splits from the reflex vertex, pieces convex and area preserved")
+    func concaveQuad() {
+        // Reflex vertex at (1, 1). The fixed diagonal 0-2 would leave the quad; the one from the reflex vertex does not.
+        let c = [Vec2(0, 0), Vec2(4, 0), Vec2(1, 1), Vec2(0, 4)]
+        let ps = pieces(c)
+        #expect(ps.count == 2)
+        #expect(ps.allSatisfy(convex))
+        #expect(abs(ps.reduce(0) { $0 + $1.area } - PolygonTriangulator.signedArea(c)) < 1e-9)
+        #expect(ps.allSatisfy { $0.corners.contains(Vec2(1, 1)) })
+        // Reflex vertex as the first and as the third corner too.
+        let r = [Vec2(1, 1), Vec2(0, 4), Vec2(0, 0), Vec2(4, 0)]
+        #expect(abs(pieces(r).reduce(0) { $0 + $1.area } - PolygonTriangulator.signedArea(r)) < 1e-9)
+    }
+
+    @Test("T-077: a bow-tie becomes its two triangles, both convex")
+    func bowTie() {
+        let ps = pieces([Vec2(0, 0), Vec2(2, 2), Vec2(2, 0), Vec2(0, 2)]) // edges 0-1 and 2-3 cross at (1, 1)
+        #expect(ps.count == 2)
+        #expect(ps.allSatisfy(convex))
+        #expect(abs(ps.reduce(0) { $0 + $1.area } - 2) < 1e-9)
+        let ps2 = pieces([Vec2(0, 0), Vec2(2, 0), Vec2(0, 2), Vec2(2, 2)]) // edges 1-2 and 3-0 cross at (1, 1)
+        #expect(ps2.count == 2 && ps2.allSatisfy(convex))
+        #expect(abs(ps2.reduce(0) { $0 + $1.area } - 2) < 1e-9)
+    }
+
+    @Test("T-077: a zero-area quad gives nothing; a tiny sliver is kept")
+    func degenerate() {
+        #expect(pieces([Vec2(0, 0), Vec2(2, 0), Vec2(3, 0), Vec2(1, 0)]).isEmpty)
+        let sliver = pieces([Vec2(0, 0), Vec2(4, 0), Vec2(4, 0.01), Vec2(0, 0.01)])
+        #expect(sliver.count == 1 && abs(sliver[0].area - 0.04) < 1e-9)
+    }
+}

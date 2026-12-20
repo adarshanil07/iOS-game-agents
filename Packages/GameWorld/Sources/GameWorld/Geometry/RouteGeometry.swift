@@ -21,7 +21,7 @@ struct RouteGeometry: Sendable {
     }
 
     /// A tunnel or underpass cut: the ground is opened over `ribbon` +- `halfWidth` and walls line the cut.
-    private struct Trench {
+    struct Trench {
         var ribbon: RoadRibbon
         var halfWidth: Double
 
@@ -30,16 +30,38 @@ struct RouteGeometry: Sendable {
             (0..<(ribbon.points.count - 1)).flatMap { i -> [Strip] in
                 func p(_ k: Int, _ o: Double) -> Vec2 { let e = ribbon.edge(k, o); return Vec2(e.x, e.z) }
                 var c = [p(i, -halfWidth), p(i + 1, -halfWidth), p(i + 1, halfWidth), p(i, halfWidth)]
-                var area = PolygonTriangulator.signedArea(c)
-                if abs(area) < 1e-9 { return [] }
-                if area < 0 { c.reverse(); area = -area }
-                // A sharp bend can fold the quad; two triangles are always convex.
-                let convex = (0..<4).allSatisfy { k in
-                    let a = c[k], b = c[(k + 1) % 4], d = c[(k + 2) % 4]
-                    return (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) >= -1e-9
-                }
-                return convex ? [Strip(corners: c)] : [Strip(corners: [c[0], c[1], c[2]]), Strip(corners: [c[0], c[2], c[3]])]
+                if PolygonTriangulator.signedArea(c) < 0 { c.reverse() }
+                return Self.convexPieces(c)
             }
+        }
+
+        /// A counter-clockwise quad as convex strips. A concave quad is split from its reflex vertex to the opposite
+        /// corner (the only diagonal that stays inside); a bow-tie (self-crossing) becomes its two triangles.
+        static func convexPieces(_ c: [Vec2]) -> [Strip] {
+            func cross(_ a: Vec2, _ b: Vec2, _ d: Vec2) -> Double { (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) }
+            let turns = (0..<4).map { cross(c[$0], c[($0 + 1) % 4], c[($0 + 2) % 4]) } // turn at vertex k+1
+            if turns.allSatisfy({ $0 >= -1e-9 }) { return [Strip(corners: c)].filter { $0.area > 1e-9 } }
+            // Bow-tie: edges 0-1 and 2-3, or 1-2 and 3-0, cross.
+            func crosses(_ a: Vec2, _ b: Vec2, _ p: Vec2, _ q: Vec2) -> Bool {
+                cross(a, b, p) * cross(a, b, q) < 0 && cross(p, q, a) * cross(p, q, b) < 0
+            }
+            func meet(_ a: Vec2, _ b: Vec2, _ p: Vec2, _ q: Vec2) -> Vec2 {
+                let da = cross(p, q, a), db = cross(p, q, b)
+                return a + (b - a) * (da / (da - db))
+            }
+            if crosses(c[0], c[1], c[2], c[3]) {
+                let x = meet(c[0], c[1], c[2], c[3])
+                return [Strip(corners: [c[0], x, c[3]]), Strip(corners: [x, c[1], c[2]])].filter { $0.area > 1e-9 }
+            }
+            if crosses(c[1], c[2], c[3], c[0]) {
+                let x = meet(c[1], c[2], c[3], c[0])
+                return [Strip(corners: [c[0], c[1], x]), Strip(corners: [x, c[2], c[3]])].filter { $0.area > 1e-9 }
+            }
+            // Concave: reflex vertex is the one with a negative turn.
+            guard let k = turns.firstIndex(where: { $0 < -1e-9 }) else { return [Strip(corners: c)] }
+            let r = (k + 1) % 4
+            let (v0, v1, v2, v3) = (c[r], c[(r + 1) % 4], c[(r + 2) % 4], c[(r + 3) % 4])
+            return [Strip(corners: [v0, v1, v2]), Strip(corners: [v0, v2, v3])].filter { $0.area > 1e-9 }
         }
     }
 
@@ -47,6 +69,7 @@ struct RouteGeometry: Sendable {
     struct Strip {
         let corners: [Vec2]
         let lo: Vec2, hi: Vec2
+        var area: Double { PolygonTriangulator.signedArea(corners) }
         init(corners raw: [Vec2]) {
             let corners = PolygonTriangulator.signedArea(raw) < 0 ? Array(raw.reversed()) : raw // counter-clockwise
             self.corners = corners
@@ -116,6 +139,9 @@ struct RouteGeometry: Sendable {
         return !(road.structure == .bridge && (road.centreline.map(\.y).max() ?? 0) > 1.0)
     }
 
+    /// A tunnel or underpass road: its walls are mitred with the next trench road so the two wall ends meet.
+    static func isTrench(_ road: RoadData) -> Bool { road.structure == .tunnel || road.structure == .underpass }
+
     /// Who keeps a lane line where two surfaces overlap: lower wins. Flyovers never lose theirs.
     static func priority(_ road: RoadData, index: Int) -> Int {
         let rank = switch road.role {
@@ -163,15 +189,20 @@ struct RouteGeometry: Sendable {
             return carriageway && startWidth(b) > endWidth(a)
         }
         for a in roads.indices {
-            guard let ra = plain[a], isLowSurface(roads[a]) else { continue }
-            var best = 0.3, pick: Int?
+            guard let ra = plain[a], isLowSurface(roads[a]) || isTrench(roads[a]) else { continue }
+            // Same width first; a lane-add candidate (wider next road) only when there is no same-width successor.
+            var best = 0.3, pick: Int?, bestAdd = 0.3, pickAdd: Int?
             for b in roads.indices where b != a && previous[b] == nil { // one-to-one: a road already claimed keeps its first predecessor
-                guard let rb = plain[b], isLowSurface(roads[b]), widthsMeet(roads[a], roads[b]),
+                let sameKind = isTrench(roads[a]) ? isTrench(roads[b]) && roads[a].role == roads[b].role : isLowSurface(roads[b])
+                guard let rb = plain[b], sameKind, widthsMeet(roads[a], roads[b]),
                       let e = ra.points.last, let s = rb.points.first,
                       simd_length(Vec2(e.x - s.x, e.z - s.z)) < 0.5, abs(e.y - s.y) < 0.5 else { continue }
                 let dot = simd_dot(ra.endDirection, rb.startDirection)
-                if dot > best { best = dot; pick = b }
+                if abs(endWidth(roads[a]) - startWidth(roads[b])) < 0.5 {
+                    if dot > best { best = dot; pick = b }
+                } else if dot > bestAdd { bestAdd = dot; pickAdd = b }
             }
+            pick = pick ?? pickAdd
             if let b = pick, let rb = plain[b] { next[a] = rb.startDirection; previous[b] = ra.endDirection; predecessor[b] = a }
         }
         let ribbons = roads.indices.map {
