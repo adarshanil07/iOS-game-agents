@@ -825,3 +825,15 @@ depends: T-081
 spec: docs/reports/T-081-technical-architect.md and its code review
 acceptance:
 - The road ahead is as wide in portrait as it needs to be to see both neighbouring lanes; steering feels the same in both orientations
+
+# Milestone 2: roads and driving (D-P18). Plan: docs/reports/T-092-technical-architect.md §5, docs/reports/T-090-game-designer.md
+
+## T-093 Contracts M2a + M2b (C1-C7, C9; DMath move; route formatVersion 2)
+owner: technical-architect · status: doing
+paths: Packages/GameCore/Sources/CoreContracts/**, the call-site files listed in T-092 C1, docs/ARCHITECTURE.md, docs/DECISIONS.md (D-A entries only)
+depends: T-092
+spec: docs/reports/T-092-technical-architect.md §4 (C1-C7, C9); absorbs T-041 and T-096
+acceptance:
+- C1-C7 and C9 exist as additive contract changes; DMath lives in CoreContracts and all listed call sites use it
+- Route loader accepts formatVersion 1 and 2; a test decodes a v2 sample and the existing r1s1 v1 file
+- ARCHITECTURE §5.3, §7, §8 updated; gate passes with no test weakened
