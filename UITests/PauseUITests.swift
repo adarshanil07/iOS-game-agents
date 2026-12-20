@@ -6,10 +6,13 @@ extension XCUIElement {
     /// runs out. Under heavy CPU load the tree can list a button long before its frame is laid out.
     @MainActor
     func waitUntilHittable(timeout: TimeInterval = 30, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        let ok = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: self)
-        if XCTWaiter().wait(for: [ok], timeout: timeout) != .completed {
-            XCTFail("\(message) (not hittable after \(Int(timeout)) s)", file: file, line: line)
+        // Own poll (0.1 s): XCTNSPredicateExpectation only re-checks about once a second, which made 20 rounds slow.
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if exists && isHittable { return }
+            Thread.sleep(forTimeInterval: 0.1)
         }
+        XCTFail("\(message) (not hittable after \(Int(timeout)) s)", file: file, line: line)
     }
 }
 
@@ -27,6 +30,7 @@ final class PauseUITests: XCTestCase {
         let pause = app.buttons["Pause"], resume = app.buttons["Resume"]
         XCTAssertTrue(pause.waitForExistence(timeout: 120), "first launch did not reach the run")
         var slowest = 0.0
+        let started = Date()
         for i in 1...20 {
             let t0 = Date()
             pause.waitUntilHittable("Pause, round \(i)")
@@ -35,7 +39,7 @@ final class PauseUITests: XCTestCase {
             resume.tap()
             slowest = max(slowest, Date().timeIntervalSince(t0))
         }
-        print("PAUSE-UITEST slowest round \(String(format: "%.2f", slowest)) s")
+        print("PAUSE-UITEST 20 rounds \(String(format: "%.1f", Date().timeIntervalSince(started))) s, slowest round \(String(format: "%.2f", slowest)) s")
         pause.waitUntilHittable("Pause after the last resume")
     }
 }
