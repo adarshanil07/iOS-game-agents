@@ -23,3 +23,9 @@ FAIL, not only UI timing:
 - RunSessionTests.autopilotFinishes (T-052, RunSessionTests.swift:261): the autopilot does not finish r1s1 on the new model (the GameCore DrivingR1S1 bot does). Same cause as SliceFlowTests "autopilot ran out of time". The app-level autopilot needs retuning for the slip-limited car (aim point / speed cap) outside T-095 paths.
 - TrafficJointTests.noSidewaysStepsAndNoVanishing (T-063, TrafficJointTests.swift:75): flaky (passed in one standalone swift test run, failed in gate).
 - Credits/Pause UI tests: timing.
+
+## Part 3
+- App autopilot (RunSession.autopilotInput) now matches the GameCore bot: inverted steering curve and a bend speed limit (0.55 g, 5 m/s^2 braking, 120 m look-ahead). RunSessionTests.autopilotFinishes passes with the original 600 s cap; GameWorldTests 77/77.
+- DEBUG dynamics overlay: GameWorld/Debug/DynamicsOverlay.swift (`#if DEBUG`), shown in the DriveDebugView, reads `state.player.dynamics`.
+- SliceFlowTests: failed once in the gate ("pause menu did not open", load), passed standalone (325 s, real finish).
+- TrafficJointTests.noSidewaysStepsAndNoVanishing is NOT flaky: failed 6 of 6 standalone runs, deterministic. Worst sideways step 0.0742 m/tick (v17 tick 3459 at (-938.8, -728.5), van 11 / seed 1406001; v15 tick 3564 seed 2) against the limit 0.0593 (1.5*3.65/2/60*1.3). Same vehicle and place for both van seeds, so it is a traffic-lane-change step at that spot; the player's T-095 timing changes which vehicles are near. Needs a TrafficAI/test-limit decision by its owner.
