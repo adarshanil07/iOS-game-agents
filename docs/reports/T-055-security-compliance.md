@@ -79,3 +79,67 @@ No code findings. Still to do: part 2, the final pass on the exact commit and `.
 
 ## Final pass (part 2) will check
 Exact commit and diff from `cf8055b`; name audit on tracked text and on the `.app`; DEBUG strings; Info.plist, privacy manifest and entitlements; new assets, route data and screenshots; secrets scan of everything unpushed.
+
+---
+
+# Part 2: final pass on the release commit
+2026-12-20 · audited: `7450c91c96e72f0d18c0493913940a99ad5d771b` (diff from `cf8055b`) and a Release simulator build made from it (Xcode 27.3, unsigned).
+
+**Verdict: APPROVE `7450c91` for internal TestFlight.** It also covers later commits that add only files under `docs/` or the README change `1f7275e`. Any change to code, data, Config, assets or scripts needs a new look. No musts. Not approved for external TestFlight or the App Store.
+**Push: safe as to content.** It will be rejected as it stands: GitHub `main` has `1f7275e` (a one-line README edit made on the website), which is not in this branch. Fetch and merge it first; never force. I checked that commit and it merges without conflict.
+
+## 1. Changes since `cf8055b`
+| Item | Result |
+|---|---|
+| Finish bonus 200 to 400, medal times, time caps | pass: tuning only. `saveLimits` is unchanged (r1s1 minimum 38 s) and an implausible finish still pays nothing |
+| Paid twice through the finish banner | pass: the result is applied once in `RunViewModel.runEnded`, before the banner shows, guarded by `endApplied`; two tests send the end event twice and nothing is paid again. The banner, tapping it away and its timer only change a display flag. Leaving the app during the banner does not lose the applied result, apart from the flush gap in C2 |
+| Saves, keychain, limits code | unchanged |
+| Logging | pass: no new log calls; the existing ones log error type names only |
+| Privacy, networking, third-party code | pass: nothing added. The audio change only moves session start off the main thread |
+| Assets, CREDITS, Config, Xcode project | unchanged |
+| Route data | pass: only roads and junctions changed; the only new text is generated joint ids |
+| New and replaced screenshots (28) | pass: looked at all; no real names, logos or personal data |
+
+The conditions from part 1 for internal testers are met by this pass.
+
+## 2. The built Release app: pass
+- **Debug:** the `DebugLaunch` type, autopilot, world preview and the scripted preview events are absent from the symbols. Short flag texts cannot be ruled out by a text search (Swift stores them inside the code), so this rests on the missing symbols plus the `#if DEBUG` guards in source. `PreviewRunSession.fromLaunchArguments` is compiled in, with no Release caller (C5). The menu still says "Internal build" (B2).
+- **Info.plist:** encryption key false, landscape only, no usage texts and none needed, version 0.1.0. `UIApplicationSupportsMultipleScenes` is still true (B1).
+- **Privacy manifest:** present, no tracking, nothing collected. No required-reason symbol found by my search. `getenv` is imported, but by none of our object files.
+- **Entitlements:** not checkable on an unsigned simulator build. The archive step checks them on the signed app and stops if they are not the defaults.
+- **Files:** 53. One processed route file, tuning, our own models and textures. No raw map extract, key, Team ID, issuer ID or local path. OSM attribution and the credits text are present. Tuning still carries internal notes (B5).
+- **Name audit:** 53 files, 51 names, 6 hits: entry 10 in the binary, entry 11 in the binary, `Assets.car` and three PNG files. All are accepted ones.
+- **Correction to part 1:** I wrote that entry 10 is not in readable text in the binary. In this build it is, 16 times, all of them symbol and type names for our own app class. No player sees it. Still accepted for internal; B6 removes it.
+- `testflight.sh verify-app` on this build passed every check except entitlements, as expected without signing.
+
+## 3. Secrets: pass
+- 702 commits and files not yet pushed, plus all tracked files, compared by script with the Team ID, key ID, issuer ID, common key and token patterns and the 51 names. No match except the made-up `app_key` in a test and entry 10 (the app class name and the ordinary word).
+- E-mail: only commit authorship and the Claude co-author line.
+- R-19 is unchanged: older public commits still contain real shop names. This push neither worsens nor fixes that.
+- `secrets/` is now private to the user (folder 700, files 600), so C6 is done. I did not open the `.p8`.
+
+## 4. `scripts/testflight.sh` (read; `archive` and `upload` not run)
+| Item | Result |
+|---|---|
+| Clean commit | pass: `archive` refuses a dirty tree, builds HEAD, and checks again that HEAD and the tree did not change |
+| Named commit | pass: `upload` needs the full 40-character hash, equal to HEAD and to the archived commit. `archive` takes no hash; it uses HEAD |
+| **Never contacts Apple in check and archive** | **not true as stated.** Both modes send read-only GET requests to App Store Connect (app record, builds, beta groups), signed with the API key. Nothing is created, changed or uploaded, and `archive` stops if it cannot read the builds. This is documented in `docs/release/testflight.md`. If the rule is "no contact at all", the producer must decide and release-manager must change it |
+| API key for App Store signing (D-P17) | pass: `-allowProvisioningUpdates` is never passed to `xcodebuild`, nor are the key, key id or issuer |
+| Secrets in output | pass: masked; the token goes through stdin. The key id and issuer id are on the `altool` command line during upload, visible only to programs on this Mac. The Team ID is in the git-ignored `build/` files |
+
+The export still needs a distribution certificate and profile, which is the user's decision (D-P17). My approval does not settle that.
+
+## 5. Before external testers
+| # | Status |
+|---|---|
+| B1 | Open, confirmed in the built Info.plist (T-066). Until then, iPad testers use one window |
+| B2 | Open: public name not cleared, "Internal build" still shown |
+| B3 | Open: no ODbL offer line or contact; OSM still credited twice |
+| B4 | Open: no privacy policy link |
+| B5 | Open: notes and unused tuning files still ship (T-066) |
+| B6 | Open: class not renamed, exception still in the script (T-065) |
+| B7 | Open: no shop names approved; fascias stay blank |
+| B8 | Open: applies when purchases ship; no shop or leaderboard in this build |
+| B9 | Open: full release audit, including guidelines, age rating, privacy labels, age laws, DPIA and name searches |
+
+Part 1 "should" list: C6 done. C4 mostly done (debug names added; no readable-text check for entries 10 and 11). C1, C2, C3 and C5 open (T-065). C7 open, CREDITS.md unchanged.

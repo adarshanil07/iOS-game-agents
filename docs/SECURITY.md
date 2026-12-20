@@ -1,6 +1,6 @@
 # Security and compliance
 owner: security-compliance. Threat model, data collected, privacy manifest answers, and open risks.
-Last review: 2026-12-19 (T-003: architecture, starter project, map pipeline; T-012 names). Earlier: T-008, T-006, T-005. Long notes and sources: `docs/reports/T-003-security-compliance.md`, `docs/reports/T-005-security-compliance.md`, `docs/reports/T-006-security-compliance.md`, `docs/reports/T-008-security-compliance.md`.
+Last review: 2026-12-20 (T-055: `7450c91` approved for internal TestFlight only; open items B1-B9 in `docs/reports/T-055-security-compliance.md`). Before that: 2026-12-19 (T-003: architecture, starter project, map pipeline; T-012 names). Earlier: T-008, T-006, T-005. Long notes and sources: `docs/reports/T-003-security-compliance.md`, `docs/reports/T-005-security-compliance.md`, `docs/reports/T-006-security-compliance.md`, `docs/reports/T-008-security-compliance.md`.
 I flag legal risk; I am not a lawyer. "Ask a lawyer" items are listed under Open risks.
 
 ## 1. Verdicts on the brief (T-005)
@@ -152,6 +152,7 @@ Any of these after launch is a significant change. It needs a security-complianc
 - Secrets: none in the repo or bundle. `git log` scanned 2026-12-19 (T-008 re-scan): clean. AdMob IDs go in a non-committed xcconfig. **TfL app key:** used only by the offline map pipeline, never by the app; kept in a git-ignored `.env.tfl` (covered by `.env*`) or the macOS Keychain; read from the environment; never echoed or logged; `app_key=` stripped from any saved URL, cached response or log under `data/` or `docs/`.
 - **Internal real-name lists (T-003):** the repo is public. The banned real shop/brand name list and any real-to-spin-off mapping live in the git-ignored `secrets/` folder, never in `docs/` or anywhere committed. The `audit` command exits non-zero if the list is missing or empty or a file cannot be read.
 - Age signals are held in memory only (never saved, logged or sent). Consent checks fail closed: if PermissionKit is unavailable or signals are unknown, significant-change features stay off.
+- **TestFlight script (T-055):** `check` and `archive` read App Store Connect with the API key (GET only); only `upload` sends a build, and only for the named commit. The API key is not approved for signing (D-P17). Each build needs my approval of its commit.
 - Third-party code: every SDK needs a reason, its privacy manifest and my approval. Only AdMob is proposed so far (not yet approved).
 - No ATT (user decision): no `NSUserTrackingUsageDescription` in Info.plist, no `ATTrackingManager` call, no IDFA access. Note: iOS blocks requests to any `NSPrivacyTrackingDomains` an SDK declares when ATT was not granted, so a tracking-declaring SDK may also fail at runtime.
 
