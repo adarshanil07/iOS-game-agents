@@ -440,6 +440,16 @@ acceptance:
 - The visible tarmac and kerbs match the drivable edge within 0.1 m; screenshots from the driver's seat at both drops
 - The T-052 lane scan covers the full length of every road, with no 2 m exception
 
+## T-059 Gate times the benchmarks without other tests competing
+owner: technical-architect · status: doing
+paths: scripts/gate.sh, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/reports/T-059-technical-architect.md
+depends: none
+spec: measured 2026-12-19 on merge/m1-b: dual-road benchmark alone passes 3/3; whole TrafficAI bundle in parallel 0.39 to 0.60 ms; whole bundle serial 0.147 ms. Limit 0.5 ms
+acceptance:
+- Timing tests run with no other test in the same process competing for the CPU; every test still runs and any failure still fails the gate
+- No timing bound, assertion or test is loosened, skipped or retried until green; a benchmark that is too slow still fails the gate (shown by a temporary change)
+- The gate fails if the benchmark step matches zero tests; the gate is at most about 30 s slower
+
 ## T-055 Security audit before internal TestFlight
 owner: security-compliance · status: doing
 paths: docs/reports/T-055-security-compliance.md
