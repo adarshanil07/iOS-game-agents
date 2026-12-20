@@ -35,6 +35,25 @@ import RoadNetwork
         #expect(Medals.timeTrial(finalSeconds: t.bronze + 0.01, thresholds: t) == nil)
     }
 
+    @Test func r1s1_medal_times_rise_gold_silver_bronze_cap() throws {
+        let t = try #require(loadTuning().modeRules.medals.timeTrial["r1s1"])
+        #expect(t.gold < t.silver && t.silver < t.bronze && t.bronze < t.timeCap)
+    }
+
+    @Test func r1s1_gold_needs_no_speeding_and_a_gold_time_run_is_plausible() throws {
+        let tuning = try loadTuning()
+        let t = try #require(tuning.modeRules.medals.timeTrial["r1s1"])
+        let graph = try loadR1S1Graph()
+        let limit = try #require(RouteLimitTime.seconds(roads: graph.sections.flatMap(\.roads), mphToMps: 0.44704))
+        #expect(t.gold > limit)                       // driving exactly at every limit is slower than gold would need
+        let setup = RunSetup(mode: .timeTrial, sections: [SectionID("r1s1")], car: "nippy", ranked: false, seed: 1,
+                             gameClock: driveGameClock)
+        let run = RunResult(setup: setup, outcome: .finished, drivenSeconds: t.gold, finalSeconds: t.gold, penalties: [],
+                            points: 0, coinsEarned: 0, xpEarned: 0, medal: .gold, stats: RunStats())
+        #expect(RunPlausibility.passes(run, rules: tuning.modeRules))
+        #expect(!RunPlausibility.rejects(run, rules: tuning.modeRules))
+    }
+
     @Test func shake_the_tail_medals_follow_the_score_thresholds() throws {
         let s = try loadTuning().modeRules.medals.shakeTheTailScore
         #expect(Medals.shakeTheTail(points: s.gold, rules: s) == .gold)
