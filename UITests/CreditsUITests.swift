@@ -23,6 +23,7 @@ final class CreditsUITests: XCTestCase {
         if cont.waitForExistence(timeout: 5) && cont.isHittable { cont.tap() }  // may already have timed out
         let pause = app.buttons["Pause"]
         XCTAssertTrue(pause.waitForExistence(timeout: 30))
+        pause.waitUntilHittable("Pause button")
         let settings = app.buttons["Settings"]
         for _ in 0..<3 where !settings.exists {
             pause.tap()

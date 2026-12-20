@@ -244,7 +244,7 @@ struct MenuView: View {
                         Notice(text: "Some progress could not be read and was reset.", id: "repairNotice") { owner.dismissRepairNotice() }
                     }
                     if owner.writeFailed {
-                        Notice(text: "Progress could not be saved. It will try again.", id: "saveNotice", dismiss: nil)
+                        Notice(text: "Progress could not be saved. The game will try again the next time something changes.", id: "saveNotice", dismiss: nil)
                     }
                     PanelButton("Time Trial", icon: "stopwatch.fill", id: "play", action: onPlay).frame(maxWidth: 320)
                     PanelButton("Settings", icon: "gearshape.fill", id: "menuSettings") { showSettings = true }.frame(maxWidth: 320)

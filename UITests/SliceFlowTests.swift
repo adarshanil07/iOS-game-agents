@@ -7,7 +7,7 @@ final class SliceFlowTests: XCTestCase {
 
     /// Saves a screenshot to $SLICE_SHOTS_DIR/<name>.png when that variable is set (TEST_RUNNER_SLICE_SHOTS_DIR on the
     /// command line); a no-op in the normal gate run.
-    private func shot(_ name: String) {
+    @MainActor private func shot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["SLICE_SHOTS_DIR"] else { return }
         let png = XCUIScreen.main.screenshot().pngRepresentation   // raw portrait pixels; rotate afterwards with sips -r 270
         try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
@@ -31,6 +31,7 @@ final class SliceFlowTests: XCTestCase {
         // Pause and resume work mid-run.
         if ProcessInfo.processInfo.environment["SLICE_SHOTS_DIR"] != nil { Thread.sleep(forTimeInterval: 25) }
         shot("T-031-driving")
+        app.buttons["Pause"].waitUntilHittable("Pause button")
         app.buttons["Pause"].tap()
         XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 30), "pause menu did not open")
         XCTAssertTrue(app.buttons["Resume"].isHittable, "Resume is clipped off screen")
