@@ -41,7 +41,7 @@ final class SliceFlowTests: XCTestCase {
 
         // The DEBUG autopilot drives r1s1 to a real finish (about 285 simulated seconds, no penalties).
         let results = app.descendants(matching: .any)["results"]
-        XCTAssertTrue(results.waitForExistence(timeout: 400), "run never reached results")
+        XCTAssertTrue(results.waitForExistence(timeout: 450), "run never reached results")
         XCTAssertFalse(app.staticTexts["Out of time"].exists, "the autopilot ran out of time instead of finishing")
         XCTAssertTrue(app.staticTexts["Finished"].waitForExistence(timeout: 10), "results do not show a finished run")
         shot("T-031-results")

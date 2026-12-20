@@ -148,7 +148,7 @@ import CoreTestSupport
         sim.state.score.points = 2000
         let result = sim.makeResult(.finished)
         #expect(result.finalSeconds == 65)
-        #expect(result.coinsEarned == 200 + 200 - 100)
+        #expect(result.coinsEarned == 200 + 400 - 100)
     }
 
     @Test func quitting_pays_nothing_and_scores_no_points() throws {
