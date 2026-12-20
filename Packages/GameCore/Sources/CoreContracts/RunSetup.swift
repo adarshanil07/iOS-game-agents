@@ -66,8 +66,10 @@ public struct RunSetup: Hashable, Codable, Sendable {
         assists = ranked ? .rankedDefault : stored
     }
 
-    /// `vanSeed` is written only when it differs from `seed`, and `assists` only when it differs from `.standard`,
-    /// so the canonical encoding (and every `Digest` already stored for such a setup) is unchanged.
+    /// `vanSeed` is written only when it differs from `seed`, and assists only when they differ from `.standard`,
+    /// so the canonical encoding (and every `Digest` already stored for such a setup) is unchanged. Assists are
+    /// written normalised (`effectiveAssists`): a ranked setup whose `assists` was mutated after init encodes,
+    /// and so digests, exactly like an untouched one.
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(mode, forKey: .mode)
@@ -77,7 +79,7 @@ public struct RunSetup: Hashable, Codable, Sendable {
         try c.encode(seed, forKey: .seed)
         try c.encode(gameClock, forKey: .gameClock)
         if vanSeed != seed { try c.encode(vanSeed, forKey: .vanSeed) }
-        if assists != .standard { try c.encode(assists, forKey: .assists) }
+        if effectiveAssists != .standard { try c.encode(effectiveAssists, forKey: .assists) }
     }
 }
 

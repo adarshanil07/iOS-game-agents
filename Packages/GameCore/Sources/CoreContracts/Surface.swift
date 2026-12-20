@@ -46,6 +46,10 @@ public enum BarrierKind: String, Hashable, Codable, Sendable, CaseIterable {
     case wall
     /// Fence or railing (pedestrian guard rail).
     case fence
+    /// Kerbed edge of a raised island (roundabout centre, splitter, gore): low, so GameCore may let a slow car
+    /// mount it. The road network derives it from raised `JunctionSurface.islands` (height = the junction's kerb
+    /// height); the pipeline may also write it as `BarrierData` for islands outside a junction surface.
+    case island
 }
 
 /// The nearest barrier line to a query point (`RoadQuerying.barrier(near:maxDistance:)`).

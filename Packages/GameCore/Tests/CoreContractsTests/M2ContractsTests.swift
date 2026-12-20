@@ -219,6 +219,37 @@ private let v2RouteJSON: String = {
     }
 }
 
+@Suite struct VehicleDynamicsAdditionsTests {
+    private let keys = ["assistsActive", "handbrakeEngaged", "verticalMps", "kerbStrike", "wheelSurfaces"]
+
+    @Test func defaultAdditionsAreNotEncoded() throws {
+        let text = try json(VehicleDynamicsState.atRest)
+        for key in keys { #expect(!text.contains(key)) }
+        // A state written before the additions existed still decodes, with defaults.
+        let back = try JSONDecoder().decode(VehicleDynamicsState.self, from: Data(text.utf8))
+        #expect(back == .atRest)
+    }
+
+    @Test func additionsRoundTrip() throws {
+        var d = VehicleDynamicsState.atRest
+        d.assistsActive = [.abs, .stability]
+        d.handbrakeEngaged = true
+        d.verticalMps = 0.6
+        d.kerbStrike = true
+        d.surfaceFront = .verge
+        d.wheelSurfaces = .init(frontLeft: .verge, frontRight: .asphalt, rearLeft: .verge, rearRight: .asphalt)
+        let text = try json(d)
+        for key in keys { #expect(text.contains(key)) }
+        let back = try JSONDecoder().decode(VehicleDynamicsState.self, from: Data(text.utf8))
+        #expect(back == d)
+        #expect(back != .atRest)
+        // One side on the verge is a different state from the whole axle on it.
+        var whole = d
+        whole.wheelSurfaces = nil
+        #expect(whole != d)
+    }
+}
+
 // MARK: - C3 held buttons
 
 @Suite struct HeldButtonsTests {
@@ -279,6 +310,17 @@ private let v2RouteJSON: String = {
         let text = try json(setup)
         let back = try JSONDecoder().decode(RunSetup.self, from: Data(text.utf8))
         #expect(back.assists == .rankedDefault)
+    }
+
+    @Test func mutatedRankedSetupEncodesAsUntouched() throws {
+        let untouched = RunSetup(mode: .timeTrial, sections: ["r1s1"], car: "nippy", ranked: true, seed: 7, gameClock: clock)
+        var mutated = untouched
+        mutated.assists = .off
+        #expect(try json(mutated) == (try json(untouched)))
+        #expect(!(try json(mutated)).contains("assists"))
+        #expect(Digest.of(mutated) == Digest.of(untouched))
+        let back = try JSONDecoder().decode(RunSetup.self, from: Data(try json(mutated).utf8))
+        #expect(back == untouched)
     }
 
     @Test func assistTuningDecodesPartialTables() throws {

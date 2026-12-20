@@ -62,3 +62,20 @@ that can fail (credits use the `Provenance.osmAttribution` constant; the route l
 autopilot finishes); the traffic benchmark also failed with the libm version (A/B measured in this session: 0.61/0.87 ms
 with libm vs 0.58/0.71 ms with DMath, both over 0.5 ms under load), and passed on attempt 3. Recommendation: build-runner
 re-runs the gate on a quiet machine before merge. Map pipeline: 59/59 tests pass against the new contracts.
+
+## Fix round 1 (code review shoulds)
+- Determinism lint (`DeterminismLintTests`): strips `//`, nested `/* */` comments and string contents first; catches
+  module-qualified calls (`Foundation.`, `Darwin.`, `Glibc.`, `CoreFoundation.`, `simd.`), float forms (`sinf`), and
+  adds `asinh/acosh/atanh/fmod/remainder/erf/erfc/tgamma/lgamma`. Self-test `lintCatchesQualifiedFloatAndHiddenCalls`.
+- `RunSetup.encode` writes `effectiveAssists`: a ranked setup with `assists` mutated to `.off` encodes and digests
+  like an untouched one (test `mutatedRankedSetupEncodesAsUntouched`).
+- `RoadQuerying.barrier(near:)` doc: raised junction islands answer as new `BarrierKind.island` (height = junction kerb
+  height; GameCore decides wall vs mount); junction outline kerbs and edge kerb bands are never barriers, they answer
+  `surface(at:) == .kerb`; painted islands answer `.line`.
+- `VehicleDynamicsState` (additive, each omitted while default, old JSON decodes): `assistsActive: ActiveAssists`
+  (abs, traction, stability, steering, counterSteer), `handbrakeEngaged`, `verticalMps`, `kerbStrike`,
+  `wheelSurfaces: WheelSurfaces?` (per wheel; nil = both wheels on the axle surface; when set the axle fields hold
+  the lower-grip wheel). Tests `VehicleDynamicsAdditionsTests`.
+- Checks (no full gate, by instruction): `swift build --build-tests` clean; `swift test --filter CoreContractsTests`
+  60/60 incl. lint; pinned M1 digests (`pinnedDigest`, `DrivingMathTests`) unchanged. The traffic `< 0.5 ms` benchmark
+  failed again under load (untouched code, same as attempts 1-2 above).

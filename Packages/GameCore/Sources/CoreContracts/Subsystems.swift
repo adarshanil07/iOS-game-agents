@@ -43,6 +43,16 @@ public protocol RoadQuerying: Sendable {
     func surface(at position: Vec3) -> SurfaceSample?
     /// The nearest solid barrier line (route `BarrierData`, `EdgeSide.barrier`, structure parapets and walls)
     /// within `maxDistance` in plan view, on the level of `position`. Nil when none is that close.
+    ///
+    /// Kerbs are not barriers. How junction and edge features answer:
+    /// - Raised junction island (`JunctionSurface.Island.raised == true`): its outline is a barrier line of kind
+    ///   `.island`, `heightMetres` = the junction's `kerbHeightMetres`, normal pointing out of the island. GameCore
+    ///   decides from that height and its tuning whether the car strikes it as a wall or mounts it. Inside the
+    ///   outline, `surface(at:)` answers `.kerb` at carriageway height + kerb height.
+    /// - Painted island (`raised == false`): no barrier; `surface(at:)` answers `.line` (hatching), drivable.
+    /// - Junction outline kerb (outline edges that are not road mouths, `kerbHeightMetres > 0`) and road edge
+    ///   `kerb` bands: no barrier; `surface(at:)` answers `.kerb` across the kerb, then the band beyond it
+    ///   (footway, verge). Crossing into `.kerb` is a kerb strike, not a wall hit.
     func barrier(near position: Vec3, maxDistance: Double) -> BarrierHit?
 }
 
