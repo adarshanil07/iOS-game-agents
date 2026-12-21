@@ -19,6 +19,11 @@ final class PropStreamer {
     let activateMetres: Float
     let dropMetres: Float
     private(set) var liveCount = 0
+    /// Other entities (the route tiles) that get the same sky light as the props.
+    var extraReceivers: [Entity] = []
+    private weak var linkedIBL: Entity?
+    /// Name of the sky light entity WorldLook adds as a child of the session root.
+    static let iblName = "lookIBL"
 
     init(models: SceneModels, slots: [Slot], activateMetres: Float = WorldView.propActivateMetres,
          dropMetres: Float = WorldView.propDropMetres) {
@@ -36,6 +41,7 @@ final class PropStreamer {
 
     /// Builds the props near `player` and removes the far ones.
     func update(player: SIMD3<Float>) {
+        refreshLight()
         let near = activateMetres * activateMetres, far = dropMetres * dropMetres
         for i in slots.indices {
             let d = slots[i].position - player
@@ -45,12 +51,30 @@ final class PropStreamer {
                 model.position = slots[i].position
                 model.orientation = slots[i].orientation
                 root.addChild(model)
+                if let ibl = linkedIBL { model.components.set(ImageBasedLightReceiverComponent(imageBasedLight: ibl)) }
                 slots[i].entity = model
                 liveCount += 1
             } else if dist2 > far {
                 slots[i].entity?.removeFromParent()
                 slots[i].entity = nil
                 liveCount -= 1
+            }
+        }
+    }
+
+    /// Whether RealityKit applies a receiver on an ancestor to descendants is not documented, so every prop and tile
+    /// gets its own. WorldLook swaps the light entity when the HDR arrives, so relink whenever it is a new entity.
+    /// Cost per call: one scan of the session root's direct children, and a relink only on change.
+    private func refreshLight() {
+        let ibl = root.parent?.children.first { $0.name == Self.iblName }
+        guard ibl !== linkedIBL else { return }
+        linkedIBL = ibl
+        let targets = slots.compactMap(\.entity) + extraReceivers
+        for entity in targets {
+            if let ibl {
+                entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: ibl))
+            } else {
+                entity.components.remove(ImageBasedLightReceiverComponent.self)
             }
         }
     }

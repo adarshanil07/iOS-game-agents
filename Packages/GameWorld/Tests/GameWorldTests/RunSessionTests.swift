@@ -344,6 +344,30 @@ private struct TestFailure: Error {}
         #expect(streamer.liveCount == 1 && streamer.root.children.count == 1 && streamer.slots[2].entity != nil)
         #expect(streamer.liveParts == models.parts(of: "sign_speed_30"))
     }
+
+    @Test("a spawned prop and the extra receivers get the sky light, and are relinked when it is swapped")
+    func propsReceiveSkyLight() async throws {
+        let models = try await SceneModels.load()
+        let slots = [PropStreamer.Slot(asset: "sign_speed_30", position: .zero, orientation: .init(), entity: nil)]
+        let streamer = PropStreamer(models: models, slots: slots, activateMetres: 200, dropMetres: 300)
+        let tile = Entity()
+        streamer.extraReceivers = [tile]
+        let session = Entity()
+        session.addChild(streamer.root)
+        let ibl = Entity()
+        ibl.name = PropStreamer.iblName
+        session.addChild(ibl)
+        streamer.update(player: .zero)
+        let prop = try #require(streamer.slots[0].entity)
+        #expect(prop.components[ImageBasedLightReceiverComponent.self] != nil)
+        #expect(tile.components[ImageBasedLightReceiverComponent.self] != nil)
+        ibl.removeFromParent()
+        let swapped = Entity()
+        swapped.name = PropStreamer.iblName
+        session.addChild(swapped)
+        streamer.update(player: .zero)
+        #expect(prop.components[ImageBasedLightReceiverComponent.self] != nil)
+    }
 }
 
 #if DEBUG

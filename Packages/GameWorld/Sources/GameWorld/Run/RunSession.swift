@@ -88,7 +88,7 @@ public final class RunSession: RunSessionDriving {
             let route = try TuningLoader(source: routeSource).loadRoute(section)
             let graph = try RoadGraph(sections: [route])
             try Task.checkCancellation()
-            let geometry = RouteWorldBuilder.geometry(for: route)
+            let geometry = try RouteWorldBuilder.geometryOrThrow(for: route)
             try Task.checkCancellation()
             return Loaded(tuning: tuning, chase: view.chase, route: route, graph: graph, geometry: geometry,
                           fingerprint: try Self.fingerprint(tuningSource, routeSource, section))
@@ -145,6 +145,7 @@ public final class RunSession: RunSessionDriving {
         root.addChild(world.root)
         root.addChild(sync.root)
         root.addChild(props.root)
+        props.extraReceivers = Array(world.root.children)
         configureCamera()
         root.addChild(camera)
         let sun = DirectionalLight()
