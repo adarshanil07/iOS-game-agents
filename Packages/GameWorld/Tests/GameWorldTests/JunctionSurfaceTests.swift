@@ -74,8 +74,8 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
         // Structural checks that do not depend on the pinned hash.
         #expect(f.vertices > 10_000 && f.vertices < 3_000_000, "vertices \(f.vertices)")
         #expect(f.indices > 0 && f.indices % 3 == 0, "indices \(f.indices)")
-        #expect(f.vertices == 504_243, "vertices \(f.vertices)")
-        #expect(String(f.hash, radix: 16) == "7e5bf4cf0738d0c2", "hash \(String(f.hash, radix: 16))")
+        #expect(f.vertices == 503_181, "vertices \(f.vertices)")
+        #expect(String(f.hash, radix: 16) == "ba0e0e6f65a32bcf", "hash \(String(f.hash, radix: 16))")
     }
 
     @Test("r1s1 mesh is finite and has junction surfaces for the roundabout and side junctions (T-097b)")

@@ -93,7 +93,7 @@ extension RouteGeometry {
                 let mid = (p0 + p1) / 2 + inward * 0.6
                 if clipper.covers(x: mid.x, z: mid.z, y: mid.y, excluding: -1) { continue }
                 // Also drop a piece that lies on a road along its own line (the outline is a 0.5 m raster, so it can run inside one).
-                if [0, 0.25, 0.5, 0.75, 1].contains(where: { let q = p0 + (p1 - p0) * $0; return clipper.covers(x: q.x, z: q.z, y: q.y, excluding: -1, margin: 0.3) }) { continue }
+                if [0, 0.25, 0.5, 0.75, 1].contains(where: { let q = p0 + (p1 - p0) * $0; return clipper.covers(x: q.x, z: q.z, y: q.y, excluding: -1, margin: 0.4) || clipper.covers(x: q.x + outward.x * w, z: q.z + outward.z * w, y: q.y, excluding: -1, margin: 0.4) }) { continue }
                 let up = Vec3(0, h, 0)
                 sink.quad(.kerb, p0 + up, p1 + up, p1 + up + outward * w, p0 + up + outward * w, facing: Self.up)
                 sink.quad(.kerb, p0, p1, p1 + up, p0 + up, facing: inward)
@@ -117,7 +117,7 @@ extension RouteGeometry {
             for k in 0..<pieces {
                 let p0 = a + (b - a) * (Double(k) / Double(pieces)), p1 = a + (b - a) * (Double(k + 1) / Double(pieces))
                 // The island edge is a 0.5 m raster: where it runs inside a ring road, that road's own kerb stands instead.
-                if [0, 0.25, 0.5, 0.75, 1].contains(where: { let q = p0 + (p1 - p0) * $0; return clipper.covers(x: q.x, z: q.z, y: q.y, excluding: -1, margin: 0.3) }) { continue }
+                if [0, 0.25, 0.5, 0.75, 1].contains(where: { let q = p0 + (p1 - p0) * $0; return clipper.covers(x: q.x, z: q.z, y: q.y, excluding: -1, margin: 0.4) }) { continue }
                 sink.quad(.kerb, p0, p1, p1 + up, p0 + up, facing: outward)
             }
         }
