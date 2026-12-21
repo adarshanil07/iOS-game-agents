@@ -25,3 +25,4 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [gameplay-engineer] Rules that involve the player need human reaction time (about 1 s): a bot that brakes at once hides unfair traffic. Perception must cross road joints.
 - [all] A test must be able to fail: never compare a value with itself, and name the test after what it checks.
 - [producer] On the 8 GB M2, three gates at once push load to ~65 and the UI tests (Credits, SliceFlow, Pause) time out: run at most 2 gates together and the deciding pre-merge gate alone. (2026-12-20)
+- [producer] On the 8 GB/228 GB M2, every gate's build/ folder is 2-3 GB. Three gates at once filled the disk (ENOSPC), which blocks every shell. Keep at least 8 GB free before starting a gate, delete build/ and .build/ right after each gate, and only let agents gate one at a time. (2026-12-21)
