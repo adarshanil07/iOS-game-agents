@@ -995,6 +995,7 @@ acceptance:
 - At (-3428.9, -1172.06) on rt15 at d≈119 m, steering, braking and reversing all move the car within 1 s.
 - The withKnownIssue in `heldLeftLaneOnRt14IsNotPinned` is removed and the test passes.
 - A sweep test drives along each r1s1 left and right edge and finds no other pins.
+- T-098 review shoulds: surface(at:) line bands use the mitred offset (RoadGraph+Surface.swift:114,148); junction height/normal checked for sloped junctions (:60-70); test for the barrier normal when the car is exactly on the line (RoadGraphBuilder+V2.swift:70-72).
 
 ## T-119 BUG-T098b-2: ending-lane driver held up to 5.6 s at the 3.8 km lane drop (medium)
 owner: game-designer (ruling) then gameplay-engineer (TrafficAI) · status: todo
