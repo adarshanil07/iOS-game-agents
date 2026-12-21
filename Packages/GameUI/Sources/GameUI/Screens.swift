@@ -107,6 +107,7 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("controlSizePicker")
                 }
+                GameplaySettingsSections(settings: settings)
                 Section("Feedback") {
                     Toggle("Haptics", isOn: $settings.values.hapticsEnabled).accessibilityIdentifier("hapticsToggle")
                 }

@@ -940,7 +940,7 @@ acceptance:
 - Two launches with different presets give two different poses. Screenshots of Start, Charlie Brown's and Flyovers are saved to docs/reports/screens/T-115-*.png.
 
 ## T-116 Visual fixes seen in the T-100 shots
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Materials/materials_manifest.json (tint only; art-audio confirms)
 depends: T-100
 spec: docs/ART_STYLE.md
@@ -1033,6 +1033,12 @@ acceptance:
   - the reverse-direction joint spawn block;
   - the merge test passes without relying on the maxSidewaysStep change.
 - A 5-minute r1s1 overlap and stall test in GameCoreTests (snippet in the T-101 report): 0 overlaps, 0 stalls over 10 s, seeds 1-6.
+- From the T-101 fix-round review:
+  - re-run isVisible on the relocated (escape) spawn pose, so cars cannot pop in view (Spawning.swift:128-136);
+  - move deadLaneFraction into data/tuning (designer), with the measurements at 0.25 and 0.75 written down;
+  - fix the stale comment and the playerBeside/move doc, and name the margins;
+  - rule on seed 777 (1.6 vs 1.5 m/s scrape);
+  - check that replay fixtures survive the change in vehicle-ID order.
 - The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
 
 ## T-121 Run wiring: callers use geometryOrThrow; IBL reaches streamed props and tiles
@@ -1078,7 +1084,7 @@ acceptance:
 - The HUD shows gear, an rpm bar and the drift score. A screenshot is saved.
 
 ## T-104 Settings: assists, steering preset, graphics quality; save v2 repair
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/Settings/**, Packages/GameServices/Sources/GameServices/Saves/**, Packages/GameServices/Tests/GameServicesTests/Save*
 depends: T-122
 spec: docs/reports/T-122-technical-architect.md (C10, C11), docs/GDD.md settings
