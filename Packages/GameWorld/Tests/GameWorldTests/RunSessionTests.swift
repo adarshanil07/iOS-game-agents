@@ -9,10 +9,31 @@ import WorldAssets
 import simd
 @testable import GameWorld
 
-private func repoRoot() -> URL {
+func repoRoot() -> URL {
     var url = URL(fileURLWithPath: #filePath)
     for _ in 0..<5 { url.deleteLastPathComponent() }
     return url
+}
+
+/// The worst-case draw estimate at each preset with every vehicle merged; the same inputs as `charlieBrownsBudget`.
+@MainActor
+func presetDrawEstimates(models: SceneModels) throws -> [Int] {
+    let root = repoRoot()
+    let route = try TuningLoader(source: .directory(root.appending(path: "data/routes"))).loadRoute(SectionID("r1s1"))
+    let geometry = RouteGeometry(route: route)
+    let world = try RouteWorldBuilder.build(geometry)
+    let tuning = try CoreTuning.load(TuningLoader(source: .directory(root.appending(path: "data/tuning"))))
+    let vehicleParts = SceneModels.vehicleAssets.map { models.parts(of: $0) }.max() ?? 0
+    let propParts = SceneModels.propAssets.map { models.parts(of: $0) }.max() ?? 0
+    return WorldView.presets.map { preset in
+        let v = world.visible(from: preset.position, forward: preset.forward, fovDegrees: WorldView.fovDegrees, far: WorldView.farMetres)
+        let here = SIMD3<Float>(preset.position.x, 0, preset.position.z)
+        let nearProps = geometry.placements.filter {
+            simd_length(RenderSpace.position($0.position) * SIMD3<Float>(1, 0, 1) - here) <= WorldView.propActivateMetres
+        }.count
+        return DrawEstimate.total(tileParts: v.parts, vehicles: tuning.traffic.maxActiveVehicles, partsPerVehicle: vehicleParts,
+                                  propParts: nearProps * propParts)
+    }
 }
 
 private let setup = RunSetup(mode: .freeRoam, sections: [SectionID("r1s1")], car: CarID("nippy"), ranked: false, seed: 1_406_001,

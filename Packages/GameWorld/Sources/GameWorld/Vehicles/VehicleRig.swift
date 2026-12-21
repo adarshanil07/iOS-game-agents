@@ -29,7 +29,9 @@ struct VehicleRig {
         for name in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"] {
             guard let e = model.findEntity(named: name) else { continue }
             let h = e.visualBounds(relativeTo: e).extents.y
-            wheels.append(Wheel(entity: e, front: name.hasPrefix("wheel_f"), radius: h > 0.05 ? h / 2 : VehicleLook.fallbackWheelRadius))
+            // Bounds are in the wheel's own space; the model's fitted scale turns them into metres on the road.
+            let radius = (h > 0.05 ? h / 2 : VehicleLook.fallbackWheelRadius) * abs(model.scale.y)
+            wheels.append(Wheel(entity: e, front: name.hasPrefix("wheel_f"), radius: radius))
         }
         guard !wheels.isEmpty else { return nil }
         for e in Self.modelEntities(model) {

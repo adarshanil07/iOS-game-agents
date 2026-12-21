@@ -139,11 +139,35 @@ private func tailIntensity(_ root: Entity) -> Float? {
         #expect(sync.isDetailed(VehicleID(4)) == false)
     }
 
+    @Test("two cars that alternate nearest every tick do not swap models back and forth")
+    func noThrashing() async throws {
+        let sync = VehicleSync(models: try await SceneModels.load())
+        let me = state(0, kind: .player(CarID("nippy")))
+        func car(_ id: UInt32, _ z: Double) -> VehicleState { state(id, kind: .traffic(type: "estate"), at: [0, 0, z]) }
+        // Three cars: 1 and 2 take the two slots; 3 sits at 20 m and its distance crosses theirs, then stays far enough
+        // not to win a slot by a clear margin. Cars 1 and 2 alternate nearest every tick.
+        var swaps = 0
+        var last: [UInt32: Bool] = [:]
+        for tick in 0..<120 {
+            let a = tick % 2 == 0 ? -10.0 : -12.0
+            let b = tick % 2 == 0 ? -12.0 : -10.0
+            sync.record(player: me, vehicles: [car(1, a), car(2, b), car(3, -15)], dt: 1.0 / 60)
+            for id in [UInt32(1), 2, 3] {
+                let now = sync.isDetailed(VehicleID(id)) ?? false
+                if let before = last[id], before != now { swaps += 1 }
+                last[id] = now
+            }
+        }
+        #expect(swaps <= 1, "swaps \(swaps)")
+        #expect(sync.detailedTrafficCount == VehicleLook.maxDetailedTraffic)
+    }
+
     @Test("the worst-case draw estimate stays under 150 with the detailed player and nearest traffic")
     func drawBudget() async throws {
         let models = try await SceneModels.load()
-        // The busiest preset today is 122 draws with every vehicle merged (RunSessionTests.charlieBrownsBudget).
-        let busiestMerged = 122
+        // The busiest preset with every vehicle merged, from the same estimate as RunSessionTests.charlieBrownsBudget.
+        let busiestMerged = try presetDrawEstimates(models: models).max() ?? 0
+        #expect(busiestMerged > 0)
         let worstDetailed = SceneModels.vehicleAssets.map { models.detailedPartCounts[$0] ?? 0 }.max() ?? 0
         let extra = (1 + VehicleLook.maxDetailedTraffic) * (worstDetailed - 1)
         #expect(busiestMerged + extra < 150, "\(busiestMerged) + \(extra)")

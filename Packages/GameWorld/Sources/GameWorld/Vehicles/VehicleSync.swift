@@ -124,27 +124,67 @@ final class VehicleSync {
         if b.detailed { b.rig?.setBraking(v.lights.contains(.brake)) }
     }
 
-    /// Gives the nearest few traffic cars the unmerged model and returns the rest to the merged one.
+    /// Distance a newcomer must beat the farthest detailed car by to take its slot (stops two similar cars swapping).
+    private static let evictMarginMetres = 10.0
+
+    /// Keeps detailed cars detailed while they stay within `keepMetres`, fills free slots with the nearest cars inside
+    /// `promoteMetres`, and evicts the farthest detailed car only for a newcomer closer by `evictMarginMetres`.
     private func refreshDetail() {
         guard let p = playerBody?.current.position else { return }
         ranked.removeAll(keepingCapacity: true)
+        var detailedCount = 0
         for (id, b) in tracked {
             let d = b.current.position - p
-            ranked.append((id, (d.x * d.x + d.z * d.z).squareRoot()))
+            let dist = (d.x * d.x + d.z * d.z).squareRoot()
+            if b.detailed {
+                detailedCount += 1
+                if dist >= VehicleLook.keepMetres { setDetail(id, false); detailedCount -= 1 }
+            } else if dist < VehicleLook.promoteMetres {
+                ranked.append((id, dist))
+            }
+        }
+        // Over the cap (the cap can shrink): drop the farthest.
+        while detailedCount > VehicleLook.maxDetailedTraffic, let far = farthestDetailed(from: p) {
+            setDetail(far.id, false)
+            detailedCount -= 1
         }
         ranked.sort { $0.distance < $1.distance }
-        for (rank, item) in ranked.enumerated() {
-            guard var b = tracked[item.id] else { continue }
-            let want = rank < VehicleLook.maxDetailedTraffic
-                && item.distance < (b.detailed ? VehicleLook.keepMetres : VehicleLook.promoteMetres)
-            guard want != b.detailed, models.detailedParts(for: b.kind) > 0 else { continue }
-            guard let model = models.makeVehicleModel(for: b.kind, size: b.size, detailed: want) else { continue }
-            b.entity.children.first?.removeFromParent()
-            b.entity.addChild(model)
-            b.detailed = want
-            b.rig = want ? VehicleRig(model: model) : nil
-            tracked[item.id] = b
+        for item in ranked {
+            if detailedCount < VehicleLook.maxDetailedTraffic {
+                if setDetail(item.id, true) { detailedCount += 1 }
+            } else if let far = farthestDetailed(from: p), item.distance + Self.evictMarginMetres < far.distance {
+                if setDetail(item.id, true) { setDetail(far.id, false) }
+            } else {
+                break
+            }
         }
+    }
+
+    private func farthestDetailed(from p: Vec3) -> (id: VehicleID, distance: Double)? {
+        var best: (id: VehicleID, distance: Double)?
+        for (id, b) in tracked where b.detailed {
+            let d = b.current.position - p
+            let dist = (d.x * d.x + d.z * d.z).squareRoot()
+            if best == nil || dist > best!.distance { best = (id, dist) }
+        }
+        return best
+    }
+
+    /// Swaps one traffic car's model; false when the kind has no detailed model or it cannot be made.
+    @discardableResult
+    private func setDetail(_ id: VehicleID, _ want: Bool) -> Bool {
+        guard var b = tracked[id], b.detailed != want else { return false }
+        guard models.detailedParts(for: b.kind) > 0 || !want,
+              let model = models.makeVehicleModel(for: b.kind, size: b.size, detailed: want) else {
+            // No detailed model for this kind: nothing to swap, and it never counts as detailed.
+            return false
+        }
+        b.entity.children.first?.removeFromParent()
+        b.entity.addChild(model)
+        b.detailed = want
+        b.rig = want ? VehicleRig(model: model) : nil
+        tracked[id] = b
+        return true
     }
 
     static func isTeleport(_ a: Pose, _ b: Pose) -> Bool {
