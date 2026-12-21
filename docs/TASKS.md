@@ -939,7 +939,7 @@ acceptance:
 - Two launches with different presets give two different poses. Screenshots of Start, Charlie Brown's and Flyovers are saved to docs/reports/screens/T-115-*.png.
 
 ## T-116 Visual fixes seen in the T-100 shots
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Materials/materials_manifest.json (tint only; art-audio confirms)
 depends: T-100
 spec: docs/ART_STYLE.md
@@ -988,7 +988,7 @@ acceptance:
 - Screenshots T-107-start.png and T-107-midroute.png have no HUD.
 
 ## T-118 BUG-T098b-1: player car pinned on the rt15 left verge beside the side road (high)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/RoadNetwork/** (edge/side-road block only), Packages/GameCore/Tests/GameCoreTests/Driving*
 depends: T-098
 spec: docs/reports/T-098b-qa-engineer.md §1
@@ -1007,3 +1007,14 @@ acceptance:
 - The designer sets the maximum fair hold for a merging player.
 - TrafficAI lets the player merge within that hold on all tested seeds.
 - The withKnownIssue in `carefulDriverInTheEndingLaneMerges` is removed.
+
+## T-101 Traffic on v2 roads: junction polygons, roundabout entry/exit, merges on new lanes
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-101-gameplay-engineer.md
+depends: T-098
+spec: docs/reports/T-092-technical-architect.md §5 (T-101); docs/GDD.md traffic section
+acceptance:
+- Traffic routes through junction polygons via RoadGraph junction(at:), and through the Charlie Brown's roundabout with entry give-way and exit selection, with no overlaps or stalls. A seeded 5-minute r1s1 test shows 0 car-car overlaps and 0 stalls over 10 s.
+- Merges use the new lane data. Lane-ending traffic merges before the taper in a test.
+- The step-time budget test still passes: under 0.5 ms with 40 vehicles.
+- Do NOT touch GameCoreTests/TrafficFairMerge*: T-119 follows after this task.
