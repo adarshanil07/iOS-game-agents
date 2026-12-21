@@ -1097,4 +1097,5 @@ acceptance:
 - The 4 new models are mapped: estate→traffic_estate, blackCab→traffic_cab, and CarID saunter/errand to their models.
 - Wheel nodes spin with speed and the front wheels steer. Brake lights and lamps light up. The body pitches and rolls via BodyAttitude.
 - MaterialMerge is skipped for the player and near cars.
+- Work on top of branch worktree-agent-a8de2a70e2052e813 (T-123). Its gate fails only on VehicleMergeTests.swift:55, where the expectedTriangles pin still holds the old box-car counts. Re-pin it to the new models' counts (a legitimate asset change), keep the bounds checks, and merge T-123 and T-124 together.
 - Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
