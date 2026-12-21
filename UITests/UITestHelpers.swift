@@ -45,8 +45,26 @@ extension XCUIApplication {
     @MainActor
     func openPauseMenu(file: StaticString = #filePath, line: UInt = #line) {
         let pause = buttons["Pause"], resume = buttons["Resume"]
-        for _ in 1...3 {
-            pause.waitUntilHittable("Pause button", file: file, line: line)
+        for attempt in 1...3 {
+            if attempt > 1 {
+                let shot = XCTAttachment(screenshot: screenshot())
+                shot.name = "pause-retry-\(attempt)"
+                shot.lifetime = .keepAlways
+                XCTContext.runActivity(named: "pause-retry-\(attempt)") { $0.add(shot) }
+                print("WARN openPauseMenu retry \(attempt)")
+            }
+            guard pause.exists || pause.waitForExistence(timeout: 30) else {
+                XCTFail("Pause button missing", file: file, line: line)
+                return
+            }
+            let deadline = Date().addingTimeInterval(30)
+            while !(pause.exists && pause.isHittable) && Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+            guard pause.exists && pause.isHittable else {
+                XCTFail("Pause button (not hittable after 30 s)", file: file, line: line)
+                return
+            }
             pause.tap()
             if resume.waitForExistence(timeout: 10) { resume.waitUntilHittable("Resume", file: file, line: line); return }
         }
