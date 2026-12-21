@@ -43,3 +43,17 @@ owner: art-audio. One row per asset, font, sound or code snippet not written her
 | mat_cladding_albedo.jpg, mat_cladding_normal.jpg, mat_cladding_ao.jpg, mat_cladding_roughness.jpg, mat_cladding_metallic.jpg (AO/roughness/metallic split from the ARM map) (Poly Haven corrugated_iron_02, 1k JPG; MD5-verified, see Assets/Source/materials/polyhaven.lock.json) | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden (processing), Sergej Majboroda (photography) | CC0 1.0 (https://polyhaven.com/license) | yes | None required (credit "Poly Haven" in the credits screen is courteous) |
 | sky_overcast.hdr (Poly Haven kloofendal_overcast_puresky, 1k HDR; MD5 d5c53f6432193893e7dc17eb65e67409, see Assets/Source/sky/sky.lock.json) | https://polyhaven.com/a/kloofendal_overcast_puresky | Greg Zaal | CC0 1.0 (https://polyhaven.com/license) | yes | None required (credit "Poly Haven" in the credits screen is courteous) |
 | sky_clear.hdr (Poly Haven kloofendal_48d_partly_cloudy_puresky, 1k HDR; MD5 c69498687e876bf68d2a8b8a62234eb9, see Assets/Source/sky/sky.lock.json) | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal (original), Jarod Guest (sky edits) | CC0 1.0 (https://polyhaven.com/license) | yes | None required (credit "Poly Haven" in the credits screen is courteous) |
+| prop_lighting_column.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_barrier_wbeam.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_barrier_concrete.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_sign_pole_direction.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_camera_pole.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_tree_oak.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_tree_pine.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_tree_birch.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_tree_poplar.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_hedge_straight.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_shrub_round.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_shrub_cluster.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_bin.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| prop_bollard.usdz | Generated in-repo: Assets/Source/props/gen_props.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
