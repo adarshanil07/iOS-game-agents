@@ -1128,7 +1128,7 @@ acceptance:
   - a NaN/1e308 input test.
 
 ## T-127 Make the traffic step-time perf tests robust to machine load
-owner: qa-engineer · status: doing
+owner: qa-engineer · status: done
 paths: Packages/GameCore/Tests/TrafficAITests/TrafficFollowUpTests.swift, Packages/GameCore/Tests/TrafficAITests/TrafficDeterminismTests.swift, docs/reports/T-127-qa-engineer.md
 depends: -
 spec: D-A20 (timing tests), docs/LESSONS.md
