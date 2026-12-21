@@ -1042,7 +1042,7 @@ acceptance:
 - The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
 
 ## T-121 Run wiring: callers use geometryOrThrow; IBL reaches streamed props and tiles
-owner: performance-engineer · status: todo
+owner: performance-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Run/**, Packages/GameWorld/Sources/GameWorld/Preview/WorldPreviewModel.swift
 depends: T-107, T-116
 spec: docs/reports/T-116-gameplay-engineer.md, docs/reports/T-107-gameplay-engineer.md
@@ -1107,8 +1107,8 @@ acceptance:
 - Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
 
 ## T-126 Wire settings into the live game: save limits from controls.json, graphics quality, steering sensitivity
-owner: platform-ui-engineer · status: todo
-paths: App/**, Packages/GameUI/Sources/GameUI/Run*/**, Packages/GameUI/Sources/GameUI/RootView*.swift, Packages/GameServices/Sources/GameServices/Config/** (GameConfig.saveLimits)
+owner: platform-ui-engineer · status: doing
+paths: App/**, Packages/GameUI/Sources/GameUI/{RunViewModel,RootView,GameConfig,InputProcessor}.swift, Packages/GameUI/Tests/GameUITests/{Settings*,Input*,Run*}
 depends: T-104, T-114
 spec: docs/reports/T-104-platform-ui-engineer.md (NOTES: not wired)
 acceptance:
@@ -1135,3 +1135,13 @@ spec: D-A20 (timing tests), docs/LESSONS.md
 acceptance:
 - The stepTimeWithFortyVehicles* tests still fail if the code really gets slower (prove it with a deliberate 2x slowdown in a scratch run, not committed), but they pass while other builds run. Take the best of N repeats rather than the mean, keep the 0.5 ms bound, and document why.
 - They fail in 0 of 3 swift test runs while a parallel `swift build` runs.
+
+## T-103b HUD: gear, rev bar, drift score
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameUI/Sources/GameUI/{HUDViews,HUDFormatting}.swift, Packages/GameUI/Tests/GameUITests/HUD*
+depends: T-103 (GameCore), T-122
+spec: docs/GDD.md §12.5.1 and the HUD section; CoreContracts HUD.swift (C12)
+acceptance:
+- The HUD shows the current gear, an rpm bar from rpmFraction (with a redline zone), and the live drift score while drifting (banked or lost feedback when the drift ends).
+- VoiceOver labels are present. Reduce Motion is respected. No per-frame allocations in the views.
+- A screenshot is saved (taken later, in the gate phase, if the disk is tight).
