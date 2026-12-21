@@ -23,3 +23,11 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
   - a splash screenshot;
   - code review: APPROVED (follow-up is T-114).
 - Then merge it and delete build/ in that worktree.
+
+## Update 2026-12-21 ~03:xx
+- MERGED to main: T-097/T-097b and T-100 (road mesher v2). Gate PASS, review approved, pushed.
+- RUNNING:
+  - T-098 RoadNetwork v2: gameplay-engineer in its own worktree, gating on iPhone 17 Pro.
+  - T-113 proof: build-runner doing 5 runs plus the gate on iPhone Air, in worktree agent-a23be682cc49429e6.
+- If a run is lost, restart it from the T-098 spec in TASKS.md. The T-113 proof steps: 5 runs of Credits/SliceFlow/Pause, then the gate, then the splash screenshot.
+- NEXT: T-101 traffic on v2 (after T-098), T-103, T-104, T-115, T-116, T-114, T-112, QA, then the archive for the user.
