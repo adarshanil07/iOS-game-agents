@@ -940,7 +940,7 @@ acceptance:
 - Two launches with different presets give two different poses. Screenshots of Start, Charlie Brown's and Flyovers are saved to docs/reports/screens/T-115-*.png.
 
 ## T-116 Visual fixes seen in the T-100 shots
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Materials/materials_manifest.json (tint only; art-audio confirms)
 depends: T-100
 spec: docs/ART_STYLE.md
