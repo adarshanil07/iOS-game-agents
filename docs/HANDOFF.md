@@ -1,29 +1,17 @@
-# Handoff: Milestone 1 to internal TestFlight
-Owner: producer · Written 2026-12-20 about 07:35. Statuses live in docs/TASKS.md.
+# Handoff (producer) · 2026-12-20 late · usage limit reached
+Resume: "Read docs/HANDOFF.md, TASKS.md, DECISIONS.md (D-P18), LESSONS.md and continue M2 as producer."
+M1 build 509168 is on internal TestFlight (user uploaded via Xcode Organizer; signing option (a)).
 
-## Resume
-Say "continue". Look at each worktree in `.claude/worktrees/` first (`git log`, `git status`); commit anything left over. Builds need `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+## Merged on main (M2 so far)
+T-090 design + tuning (pace Time Trial, penalties 10/5/8 s, medals), T-091 art style, T-092 audit, T-093 contracts (route v2, DMath), T-106 PBR materials.
 
-## State
-- The build for internal TestFlight is on `main` and pushed. Gate passed on a41eded (clean build, quiet Mac); QA (T-032) passed; security approved 61a46c4 and later commits that only touch docs/.
-- **Nothing has been uploaded.** The only thing missing is the user's signing decision.
+## Branches waiting (worktrees in .claude/worktrees/)
+- **T-095 physics** `worktree-agent-a30cf27b7842b18cd`: model done, review = physics correct. Open: T-095 part 3 agent was retuning the app autopilot (GameWorld Run/**) + DEBUG overlay — check its commit/report. Then fix round for review shoulds 3-8 (docs: see review summary in T-095 report or re-review), architect bumps SimulationVersion to 2 (Replay.swift) and signs off C9, DrivingKerbTests 5-vs-4 through streets once T-097 merges.
+- **T-097 map v2** `worktree-agent-a73e0183c4d75fa0d` (+ T-097b test updates 49095b5): full Charlie Brown's ring, edges, structures; MapPipeline 65/65. Blocked on draw budget (164-186 vs 150) → needs T-100.
+- **T-100 mesher** worktree `t100-mesher` (branch from T-097) created, NOT started. Brief = TASKS "T-100".
+- **T-099 handling keys** worktree `t099-handling` created, NOT started (designer, no shell: producer commits).
+Merge order: T-095 → (T-097 + T-100 together) → T-098 RoadNetwork v2 → T-101 traffic → T-103 scoring depth → QA → TestFlight build (user uploads).
 
-## Left before the upload
-1. **The user decides App Store signing (D-P17, open).** Options: docs/release/testflight.md, "Two ways forward on App Store signing". Do not add `-allowProvisioningUpdates` before that. If it is approved, the script change needs a code and security review.
-2. `scripts/testflight.sh archive`; check that `grep -ac /Users/ <archived app>/LondonDrive` prints 0; then `upload <full commit hash>` (allowed by D-P16: internal testers only).
-3. If Apple rejects the iPad settings (ITMS-90474), see T-081.
-4. The user creates an internal tester group in App Store Connect (none yet) and adds themselves.
-5. After the upload: the user revokes the `londondrive-upload` key; delete the .p8 from this Mac.
-
-## Next after the upload
-T-080 (memory grows about 15 MB per run) before anyone outside the team; then T-075, T-078, T-079, T-082 and the older follow-ups in docs/TASKS.md.
-
-## Decisions waiting for the user
-- A run takes about 4:30; the GDD aims for 2 to 3 minutes (T-070 F3). docs/MONETIZATION.md line 91 (200 Coin bonus, 2 to 3 minute run) follows from that choice.
-- The public history holds real shop names (R-19): make the repository private or rewrite the history.
-- Before external testers: public name, privacy policy, contact address, T-065, T-066.
-
-## Operating notes
-- At most 3 agents at once, each with its own simulator. Run the deciding gate alone, from a clean build.
-- QA and review agents stop at 60 turns, engineers at 80: ask for the report early and split long jobs.
-- Agents without a shell (game-designer) cannot wait for a worktree: create it first. The producer commits their work.
+## Notes
+- 8 GB M2: max 2 gates at once; deciding gate alone (LESSONS). Agents stop at 80 turns: brief them to report early.
+- T-112 (audit scans image metadata only) must land before the next TestFlight verify.
