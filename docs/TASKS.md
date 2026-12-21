@@ -1018,3 +1018,17 @@ acceptance:
 - Merges use the new lane data. Lane-ending traffic merges before the taper in a test.
 - The step-time budget test still passes: under 0.5 ms with 40 vehicles.
 - Do NOT touch GameCoreTests/TrafficFairMerge*: T-119 follows after this task.
+
+## T-120 Traffic follow-ups from the T-101 review
+owner: gameplay-engineer (source) + qa-engineer (GameCoreTests) · status: todo
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/TrafficR1S1Overlap*
+depends: T-101, T-118
+spec: docs/reports/T-101-gameplay-engineer.md
+acceptance:
+- Find the root cause of the over-cap lane change at rt19 249 m (lateral offset across a yaw/mitre change). Measure the offset along the yaw-continuous lane normal, then put the sideways allowance back to 1.2, or justify 1.5 with the cause written down.
+- Tests:
+  - a rejected spawn leaves the RNG state unchanged;
+  - the reverse-direction joint spawn block;
+  - the merge test passes without relying on the maxSidewaysStep change.
+- A 5-minute r1s1 overlap and stall test in GameCoreTests (snippet in the T-101 report): 0 overlaps, 0 stalls over 10 s, seeds 1-6.
+- The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
