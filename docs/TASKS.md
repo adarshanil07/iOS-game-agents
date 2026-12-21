@@ -900,15 +900,15 @@ acceptance:
 - Dead keys crashSpeedRetainedFraction and crashSpinSeconds removed or marked; drift-entry target window decided (sign off or change)
 
 ## T-098 RoadNetwork v2: edges, junction surfaces, surface/barrier queries; lane offsets at corners
-owner: gameplay-engineer · status: todo
-paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-098-*.md
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Sources/TrafficAI/TrafficDirector+LaneChange.swift, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-098-*.md
 depends: T-095, T-097, T-100
 spec: docs/reports/T-092-technical-architect.md §2, §5 (T-098); CoreContracts RouteDataV2, Subsystems surface(at:)/barrier(near:)
 acceptance:
 - RoadNetwork reads v2 edges and junction polygons; implements surface(at:) and barrier(near:) (incl. BarrierKind.island); graph routes through junction polygons
 - Offset lane lines are mitred/arc-filled at corners: a test asserts the max step between consecutive samples of every offset lane on r1s1 stays under a bound (the rt06 d=256.6 11.8° kink no longer jumps 0.7 m); TrafficAI's limitedSideways cap never fires on r1s1 in a 5-minute sim (count it)
 - limitedSideways threshold comment/constant agree (100 m vs "over a metre"), with a 2-5 m move test (T-095 review shoulds)
-- DrivingKerbTests through-street count updated with the designer's call for the v2 ring
+- DrivingKerbTests through-street count: already done under D-P19 (5)
 
 ## T-113 Splash credits "Continue" sometimes not hittable in UI tests (recurring gate flake)
 owner: platform-ui-engineer (screen) + qa-engineer (test) · status: todo
