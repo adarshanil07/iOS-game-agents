@@ -1099,3 +1099,14 @@ acceptance:
 - MaterialMerge is skipped for the player and near cars.
 - Work on top of branch worktree-agent-a8de2a70e2052e813 (T-123). Its gate fails only on VehicleMergeTests.swift:55, where the expectedTriangles pin still holds the old box-car counts. Re-pin it to the new models' counts (a legitimate asset change), keep the bounds checks, and merge T-123 and T-124 together.
 - Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
+
+## T-126 Wire settings into the live game: save limits from controls.json, graphics quality, steering sensitivity
+owner: platform-ui-engineer · status: todo
+paths: App/**, Packages/GameUI/Sources/GameUI/Run*/**, Packages/GameUI/Sources/GameUI/RootView*.swift, Packages/GameServices/Sources/GameServices/Config/** (GameConfig.saveLimits)
+depends: T-104, T-114
+spec: docs/reports/T-104-platform-ui-engineer.md (NOTES: not wired)
+acceptance:
+- GameConfig.saveLimits() passes steeringSchemes and sensitivityOptions from controls.json.
+- QualityApplier.apply runs at run start and whenever the setting, the thermal tier or Reduce Motion changes.
+- The code that passes sensitivity into input clamps non-finite or ≤0 values. A test feeds it NaN.
+- A screenshot shows the effect of the Low and High settings.
