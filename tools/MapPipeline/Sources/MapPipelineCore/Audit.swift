@@ -1,5 +1,6 @@
 // Owner: technical-architect (contract with docs/SECURITY.md 11b); QA runs it in CI on the built app too.
 import Foundation
+import Compression
 
 /// The internal list of real shop and brand names, and the optional real-to-spin-off mapping.
 ///
@@ -96,10 +97,9 @@ public enum AuditError: Error, Equatable, CustomStringConvertible {
 ///
 /// Fails closed: a missing or empty list, a path that does not exist or cannot be read, no paths, or
 /// paths with no files are errors, never a pass. Directories (including `.app` bundles) are scanned
-/// recursively, hidden files included. JPEG, PNG and KTX/KTX2 files are scanned by format: only their
-/// metadata (JPEG APPn/COM, PNG text chunks, KTX key/value data) and any bytes after the image data, never
-/// the compressed pixels, which would match a short name by chance (`ImageMetadata`). Every other file is read as bytes and decoded leniently as UTF-8 and as
-/// UTF-16 (both byte orders), so binary files, plists and compiled strings are scanned too.
+/// recursively, hidden files included. JPEG, PNG and KTX/KTX2 files are scanned by format: everything but
+/// the compressed pixel data (`ImageMetadata`). Every other file is read as bytes and decoded leniently as
+/// UTF-8 and UTF-16, so binary files, plists and compiled strings are scanned too.
 ///
 /// What it does **not** catch (security-compliance and QA cover these by review):
 /// - near-spellings, leetspeak, extra spaces or punctuation inside a name ("Acme" vs "Akme", "A c m e");
@@ -120,16 +120,19 @@ public enum NameAudit {
         banned.matches(in: text).map { Hit(name: $0, file: file) }
     }
 
-    /// Names found in one file's bytes (UTF-8 and UTF-16 readings).
+    /// Names found in one file's bytes (UTF-8, and UTF-16 in both byte orders and both alignments).
     public static func scan(data: Data, file: String, banned: BannedNames) -> [Hit] {
         var names = Set(banned.matches(in: String(decoding: data, as: UTF8.self)))
         if data.contains(0) {
-            for bigEndian in [false, true] {
-                let units = stride(from: 0, to: data.count - 1, by: 2).map { i -> UInt16 in
-                    let a = UInt16(data[data.startIndex + i]), b = UInt16(data[data.startIndex + i + 1])
-                    return bigEndian ? (a << 8 | b) : (b << 8 | a)
+            let bytes = [UInt8](data)
+            for start in 0...1 where bytes.count - start >= 2 {
+                for bigEndian in [false, true] {
+                    let units = stride(from: start, to: bytes.count - 1, by: 2).map { i -> UInt16 in
+                        let a = UInt16(bytes[i]), b = UInt16(bytes[i + 1])
+                        return bigEndian ? (a << 8 | b) : (b << 8 | a)
+                    }
+                    names.formUnion(banned.matches(in: String(decoding: units, as: UTF16.self)))
                 }
-                names.formUnion(banned.matches(in: String(decoding: units, as: UTF16.self)))
             }
         }
         return names.sorted().map { Hit(name: $0, file: file) }
@@ -190,10 +193,10 @@ public enum NameAudit {
 /// every byte from the break on: a malformed file can only get more scrutiny, never less.
 /// Returned bytes are the concatenation of the text-bearing parts, separated by newlines.
 enum ImageMetadata {
-    static func auditableBytes(of data: Data) -> Data {
+    static func auditableBytes(of data: Data, inflateCap: Int = 4 << 20) -> Data {
         let b = [UInt8](data)
         if b.starts(with: [0xFF, 0xD8, 0xFF]) { return Data(jpeg(b)) }
-        if b.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(png(b)) }
+        if b.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(png(b, inflateCap: inflateCap)) }
         if b.starts(with: [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(ktx1(b)) }
         if b.starts(with: [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(ktx2(b)) }
         return data
@@ -203,7 +206,7 @@ enum ImageMetadata {
 
     // MARK: JPEG
 
-    /// Segments APP0-APP15 (E0-EF) and COM (FE), entropy-coded data skipped, bytes after EOI kept.
+    /// Every segment except the SOS entropy-coded data (APPn, COM, DQT, DHT, SOF, DRI and so on), plus bytes after EOI.
     static func jpeg(_ b: [UInt8]) -> [UInt8] {
         var out: [UInt8] = []
         var i = 2
@@ -214,20 +217,20 @@ enum ImageMetadata {
             let m = b[i]; i += 1
             if m == 0xD9 { return out + sep + b[i...] }                      // EOI: trailing data is scanned
             if m == 0x01 || (0xD0...0xD8).contains(m) || m == 0x00 { continue }  // no length
-            guard i + 2 <= b.count else { return out }
+            guard i + 2 <= b.count else { return out + sep + b[min(i, b.count)...] }
             let len = Int(b[i]) << 8 | Int(b[i + 1])
-            guard len >= 2 else { return out + sep + b[i...] }
-            let end = min(i + len, b.count)
-            if (0xE0...0xEF).contains(m) || m == 0xFE { out += sep + b[(i + 2)..<end] }
-            i = i + len
+            guard len >= 2, i + len <= b.count else { return out + sep + b[i...] }   // bad length: scan the rest
+            if m != 0xDA { out += sep + b[(i + 2)..<(i + len)] }
+            i += len
             if m == 0xDA {                                                    // SOS: skip entropy-coded data
                 // A real marker is FF followed by something other than 00 (stuffed byte), D0-D7 (restart) or FF (fill).
+                let entropyStart = i
                 while i + 1 < b.count {
                     let n = b[i + 1]
                     if b[i] == 0xFF, n != 0x00, n != 0xFF, !(0xD0...0xD7).contains(n) { break }
                     i += 1
                 }
-                if i + 1 >= b.count { return out }
+                if i + 1 >= b.count { return out + sep + b[min(entropyStart, b.count)...] }   // no EOI: scan it raw
             }
         }
         return out
@@ -235,43 +238,71 @@ enum ImageMetadata {
 
     // MARK: PNG
 
-    static func png(_ b: [UInt8]) -> [UInt8] {
+    static func png(_ b: [UInt8], inflateCap: Int = 4 << 20) -> [UInt8] {
         var out: [UInt8] = []
         var i = 8
         while i + 8 <= b.count {
             let len = Int(b[i]) << 24 | Int(b[i + 1]) << 16 | Int(b[i + 2]) << 8 | Int(b[i + 3])
             let type = String(decoding: b[(i + 4)..<(i + 8)], as: UTF8.self)
             let start = i + 8
-            guard len >= 0, start + len <= b.count else { return out + sep + b[i...] }   // truncated: scan the rest
+            guard start + len <= b.count else { return out + sep + b[i...] }   // truncated or hostile length: scan the rest
             let body = Array(b[start..<(start + len)])
             switch type {
-            case "IDAT", "fdAT", "IHDR", "PLTE", "IEND": break
+            case "IDAT", "fdAT", "IHDR", "PLTE": break
+            case "IEND":                                  // everything after the first IEND is scanned raw
+                let after = min(start + len + 4, b.count)
+                return out + sep + b[after...]
             case "zTXt":                                  // keyword NUL method compressed-text
                 if let z = body.firstIndex(of: 0), z + 2 <= body.count {
-                    out += sep + body[..<z] + sep + (inflate(Array(body[(z + 2)...])) ?? Array(body[(z + 2)...]))
+                    out += sep + body[..<z] + sep + (inflate(Array(body[(z + 2)...]), cap: inflateCap) ?? Array(body[(z + 2)...]))
                 } else { out += sep + body }
             case "iTXt":                                  // keyword NUL flag method lang NUL translated NUL text
                 out += sep + body                         // keyword, language tags and uncompressed text
-                if let t = iTXtCompressedText(body) { out += sep + t }
+                if let t = iTXtCompressedText(body, cap: inflateCap) { out += sep + t }
             default: out += sep + body                    // tEXt, eXIf, iCCP, tIME and any other ancillary chunk
             }
             i = start + len + 4                           // data + CRC
         }
-        if i < b.count { out += sep + b[min(i, b.count)...] }   // after IEND, or a partial chunk header
+        if i < b.count { out += sep + b[min(i, b.count)...] }   // no IEND: a partial chunk header
         return out
     }
 
-    private static func iTXtCompressedText(_ body: [UInt8]) -> [UInt8]? {
+    private static func iTXtCompressedText(_ body: [UInt8], cap: Int) -> [UInt8]? {
         guard let k = body.firstIndex(of: 0), k + 2 < body.count, body[k + 1] == 1 else { return nil }
         guard let l = body[(k + 3)...].firstIndex(of: 0), let t = body[(l + 1)...].firstIndex(of: 0), t + 1 <= body.count else { return nil }
-        return inflate(Array(body[(t + 1)...]))
+        return inflate(Array(body[(t + 1)...]), cap: cap)
     }
 
-    /// zlib stream (2-byte header, deflate, Adler-32) to bytes. nil if it does not inflate.
-    private static func inflate(_ z: [UInt8]) -> [UInt8]? {
+    /// zlib stream (2-byte header, deflate, Adler-32) to bytes through a streaming decoder.
+    /// nil if it does not inflate or would produce more than `cap` bytes; callers then scan the raw bytes.
+    static func inflate(_ z: [UInt8], cap: Int) -> [UInt8]? {
         guard z.count > 2 else { return nil }
-        let raw = Data(z[2...])
-        return (try? (raw as NSData).decompressed(using: .zlib)).map { [UInt8](Data(referencing: $0)) }
+        let chunk = 64 * 1024
+        let dst = UnsafeMutablePointer<UInt8>.allocate(capacity: chunk)
+        defer { dst.deallocate() }
+        var stream = compression_stream(dst_ptr: dst, dst_size: chunk, src_ptr: UnsafePointer(dst), src_size: 0, state: nil)
+        guard compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else { return nil }
+        defer { compression_stream_destroy(&stream) }
+        return z.withUnsafeBufferPointer { src -> [UInt8]? in
+            guard let base = src.baseAddress else { return nil }
+            stream.src_ptr = base + 2
+            stream.src_size = src.count - 2
+            var out: [UInt8] = []
+            while true {
+                stream.dst_ptr = dst
+                stream.dst_size = chunk
+                let before = stream.src_size
+                let status = compression_stream_process(&stream, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
+                let produced = chunk - stream.dst_size
+                out += UnsafeBufferPointer(start: dst, count: produced)
+                if out.count > cap { return nil }
+                switch status {
+                case COMPRESSION_STATUS_END: return out
+                case COMPRESSION_STATUS_OK: if produced == 0, stream.src_size == before { return nil }
+                default: return nil
+                }
+            }
+        }
     }
 
     // MARK: KTX
@@ -283,17 +314,59 @@ enum ImageMetadata {
                       : Int(x[0]) << 24 | Int(x[1]) << 16 | Int(x[2]) << 8 | Int(x[3])
     }
 
-    /// KTX 1: 64-byte header, then `bytesOfKeyValueData` of key/value pairs.
-    static func ktx1(_ b: [UInt8]) -> [UInt8] {
-        guard let mark = u32(b, 12, true) else { return Array(b) }
-        let little = mark == 0x04030201
-        guard let n = u32(b, 60, little), 64 <= b.count else { return Array(b) }   // bad header: scan whole file
-        return Array(b[..<64].dropFirst(12)) + sep + b[64..<min(b.count, 64 + n)]
+    /// Little-endian u64, nil if it does not fit a non-negative Int.
+    private static func u64le(_ b: [UInt8], _ at: Int) -> Int? {
+        guard at >= 0, at + 8 <= b.count else { return nil }
+        var v: UInt64 = 0
+        for k in (0..<8).reversed() { v = v << 8 | UInt64(b[at + k]) }
+        return v <= UInt64(Int32.max) * 4 ? Int(v) : nil
     }
 
-    /// KTX 2: key/value data at `kvdByteOffset` (u32 at 56), `kvdByteLength` (u32 at 60).
+    /// Everything outside `payload` (byte ranges, which must be inside the file and not overlap).
+    /// Any invalid range means the whole file is returned.
+    private static func excluding(_ b: [UInt8], _ payload: [Range<Int>]) -> [UInt8] {
+        var out: [UInt8] = []
+        var pos = 0
+        for r in payload.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            guard r.lowerBound >= pos, r.upperBound <= b.count else { return b }
+            out += sep + b[pos..<r.lowerBound]
+            pos = r.upperBound
+        }
+        return out + sep + b[pos...]
+    }
+
+    /// KTX 1: all bytes except each mip level's image data (the u32 sizes, padding, key/value data and trailing bytes are scanned).
+    static func ktx1(_ b: [UInt8]) -> [UInt8] {
+        guard b.count >= 64, let mark = u32(b, 12, true), mark == 0x04030201 || mark == 0x01020304 else { return b }
+        let little = mark == 0x04030201
+        guard let arrays = u32(b, 48, little), let faces = u32(b, 52, little),
+              let levels = u32(b, 56, little), let kv = u32(b, 60, little), levels <= 32 else { return b }
+        var payload: [Range<Int>] = []
+        var pos = 64 + kv
+        let perFace = faces > 1 && arrays == 0                   // plain cube map: imageSize is per face
+        for _ in 0..<max(levels, 1) {
+            guard let size = u32(b, pos, little) else { return b }
+            pos += 4
+            for _ in 0..<(perFace ? faces : 1) {
+                guard size <= b.count, pos + size <= b.count else { return b }
+                payload.append(pos..<(pos + size))
+                pos += size
+                pos += (4 - size % 4) % 4                        // padding is scanned: it lies outside the range
+            }
+        }
+        return excluding(b, payload)
+    }
+
+    /// KTX 2: all bytes except the level images listed in the level index (DFD, key/value data, supercompression
+    /// global data, padding and trailing bytes are scanned).
     static func ktx2(_ b: [UInt8]) -> [UInt8] {
-        guard let off = u32(b, 56, true), let len = u32(b, 60, true), off >= 80, off <= b.count else { return Array(b) }
-        return sep + b[off..<min(b.count, off + len)]
+        guard b.count >= 80, let levels = u32(b, 40, true), levels <= 32 else { return b }
+        var payload: [Range<Int>] = []
+        for k in 0..<max(levels, 1) {
+            guard let off = u64le(b, 80 + 24 * k), let len = u64le(b, 88 + 24 * k),
+                  off >= 80 + 24 * max(levels, 1), off + len <= b.count else { return b }   // out of range: scan whole file
+            payload.append(off..<(off + len))
+        }
+        return excluding(b, payload)
     }
 }
