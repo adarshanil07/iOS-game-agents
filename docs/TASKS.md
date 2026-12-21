@@ -1086,3 +1086,14 @@ acceptance:
 - SaveRepair clamps or repairs unknown steeringPreset, sensitivity and assist values. Tampered saves cannot crash the game or enable a forbidden assist. Tests cover both.
 - T-104 must merge before, or together with, any task that passes steering sensitivity into input. That code clamps non-finite or ≤0 values too (security, T-122: Int(nan) traps).
 - A screenshot is saved.
+
+## T-124 Wire the new car models: vehicle map, wheel spin and steer, lamps, body pitch/roll (T-109 scope)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Vehicles/** (new; VehicleSync moves here with performance-engineer's agreement), Packages/GameWorld/Sources/GameWorld/**/SceneModels.swift, Packages/GameWorld/Tests/GameWorldTests/Vehicle*
+depends: T-123, T-122
+spec: docs/reports/T-123-art-audio.md (wiring), docs/reports/T-092-technical-architect.md T-109, C11 BodyAttitude
+acceptance:
+- The 4 new models are mapped: estate→traffic_estate, blackCab→traffic_cab, and CarID saunter/errand to their models.
+- Wheel nodes spin with speed and the front wheels steer. Brake lights and lamps light up. The body pitches and rolls via BodyAttitude.
+- MaterialMerge is skipped for the player and near cars.
+- Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
