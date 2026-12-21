@@ -114,6 +114,7 @@ extension TrafficDirector {
     static func maxSidewaysStep(lane: LaneRef, _ world: WorldTick, lc: TrafficTuning.LaneChange, dt: Double) -> Double {
         let lanes = world.road.lanes(of: lane.road)
         let width = lanes.indices.contains(lane.lane) ? lanes[lane.lane].widthMetres : 3.65
+        // The sideways allowance (the second 1.5) is a stop-gap for road bends; revisit under T-120.
         return 1.5 * 1.5 * width / max(lc.durationSeconds, 1e-3) * dt
     }
 

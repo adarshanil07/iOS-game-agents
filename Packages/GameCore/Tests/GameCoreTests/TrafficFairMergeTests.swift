@@ -68,11 +68,11 @@ import RoadNetwork
 
     /// T-098b/T-119: the driver that starts in rt01 lane 0 ends up in rt14 lane 1, the lane that ENDS at 3.8 km, and must merge through
     /// queued cars. After T-118 (pinned car fix) BUG-T098b-2 is resolved for the named seeds. Re-measured on 48 seeds (8 named + 9137...14480
-    /// step 137): all had no hard contact; 46 held at most 3.8 s, but seeds 11329 (4.2 s) and 13795 (4.4 s) still exceed the 4 s bound,
-    /// so those two stay under `withKnownIssue` for a designer ruling (BUG-T119-1).
+    /// step 137): all had no hard contact; 46 held at most 3.8 s, but seeds 11329 (4.2 s) and 13795 (4.4 s) exceeded the 4 s bound
+    /// (BUG-T119-1). After T-101 traffic v2 seed 13795 holds 0.6 s and joins the strict list; 11329 still holds 4.65 s and stays a known issue.
     @Test("T-098b: a careful driver in the lane that ENDS merges through the queue: held at most 4 s, only brushes traffic")
     func carefulDriverInTheEndingLaneMerges() throws {
-        for traffic in [UInt64(1_406_001), 1_406_002, 1_406_003, 777, 4242, 90210, 31337, 555, 9822, 12288, 12973] {
+        for traffic in [UInt64(1_406_001), 1_406_002, 1_406_003, 777, 4242, 90210, 31337, 555, 9822, 12288, 12973, 13_795] {
             var stall = 0.0
             var hard: [String] = []
             let contacts = try carefulContacts(van: 11, traffic: traffic, startLane: 0, stallSeconds: &stall, hard: &hard)
@@ -81,16 +81,14 @@ import RoadNetwork
         }
     }
 
-    @Test("BUG-T119-1: ending-lane hold on seeds 11329 (4.2 s) and 13795 (4.4 s) is over the 4 s bound (known issue, designer ruling)")
-    func endingLaneHoldKnownSlowSeeds() throws {
-        for traffic in [UInt64(11_329), 13_795] {
-            var stall = 0.0
-            var hard: [String] = []
-            let contacts = try carefulContacts(van: 11, traffic: traffic, startLane: 0, stallSeconds: &stall, hard: &hard)
-            #expect(hard.isEmpty, "traffic \(traffic): \(contacts)")
-            withKnownIssue("BUG-T119-1: held \(stall) s on seed \(traffic) (limit 4 s)") {
-                #expect(stall <= 4, "traffic \(traffic): held \(stall) s")
-            }
+    @Test("BUG-T119-1: ending-lane hold on seed 11329 (4.65 s) is over the 4 s bound (known issue, designer ruling)")
+    func endingLaneHoldKnownSlowSeed() throws {
+        var stall = 0.0
+        var hard: [String] = []
+        let contacts = try carefulContacts(van: 11, traffic: 11_329, startLane: 0, stallSeconds: &stall, hard: &hard)
+        #expect(hard.isEmpty, "traffic 11329: \(contacts)")
+        withKnownIssue("BUG-T119-1: held \(stall) s on seed 11329 (limit 4 s)") {
+            #expect(stall <= 4, "traffic 11329: held \(stall) s")
         }
     }
 }

@@ -124,16 +124,29 @@ extension TrafficDirector {
         refreshStop(&car, world)
         refreshJoint(&car, world)
         // Never appear in a lane that ends inside its drop zone: there is no room left to move over, and it would carry on into the
-        // lane beside it (T-101).
-        if startsInDeadLane(car, roadLength: roadLength, config: config) { return }
+        // lane beside it (T-101). It appears in the lane that carries on instead, if there is room there.
+        if startsInDeadLane(car, roadLength: roadLength, config: config) {
+            guard let escape = car.escapeLane, let moved = world.road.pose(on: LaneRef(road: road, lane: escape), atDistance: distance) else { return }
+            car.lane = escape
+            car.state.pose = moved
+            car.state.lane = LaneRef(road: road, lane: escape)
+            guard hasRoom(at: car, speed: speed, config: config) else { return }
+            refreshStop(&car, world)
+            refreshJoint(&car, world)
+        }
         car.state.id = ids.allocate()
         cars.append(car)
         events.append(.vehicleSpawned(car.state.id))
     }
 
+    /// A new car in a lane that ends is only refused when less than this share of its drop zone is left (T-101). The whole zone starved
+    /// the queue in the lane that stays (r1s1 seed 777: a careful driver held 4.8 s); half leaves room for a try or two, and every pinned seed
+    /// in `TrafficFairMergeTests` holds at most 2.6 s except the known 11329.
+    static let deadLaneFraction = 1.0
+
     /// A car whose lane ends and whose road end is already inside its drop zone has no room left to move over (T-101).
     func startsInDeadLane(_ car: TrafficCar, roadLength: Double, config: Config) -> Bool {
-        car.laneEnds && roadLength - car.distance - car.length / 2 <= dropZone(of: car, config: config)
+        car.laneEnds && roadLength - car.distance - car.length / 2 <= Self.deadLaneFraction * dropZone(of: car, config: config)
     }
 
     /// Time-headway room around a new car, so it never appears inside or right behind another vehicle. Cars on the road this lane

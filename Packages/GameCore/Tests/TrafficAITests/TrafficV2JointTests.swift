@@ -50,6 +50,26 @@ import CoreTestSupport
         #expect(!d.startsInDeadLane(early, roadLength: 100, config: config), "well before the drop zone it can spawn")
     }
 
+    @Test("T-101: a car easing out a joint offset waits while the player is beside it on the side it moves towards, and not otherwise")
+    func jointEaseWaitsForAPlayerBeside() throws {
+        var car = perception.car(lane: 0, at: 50, speed: 5)
+        car.state.size = Vec3(10, 2.55, 3.8)
+        car.joinOffset = 1.2            // right of the lane centre, so it eases left
+        car.joinProgress = 0.3
+        let yaw = car.state.pose.yaw
+        func player(along: Double, right: Double) -> VehicleState {
+            var p = car.state
+            p.size = Vec3(3.9, 1.75, 1.5)
+            p.pose.position.x += -along * DMath.sin(yaw) + right * DMath.cos(yaw)
+            p.pose.position.z += -along * DMath.cos(yaw) - right * DMath.sin(yaw)
+            return p
+        }
+        #expect(TrafficDirector.playerBeside(car, player(along: 2, right: -2.3)), "alongside, on the side it eases towards")
+        #expect(!TrafficDirector.playerBeside(car, player(along: 2, right: 2.3)), "alongside on the other side: easing moves away")
+        #expect(!TrafficDirector.playerBeside(car, player(along: 30, right: -2.3)), "well ahead")
+        #expect(!TrafficDirector.playerBeside(car, player(along: 2, right: -9)), "a lane or more away")
+    }
+
     @Test("T-101: traffic in the lane that ends moves over before the road runs out, on all of several starting speeds")
     func endingLaneMergesBeforeTheTaper() throws {
         for speed in [8.0, 14.0, 20.0] {
