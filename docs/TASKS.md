@@ -939,7 +939,7 @@ acceptance:
 - Two launches with different presets give two different poses. Screenshots of Start, Charlie Brown's and Flyovers are saved to docs/reports/screens/T-115-*.png.
 
 ## T-116 Visual fixes seen in the T-100 shots
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Materials/materials_manifest.json (tint only; art-audio confirms)
 depends: T-100
 spec: docs/ART_STYLE.md
@@ -974,7 +974,7 @@ acceptance:
 - security-compliance approves the licences.
 
 ## T-107 Lighting, sky, haze (ART_STYLE M3-A3)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Look/** (new), Packages/GameWorld/Tests/GameWorldTests/Look*, Packages/GameWorld/Sources/GameWorld/Run/RunWorldView.swift (one call site that attaches Look), docs/reports/T-107-gameplay-engineer.md, docs/reports/T-107-look-proposal.json
 depends: T-100, T-106, T-117 (sky files; until they land, use a procedural gradient fallback)
 spec: docs/ART_STYLE.md §Lighting, §Fog and distance, §palette
@@ -988,7 +988,7 @@ acceptance:
 - Screenshots T-107-start.png and T-107-midroute.png have no HUD.
 
 ## T-118 BUG-T098b-1: player car pinned on the rt15 left verge beside the side road (high)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/RoadNetwork/** (edge/side-road block only), Packages/GameCore/Tests/GameCoreTests/Driving*
 depends: T-098
 spec: docs/reports/T-098b-qa-engineer.md §1
@@ -1007,3 +1007,61 @@ acceptance:
 - The designer sets the maximum fair hold for a merging player.
 - TrafficAI lets the player merge within that hold on all tested seeds.
 - The withKnownIssue in `carefulDriverInTheEndingLaneMerges` is removed.
+- STATUS 2026-12-21: mostly resolved by T-118. 46/48 seeds are held at most 3.8 s. The open item is BUG-T119-1 (low): seeds 11329 (4.2 s) and 13795 (4.4 s), kept as withKnownIssue. The designer rules on 4.5 s vs a TrafficAI fix (docs/reports/T-119-qa-engineer.md).
+
+## T-101 Traffic on v2 roads: junction polygons, roundabout entry/exit, merges on new lanes
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-101-gameplay-engineer.md
+depends: T-098
+spec: docs/reports/T-092-technical-architect.md §5 (T-101); docs/GDD.md traffic section
+acceptance:
+- Traffic routes through junction polygons via RoadGraph junction(at:), and through the Charlie Brown's roundabout with entry give-way and exit selection, with no overlaps or stalls. A seeded 5-minute r1s1 test shows 0 car-car overlaps and 0 stalls over 10 s.
+- Merges use the new lane data. Lane-ending traffic merges before the taper in a test.
+- The step-time budget test still passes: under 0.5 ms with 40 vehicles.
+- Do NOT touch GameCoreTests/TrafficFairMerge*: T-119 follows after this task.
+
+## T-120 Traffic follow-ups from the T-101 review
+owner: gameplay-engineer (source) + qa-engineer (GameCoreTests) · status: todo
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/TrafficR1S1Overlap*
+depends: T-101, T-118
+spec: docs/reports/T-101-gameplay-engineer.md
+acceptance:
+- Find the root cause of the over-cap lane change at rt19 249 m (lateral offset across a yaw/mitre change). Measure the offset along the yaw-continuous lane normal, then put the sideways allowance back to 1.2, or justify 1.5 with the cause written down.
+- Tests:
+  - a rejected spawn leaves the RNG state unchanged;
+  - the reverse-direction joint spawn block;
+  - the merge test passes without relying on the maxSidewaysStep change.
+- A 5-minute r1s1 overlap and stall test in GameCoreTests (snippet in the T-101 report): 0 overlaps, 0 stalls over 10 s, seeds 1-6.
+- The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
+
+## T-121 Run wiring: callers use geometryOrThrow; IBL reaches streamed props and tiles
+owner: performance-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Run/**, Packages/GameWorld/Sources/GameWorld/Preview/WorldPreviewModel.swift
+depends: T-107, T-116
+spec: docs/reports/T-116-gameplay-engineer.md, docs/reports/T-107-gameplay-engineer.md
+acceptance:
+- RunSession.swift:91 and WorldPreviewModel.swift:37 call geometryOrThrow and never mount partial geometry.
+- Streamed props (PropStreamer.swift:47) and tiles get the sky IBL. A screenshot shows a lit prop, or ImageBasedLightReceiverComponent is added where they spawn.
+
+## T-122 Contracts M2c: C8 events, C10 settings save, C11 render quality, C12 HUD
+owner: technical-architect · status: doing
+paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameWorld/Sources/GameWorld/Contracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md
+depends: T-095
+spec: docs/reports/T-092-technical-architect.md §4 (C8, C10, C11, C12)
+acceptance:
+- C8: GameEvent.kerbStrike, driftStarted/driftEnded(score data), Contact.Other.barrier(kind).
+- C10: PlayerSettings graphicsQuality, steeringPreset and assists, with a v→v+1 save migration and a test.
+- C11: RenderQuality plus setQuality(_:). RenderSpace gains pitch/roll.
+- C12: HUDSnapshot gear, rpmFraction and driftScore?.
+- All additive and source-compatible. Existing consumers compile unchanged, or the architect updates the call sites listed in the report.
+
+## T-123 Car models: 3 player cars + 7 traffic types (ART_STYLE M3-B1)
+owner: art-audio · status: doing
+paths: Assets/Source/cars/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Vehicles/**, Packages/WorldAssets/Sources/WorldAssets/Resources/manifest.json (Vehicles entry only), docs/CREDITS.md (rows for this task), docs/reports/T-123-art-audio.md, docs/reports/screens/T-123-*.png
+depends: T-117
+spec: docs/ART_STYLE.md §5 M3-B1, §4 budgets, palette
+acceptance:
+- Player cars (3) and traffic (hatch, saloon, estate, van, lorry, bus, cab) at 2k to 4k triangles each. Fictional designs with no real badges or grilles. Clear-coat palette.
+- Wheels are separate nodes named wheel_fl/fr/rl/rr. Lamps use emissive materials named lamp_*.
+- USDZ files are Y up, 1 m units, with the pivot at ground centre. Every licence is CC0 or own work.
+- WorldAssetsTests pass. A contact-sheet render is saved. security-compliance approves.
