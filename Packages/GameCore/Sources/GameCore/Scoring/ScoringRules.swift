@@ -42,4 +42,10 @@ public struct ScoringRules: TuningFile {
     public var cleanStretch: CleanStretchRules
     public var sectionFinishPoints: Int
     public var cleanLicence: CleanLicenceRules
+    /// GDD 12.5.1 (T-125).
+    public var driftM2: DriftRules
+    public var surfacePenaltiesM2: SurfacePenaltyRules
+
+    var drift: DriftRules { driftM2 }
+    var surfacePenalties: SurfacePenaltyRules { surfacePenaltiesM2 }
 }
