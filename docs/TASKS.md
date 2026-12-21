@@ -1007,6 +1007,7 @@ acceptance:
 - The designer sets the maximum fair hold for a merging player.
 - TrafficAI lets the player merge within that hold on all tested seeds.
 - The withKnownIssue in `carefulDriverInTheEndingLaneMerges` is removed.
+- STATUS 2026-12-21: mostly resolved by T-118. 46/48 seeds are held at most 3.8 s. The open item is BUG-T119-1 (low): seeds 11329 (4.2 s) and 13795 (4.4 s), kept as withKnownIssue. The designer rules on 4.5 s vs a TrafficAI fix (docs/reports/T-119-qa-engineer.md).
 
 ## T-101 Traffic on v2 roads: junction polygons, roundabout entry/exit, merges on new lanes
 owner: gameplay-engineer · status: doing
