@@ -70,3 +70,8 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
   Gate queue (serial, background shells): T-103 (running) → T-114 → T-124 → T-101 → T-127 (re-run; the first run had its macOS phase killed from outside).
   Code-only agents (no builds because of the disk): T-103b HUD, T-126 settings wiring, T-121 run wiring/IBL. Queue their gates after T-127.
   Then T-120 (traffic follow-ups, after T-101 merges), a combined gate on main, QA, then the archive for the user.
+- ~12:00: all code work is reviewed and approved; only gates are left. Queue (serial): T-103 (running) → T-114 → T-124 → T-101 → T-127 → T-121 → T-126. Logs are in the session scratchpad.
+  - T-126: settings wiring plus button steering, with security approved. Tilt is hidden (T-128).
+  - T-121: geometryOrThrow plus IBL receivers (D-P23).
+  - T-103b HUD has a must-fix pending: forward GameEvent.DriftEnd through RunViewModel. Start it after T-126 merges (shared file).
+  - New tasks: T-128 tilt, T-129 tuning for the tier and sensitivity.
