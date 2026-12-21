@@ -72,7 +72,9 @@ struct PlayerDriver: Sendable {
         let before = car.pose
         let env = surfaces.sample(car, handling: stats.handling, road: road)
         dynamics.advance(&car, input: input, controlled: spinSecondsLeft == 0, stats: stats, env: env,
-                         assists: AssistStrengths(assistLevels, tuning: assistTuning), dt: dt)
+                         assists: AssistStrengths(assistLevels, tuning: assistTuning),
+                         fullAssists: AssistStrengths(.init(steering: .high, stability: .high, traction: .high, abs: .high, counterSteer: .high),
+                                                      tuning: assistTuning), dt: dt)
         if let y = RoadEdges.surfaceHeight(at: car.pose.position, size: car.size, road: road) { car.pose.position.y = y }
         resolveBarrier(&car, before: before, road: road, tick: tick, fx: &fx)
     }
@@ -81,9 +83,9 @@ struct PlayerDriver: Sendable {
                                          fx: inout DriveEffects) {
         guard let point = RoadEdges.offRoadPoint(car, road: road) else {
             if let n = barrierNormal, dot(Self.worldVelocity(car, dynamics: dynamics), n) > 0 { return }
-            // A real car rebounds and rubs the wall again: it only counts as a new contact after 0.3 s clear of it.
+            // A real car rebounds and rubs the wall again: it only counts as a new contact after `barrierClearSeconds` clear of it.
             barrierClearSeconds += dt
-            if barrierClearSeconds >= 0.3 {
+            if barrierClearSeconds >= stats.handling.barrierClearSeconds {
                 barrierTouching = false
                 barrierNormal = nil
             }
@@ -113,15 +115,20 @@ struct PlayerDriver: Sendable {
         } else {
             // Blocked: stay where the car was but let it turn (the wheel can free the nose), and scrub speed.
             car.pose.position = before.position
-            car.speedMps *= 0.97
-            dynamics.scrub(0.97)
+            car.speedMps *= stats.handling.barrierScrub
+            dynamics.scrub(stats.handling.barrierScrub)
         }
         if into > 0 {
             var closing = into
             if taperN != nil || into <= contact.scrapeMaxRelativeSpeedMps {
                 // A scrape (and any angled lane-drop kerb, D-A19) slides the car along the wall at the speed it keeps
                 // along it, without the spin an impulse would add: a held lane survives a rub. Harder hits are impulses.
-                car.speedMps = dot(slide, f)
+                if taperN == nil, barrierTouching, into <= stats.handling.barrierRubMaxSine * max(abs(car.speedMps), 1e-6) {
+                    // Already rubbing at a shallow angle (a head-on hit still stops the car): the wall has taken its share on the first touch; a held wheel then only rubs (friction).
+                    car.speedMps *= max(0, 1 - stats.handling.barrierRubDecayPerSecond * dt)
+                } else {
+                    car.speedMps = dot(slide, f)
+                }
                 dynamics.guideAlong(&car)
             } else {
                 // The wall takes the car's momentum along its normal (restitution) and some along its face (friction),
@@ -288,6 +295,7 @@ struct PlayerDriver: Sendable {
         stuckSeconds = 0
         barrierTouching = false
         barrierNormal = nil
+        barrierClearSeconds = 0
         touching = []
         prompts = .none
         dynamics.stop()

@@ -56,6 +56,16 @@ struct HandlingParams: Sendable {
     var lateralOverdrive: Double
     // Assists (at strength 1)
     var stabilityGain: Double
+    var stabilityMomentGain: Double
+    var stabilityOnsetFraction: Double
+    var tractionAllowance: Double
+    var wheelspinDriveLoss: Double
+    var handbrakeCapFraction: Double
+    var barrierScrub: Double
+    var barrierRubDecayPerSecond: Double
+    var barrierRubMaxSine: Double
+    var barrierClearSeconds: Double
+    var surfaceProbeHalfTrackFraction: Double
     var minRearSlipLimit: Double
     var autoCounterSteer: Double
     var counterSteerBoost: Double
@@ -112,8 +122,8 @@ struct HandlingParams: Sendable {
         distRear = wheelbase * staticFrontShare
         distFront = wheelbase - distRear
         cgHeight = cls?.cgHeightM ?? 0.55
-        trackWidth = car.widthM * 0.85
-        yawInertia = massKg * (cls?.yawInertiaFactor ?? 1.0) * 0.95 * distFront * distRear
+        trackWidth = car.widthM * (h?.body?.trackWidthFractionOfWidth ?? 0.85)
+        yawInertia = massKg * (cls?.yawInertiaFactor ?? 1.0) * (h?.body?.yawInertiaScale ?? 0.95) * distFront * distRear
         let clamp = h?.weightTransfer?.frontShareClamp ?? [0.3, 0.75]
         frontShareClamp = (clamp.count == 2 ? clamp[0] : 0.3)...(clamp.count == 2 ? clamp[1] : 0.75)
         switch cls?.drive ?? "fwd" {
@@ -157,6 +167,16 @@ struct HandlingParams: Sendable {
         lateralOverdrive = s?.lateralOverdrive ?? 1.15
         let casual = h?.assists?.casual
         stabilityGain = casual?.stabilityYawGain ?? 1
+        stabilityMomentGain = casual?.stabilityMomentGain ?? 8
+        stabilityOnsetFraction = casual?.stabilityOnsetFraction ?? 0.5
+        tractionAllowance = casual?.tractionAllowanceFraction ?? 0.6
+        wheelspinDriveLoss = t?.wheelspinDriveLossFraction ?? 0.15
+        handbrakeCapFraction = h?.handbrake?.rearBrakeCapFractionOfPeak ?? 0.6
+        barrierScrub = h?.barrier?.blockedSpeedScrubFactor ?? 0.97
+        barrierRubMaxSine = h?.barrier?.rubMaxSineOfAngle ?? 0.35
+        barrierRubDecayPerSecond = h?.barrier?.rubDecayPerSecond ?? 0.25
+        barrierClearSeconds = h?.barrier?.clearSeconds ?? 0.3
+        surfaceProbeHalfTrackFraction = h?.body?.surfaceProbeHalfTrackFractionOfWidth ?? 0.42
         minRearSlipLimit = (casual?.maxRearSlipAngleDeg ?? 12) * toRad
         autoCounterSteer = casual?.autoCountersteer ?? 0.6
         counterSteerBoost = casual?.counterSteerBoost ?? 1.5

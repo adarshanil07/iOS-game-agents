@@ -196,7 +196,7 @@ let starters = ["nippy", "saunter", "errand"]
         #expect(contacts.first?.severity == .scrape)
         // The rub itself costs the along-wall component (cos 10 deg); a held wheel keeps rubbing, so only the first hit is judged.
         #expect((speedAfterFirstContact ?? 0) > 0.9 * 31.29)
-        #expect(sim.state.player.speedMps > 5)
+        #expect(sim.state.player.speedMps >= 0.7 * 31.29)   // sustained: a held wheel keeps rubbing, friction only
         #expect(widest < edge + 2.0)
     }
 

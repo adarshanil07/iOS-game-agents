@@ -11,7 +11,7 @@ struct SurfaceProbe: Sendable {
     mutating func sample(_ car: VehicleState, handling p: HandlingParams, road: any RoadQuerying) -> WheelEnvironment {
         let f = DMath.forward(yaw: car.pose.yaw)
         let r = DMath.right(yaw: car.pose.yaw)
-        let half = car.size.y * 0.42
+        let half = car.size.y * p.surfaceProbeHalfTrackFraction
         let c = car.pose.position
         func kind(_ along: Double, _ across: Double) -> RoadSurfaceKind {
             let point = Vec3(c.x + f.x * along + r.x * across, c.y, c.z + f.y * along + r.y * across)

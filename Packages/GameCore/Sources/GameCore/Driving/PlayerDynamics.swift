@@ -28,6 +28,7 @@ struct AssistStrengths: Sendable {
     /// Everything at "high" (after a crash, `postCrashFullAssistSeconds`).
     mutating func raiseToFull(_ high: AssistStrengths) {
         steering = max(steering, high.steering); stability = max(stability, high.stability)
+        traction = max(traction, high.traction); abs = max(abs, high.abs)
         counterSteer = max(counterSteer, high.counterSteer)
     }
 }
@@ -67,7 +68,7 @@ struct PlayerDynamics: Sendable {
 
     /// Advances the car by one tick. With `controlled` false (spinning after a crash) the pedals and wheel are ignored.
     mutating func advance(_ car: inout VehicleState, input: PlayerInput, controlled: Bool, stats: CarStats,
-                          env: WheelEnvironment, assists: AssistStrengths, dt: Double) {
+                          env: WheelEnvironment, assists: AssistStrengths, fullAssists: AssistStrengths? = nil, dt: Double) {
         let p = stats.handling
         if gearbox == nil { gearbox = Gearbox(params: p) }
         let throttle = controlled ? input.throttle : 0
@@ -77,8 +78,8 @@ struct PlayerDynamics: Sendable {
         var strengths = assists
         if assistBoostLeft > 0 {
             assistBoostLeft = max(0, assistBoostLeft - dt)
-            strengths.raiseToFull(AssistStrengths(.init(steering: .high, stability: .high, traction: .high, abs: .high,
-                                                        counterSteer: .high), tuning: AssistTuning()))
+            strengths.raiseToFull(fullAssists ?? AssistStrengths(.init(steering: .high, stability: .high, traction: .high, abs: .high,
+                                                                       counterSteer: .high), tuning: AssistTuning()))
         }
         active = []
         kerbStrikeThisTick = env.kerbStrike
@@ -157,7 +158,7 @@ struct PlayerDynamics: Sendable {
                 (brakeR, lockedR) = limitBrake(demandBrake * (1 - shareF), peak: peakR, steering: steerAmount, p: p, assists: assists)
                 lockedOut = max(lockedOut, lockedR)
                 if handbrake {
-                    let cap = speed >= p.handbrakeMinSpeed ? 0.6 * peakR : peakR
+                    let cap = speed >= p.handbrakeMinSpeed ? p.handbrakeCapFraction * peakR : peakR
                     brakeR += min(p.massKg * p.handbrakeRearBrake, max(0, cap - brakeR))
                 }
             }
@@ -175,13 +176,13 @@ struct PlayerDynamics: Sendable {
             let limit = max(drivenPeak, 1)
             var over = drive / limit
             if over > 1, assists.traction > 0.01 {
-                let allowed = 1 + (1 - assists.traction) * 0.6
+                let allowed = 1 + (1 - assists.traction) * p.tractionAllowance
                 if over > allowed { drive = limit * allowed; over = allowed }
                 active.insert(.traction)
             }
             if over > 1 {
                 wheelSpinOut = min(over - 1, 1.5)
-                drive = limit * (1 - 0.15 * min(1, over - 1))
+                drive = limit * (1 - p.wheelspinDriveLoss * min(1, over - 1))
             } else {
                 wheelSpinOut = 0
             }
@@ -209,9 +210,9 @@ struct PlayerDynamics: Sendable {
             var moment = 0.0
             if assists.stability > 0.01, !handbrake, speed > 3 {
                 let limitSlip = 1.5707963267948966 + (p.minRearSlipLimit - 1.5707963267948966) * min(1, assists.stability / 0.9)
-                let excess = max(0, abs(alphaRear) - 0.5 * limitSlip) / (0.5 * limitSlip)
+                let excess = max(0, abs(alphaRear) - p.stabilityOnsetFraction * limitSlip) / (p.stabilityOnsetFraction * limitSlip)
                 if excess > 0 {
-                    moment = sign(alphaRear) * p.yawInertia * p.stabilityGain * assists.stability * 8 * min(excess, 2)
+                    moment = sign(alphaRear) * p.yawInertia * p.stabilityGain * assists.stability * p.stabilityMomentGain * min(excess, 2)
                     active.insert(.stability)
                 }
             }

@@ -34,8 +34,8 @@ import CoreTestSupport
         #expect(fx.penalties.isEmpty)
         #expect(fx.contactHappened)                      // chain and clean stretch break
         #expect(!sim.state.player.spinning)
-        #expect(sim.state.player.speedMps < limit - 0.01)            // the impulse took some speed (T-095)
-        #expect(sim.state.player.speedMps >= 0)
+        // The impulse took some speed (T-095) but a scrape is a glancing touch: the car keeps most of it.
+        #expect(sim.state.player.speedMps > 0 && sim.state.player.speedMps < 0.9 * (limit - 0.01))
     }
 
     @Test func r_drv_3_between_the_limits_is_a_crash_that_keeps_a_fraction_of_the_speed_and_spins() throws {
@@ -43,7 +43,11 @@ import CoreTestSupport
         let speed = c.scrapeMaxRelativeSpeedMps + 0.01
         var (sim, fx) = try hit(at: speed)
         #expect(fx.events.contacts.first?.severity == .crash)
-        #expect(sim.state.player.speedMps < speed)                   // impulse response replaced the retained fraction (T-095)
+        // Closed form for a central head-on hit on a parked car: v' = (M - e m) / (M + m) v. The corner contact puts some of the
+        // impulse into spin, so the car keeps at least that much, and a crash still costs it a good share of its speed.
+        let h = sim.driver.stats.handling
+        let central = (h.massKg - h.restitutionCar * h.trafficMassKg["hatchback"]!) / (h.massKg + h.trafficMassKg["hatchback"]!) * speed
+        #expect(sim.state.player.speedMps > central - 0.05 && sim.state.player.speedMps < 0.9 * speed)
         #expect(sim.state.player.spinning)
         #expect(fx.penalties.map(\.reason) == [.crash])
         #expect(fx.penalties.first?.timeSeconds == tuning.scoring.penalties.crashTimePenaltySeconds)
@@ -54,6 +58,23 @@ import CoreTestSupport
         #expect(sim.state.player.spinning)
         sim.tick(.neutral, count: 4)
         #expect(!sim.state.player.spinning)
+    }
+
+    @Test func a_glancing_hit_spins_the_car_less_than_a_head_on_one() throws {
+        // The graze overlaps the box edge by 5 cm, so the contact normal is sideways and there is no closing speed to turn into spin.
+        func yawRateAfterHit(sideOffset: Double) throws -> Double {
+            var sim = try runningSim(setup: driveSetup(mode: .timeTrial), tuning: tuning)
+            sim.placePlayer(Pose(position: Vec3(0, 0, -200), yaw: 0), speedMps: 12)
+            var other = parkedAhead(of: sim.state.player)
+            other.pose.position.x += sideOffset
+            var fx = DriveEffects()
+            sim.driver.resolveContacts(&sim.state.player, others: [other], tick: sim.state.tick, fx: &fx)
+            return abs(sim.driver.dynamics.yawRate)
+        }
+        let headOn = try yawRateAfterHit(sideOffset: 0)
+        let glancing = try yawRateAfterHit(sideOffset: 1.6)
+        #expect(headOn > 0.5)
+        #expect(glancing < 0.1 * headOn)
     }
 
     @Test func input_is_ignored_while_spinning() throws {
