@@ -59,6 +59,25 @@ extension Array where Element == GameEvent {
     var resets: [GameEvent.ResetReason] { compactMap { if case .playerReset(let r) = $0 { r } else { nil } } }
 }
 
+/// x^0.6 from square roots only (x^0.5 * x^0.125 = x^0.625, close enough for a bot).
+func pow3over5(_ x: Double) -> Double { let r = x.squareRoot(); return r * r.squareRoot().squareRoot() }
+
+/// Bot helper shared by the route bots: the steering input for a heading error (inverts the |u|^1.625 curve).
+func botSteer(error: Double) -> Double { (error > 0 ? -1 : 1) * min(1, pow3over5(abs(error) * 3)) }
+
+/// Slowest speed the bends ahead allow (0.55 g laterally), reachable with 5 m/s^2 of braking, looking 120 m ahead.
+func bendSpeedLimit(graph: RoadGraph, lane: LaneRef, progress: Double) -> Double {
+    var limit = Double.infinity
+    for d in stride(from: 20.0, through: 120.0, by: 20) {
+        guard let a = graph.pose(on: lane, atDistance: progress + d - 20),
+              let b = graph.pose(on: lane, atDistance: progress + d) else { break }
+        let curvature = max(abs(DMath.wrap(b.yaw - a.yaw)) / 20, 1e-4)
+        let corner = max(7, (0.55 * DMath.standardGravity / curvature).squareRoot())
+        limit = min(limit, (corner * corner + 2 * 5 * (d - 20)).squareRoot())
+    }
+    return limit
+}
+
 /// A test driver that steers along one lane of a road: pure pursuit with a look-ahead, gas up to a cruising speed.
 /// It tracks its own progress along the lane, so a nearby crossing road cannot confuse it.
 struct LaneFollower {
@@ -86,7 +105,14 @@ struct LaneFollower {
         guard let target = graph.pose(on: lane, atDistance: progress + lookAhead) else { return .neutral }
         let desired = DMath.atan2(-(target.position.x - here.x), -(target.position.z - here.z))
         let error = DMath.wrap(desired - player.pose.yaw)
-        return PlayerInput(steer: max(-1, min(1, -error * 2)), throttle: player.speedMps < cruise ? 0.6 : 0, brake: 0)
+        // T-095: the car now has slip and grip limits, so the bot (a) inverts the steering response curve
+        // (|u|^1.625) to get a proportional wheel, and (b) slows for bends: pure-pursuit curvature, 0.5 g lateral.
+        let magnitude = min(1, pow3over5(abs(error) * 3))
+        let cornerSpeed = bendSpeedLimit(graph: graph, lane: lane, progress: progress)
+        let targetSpeed = min(cruise, cornerSpeed)
+        let over = player.speedMps - targetSpeed
+        return PlayerInput(steer: (error > 0 ? -1 : 1) * magnitude,
+                           throttle: over < 0 ? 0.6 : 0, brake: over > 1.5 ? min(1, over / 6) : 0)
     }
 }
 

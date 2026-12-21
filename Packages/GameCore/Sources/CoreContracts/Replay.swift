@@ -7,8 +7,17 @@ import Foundation
 public enum SimulationVersion {
     /// M1 kinematic driving (vertical slice). Logs and ghosts written before the field existed decode as this.
     public static let m1 = 1
+    /// M2 single-track dynamic model (T-095, D-A24).
+    public static let m2 = 2
     /// The version this build simulates.
-    public static let current = 1
+    public static let current = m2
+}
+
+/// Why a stored `InputLog` cannot be re-simulated by this build. Callers treat it as "skip / not verifiable",
+/// never as corrupt data: the log stays stored unchanged (D-A25).
+public enum ResimulationRefusal: Error, Hashable, Sendable {
+    /// Recorded on other physics (`recorded` != `SimulationVersion.current`).
+    case simulationVersion(recorded: Int, current: Int)
 }
 
 /// A run's inputs, run-length encoded. With the `RunSetup` (seed) and the same tuning + route data, a
@@ -38,6 +47,15 @@ public struct InputLog: Hashable, Codable, Sendable {
     /// False when the log was recorded on other physics: callers must not re-simulate it (replay tests skip it,
     /// leaderboard plausibility rejects it).
     public var canResimulate: Bool { simulationVersion == SimulationVersion.current }
+
+    /// The inputs to re-simulate, or a typed refusal when the log was recorded on other physics. The one place
+    /// replay tests, the playtest harness and leaderboard plausibility should get inputs from a stored log.
+    public func inputsForResimulation() throws(ResimulationRefusal) -> [PlayerInput] {
+        guard canResimulate else {
+            throw .simulationVersion(recorded: simulationVersion, current: SimulationVersion.current)
+        }
+        return expanded()
+    }
 
     private enum CodingKeys: String, CodingKey { case setup, tickRate, dataFingerprint, simulationVersion, runs }
 

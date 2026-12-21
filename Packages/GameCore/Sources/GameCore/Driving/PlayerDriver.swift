@@ -11,6 +11,9 @@ struct PlayerDriver: Sendable {
     let penalties: ScoringTuning.Penalties
     let mode: GameMode
     let dt: Double
+    let assistLevels: DrivingAssists
+    let assistTuning: AssistTuning
+    private var surfaces: SurfaceProbe
 
     private(set) var dynamics = PlayerDynamics()
     private var spinSecondsLeft = 0.0
@@ -18,6 +21,7 @@ struct PlayerDriver: Sendable {
     private var wrongWaySeconds = 0.0
     private var stuckSeconds = 0.0
     private var barrierTouching = false
+    private var barrierClearSeconds = 0.0
     /// Outward normal of the barrier last touched; touching lasts while the car still heads into it.
     private var barrierNormal: Vec2?
     private var touching: [VehicleID] = []
@@ -34,9 +38,15 @@ struct PlayerDriver: Sendable {
         penalties = tuning.scoring.penalties
         mode = setup.mode
         dt = tuning.tickRate.dt
+        assistLevels = setup.effectiveAssists
+        assistTuning = tuning.controls.assists ?? AssistTuning()
+        surfaces = SurfaceProbe(tuning.world.surfaces ?? SurfaceTuning())
     }
 
     // MARK: Moving
+
+    /// A test seam moved the car: drop any slide so it starts from clean motion.
+    mutating func settleDynamics() { dynamics.settle() }
 
     /// Moves the car one tick: pedals, wheel, kerbs and blocks, wreck respawn.
     mutating func drive(_ car: inout VehicleState, input: PlayerInput, road: any RoadQuerying, tick: UInt64, fx: inout DriveEffects) {
@@ -60,7 +70,11 @@ struct PlayerDriver: Sendable {
             if spinSecondsLeft <= 0 { spinSecondsLeft = 0; car.spinning = false }
         }
         let before = car.pose
-        dynamics.advance(&car, input: input, controlled: spinSecondsLeft == 0, stats: stats, dt: dt)
+        let env = surfaces.sample(car, handling: stats.handling, road: road)
+        dynamics.advance(&car, input: input, controlled: spinSecondsLeft == 0, stats: stats, env: env,
+                         assists: AssistStrengths(assistLevels, tuning: assistTuning),
+                         fullAssists: AssistStrengths(.init(steering: .high, stability: .high, traction: .high, abs: .high, counterSteer: .high),
+                                                      tuning: assistTuning), dt: dt)
         if let y = RoadEdges.surfaceHeight(at: car.pose.position, size: car.size, road: road) { car.pose.position.y = y }
         resolveBarrier(&car, before: before, road: road, tick: tick, fx: &fx)
     }
@@ -68,11 +82,16 @@ struct PlayerDriver: Sendable {
     private mutating func resolveBarrier(_ car: inout VehicleState, before: Pose, road: any RoadQuerying, tick: UInt64,
                                          fx: inout DriveEffects) {
         guard let point = RoadEdges.offRoadPoint(car, road: road) else {
-            if let n = barrierNormal, dot(DMath.forward(yaw: car.pose.yaw) * car.speedMps, n) > 0 { return }
-            barrierTouching = false
-            barrierNormal = nil
+            if let n = barrierNormal, dot(Self.worldVelocity(car, dynamics: dynamics), n) > 0 { return }
+            // A real car rebounds and rubs the wall again: it only counts as a new contact after `barrierClearSeconds` clear of it.
+            barrierClearSeconds += dt
+            if barrierClearSeconds >= stats.handling.barrierClearSeconds {
+                barrierTouching = false
+                barrierNormal = nil
+            }
             return
         }
+        barrierClearSeconds = 0
         let taperN = RoadEdges.taperNormal(at: point, car: car, road: road)
         let n = taperN ?? RoadEdges.outwardNormal(at: point, car: car, road: road)
         if taperN == nil, crossesFinish(car, wallNormal: n, road: road) {
@@ -82,7 +101,7 @@ struct PlayerDriver: Sendable {
         }
         barrierNormal = n
         let f = DMath.forward(yaw: car.pose.yaw)
-        let velocity = f * car.speedMps
+        let velocity = Self.worldVelocity(car, dynamics: dynamics)
         let into = max(0, dot(velocity, n))
         let preImpactSpeed = abs(car.speedMps)
         let slide = velocity - n * into
@@ -94,12 +113,34 @@ struct PlayerDriver: Sendable {
         } else if taperN != nil, retrySlide(&moved, n: n, road: road) {
             car.pose.position = moved.pose.position
         } else {
-            car.pose = Pose(position: before.position, yaw: before.yaw)
+            // Blocked: stay where the car was but let it turn (the wheel can free the nose), and scrub speed.
+            car.pose.position = before.position
+            car.speedMps *= stats.handling.barrierScrub
+            dynamics.scrub(stats.handling.barrierScrub)
         }
-        car.speedMps = dot(slide, f)
-        if !barrierTouching, into > 0 {
-            applyContact(&car, other: .barrier, relativeSpeedMps: into, preImpactSpeed: preImpactSpeed,
-                         at: point, tick: tick, fx: &fx)
+        if into > 0 {
+            var closing = into
+            if taperN != nil || into <= contact.scrapeMaxRelativeSpeedMps {
+                // A scrape (and any angled lane-drop kerb, D-A19) slides the car along the wall at the speed it keeps
+                // along it, without the spin an impulse would add: a held lane survives a rub. Harder hits are impulses.
+                if taperN == nil, barrierTouching, into <= stats.handling.barrierRubMaxSine * max(abs(car.speedMps), 1e-6) {
+                    // Already rubbing at a shallow angle (a head-on hit still stops the car): the wall has taken its share on the first touch; a held wheel then only rubs (friction).
+                    car.speedMps *= max(0, 1 - stats.handling.barrierRubDecayPerSecond * dt)
+                } else {
+                    car.speedMps = dot(slide, f)
+                }
+                dynamics.guideAlong(&car)
+            } else {
+                // The wall takes the car's momentum along its normal (restitution) and some along its face (friction),
+                // and the offset of the contact point spins the car. Closing speed, not total speed, sizes the hit.
+                closing = dynamics.applyImpulse(&car, at: Plan.xz(point), normal: n, otherVelocity: .zero, otherMass: nil,
+                                                restitution: stats.handling.restitutionWall,
+                                                friction: stats.handling.frictionWall, p: stats.handling)
+            }
+            if !barrierTouching {
+                applyContact(&car, other: .barrier, relativeSpeedMps: closing, preImpactSpeed: preImpactSpeed,
+                             at: point, tick: tick, fx: &fx)
+            }
         }
         barrierTouching = true
     }
@@ -124,25 +165,52 @@ struct PlayerDriver: Sendable {
 
     // MARK: Contact
 
-    /// Tests the car against other vehicles (traffic and police, sorted by id). New overlaps become contacts.
+    /// Tests the car against other vehicles (traffic and police, sorted by id). New overlaps become contacts; the
+    /// car takes an impulse along the contact normal (the other vehicle is pushed by `TrafficModel.applyContact`).
     mutating func resolveContacts(_ car: inout VehicleState, others: [VehicleState], tick: UInt64, fx: inout DriveEffects) {
         var nowTouching: [VehicleID] = []
+        let p = stats.handling
         for other in others {
-            guard let push = FootprintBox(car).pushOut(of: FootprintBox(other)) else { continue }
+            let box = FootprintBox(car)
+            guard let push = box.pushOut(of: FootprintBox(other)) else { continue }
             nowTouching.append(other.id)
             let preSpeed = car.speedMps
             car.pose.position.x += push.x
             car.pose.position.z += push.y
-            if touching.contains(other.id) || car.spinning || wreck != nil { continue }
-            let mine = DMath.forward(yaw: car.pose.yaw) * preSpeed
+            let length = (push.x * push.x + push.y * push.y).squareRoot()
+            guard length > 1e-9 else { continue }
+            // Normal from the car into the other vehicle; contact point = the car's corner deepest along it.
+            let into = Vec2(-push.x / length, -push.y / length)
+            if wreck != nil { continue }
+            let corner = deepestCorner(of: box, along: into)
             let theirs = DMath.forward(yaw: other.pose.yaw) * other.speedMps
-            let rel = mine - theirs
-            let relative = (rel.x * rel.x + rel.y * rel.y).squareRoot()
-            applyContact(&car, other: .vehicle(other.id), relativeSpeedMps: relative, preImpactSpeed: abs(preSpeed),
+            let closing = dynamics.applyImpulse(&car, at: corner, normal: into, otherVelocity: theirs,
+                                                otherMass: p.mass(of: other.kind, size: other.size),
+                                                restitution: p.restitutionCar, friction: p.frictionCar, p: p)
+            if touching.contains(other.id) || car.spinning || closing <= 0 { continue }
+            applyContact(&car, other: .vehicle(other.id), relativeSpeedMps: closing, preImpactSpeed: abs(preSpeed),
                          at: car.pose.position, tick: tick, fx: &fx)
-            if case .traffic = other.kind { fx.trafficContacts.append((other.id, relative)) }
+            if case .traffic = other.kind { fx.trafficContacts.append((other.id, closing)) }
         }
         touching = nowTouching
+    }
+
+    private func deepestCorner(of box: FootprintBox, along n: Vec2) -> Vec2 {
+        var best = box.centre
+        var bestDepth = -Double.infinity
+        for lx in [-1.0, 1.0] {
+            for ly in [-1.0, 1.0] {
+                let c = box.centre + box.forward * (lx * box.halfLength) + box.right * (ly * box.halfWidth)
+                let depth = dot(c - box.centre, n)
+                if depth > bestDepth { bestDepth = depth; best = c }
+            }
+        }
+        return best
+    }
+
+    /// Velocity of the car's centre in the world plane (forward speed plus sideways slide).
+    static func worldVelocity(_ car: VehicleState, dynamics: PlayerDynamics) -> Vec2 {
+        DMath.forward(yaw: car.pose.yaw) * car.speedMps - DMath.right(yaw: car.pose.yaw) * dynamics.vy
     }
 
     private mutating func applyContact(_ car: inout VehicleState, other: GameEvent.Contact.Other, relativeSpeedMps: Double,
@@ -158,13 +226,14 @@ struct PlayerDriver: Sendable {
         case .scrape:
             break
         case .crash:
-            car.speedMps *= contact.crashSpeedRetainedFraction
             car.spinning = true
-            spinSecondsLeft = contact.crashSpinSeconds
+            spinSecondsLeft = stats.handling.controlLossSeconds
+            dynamics.noteCrash(seconds: stats.handling.postCrashAssistSeconds + stats.handling.controlLossSeconds)
             fx.crashes += 1
             addPenalty(.crash, seconds: penalties.crashTimePenaltySeconds, tick: tick, fx: &fx)
         case .wreck:
             car.speedMps = 0
+            dynamics.settle()
             car.spinning = true
             wreck = PendingRespawn(secondsLeft: contact.wreckRespawnDelaySeconds,
                                    speedMps: preImpactSpeed * contact.wreckRespawnSpeedFraction)
@@ -226,9 +295,11 @@ struct PlayerDriver: Sendable {
         stuckSeconds = 0
         barrierTouching = false
         barrierNormal = nil
+        barrierClearSeconds = 0
         touching = []
         prompts = .none
         dynamics.stop()
+        surfaces.reset()
     }
 
     /// Nearest lane centre of the carriageway the car is on, facing the route direction. On a side road, the

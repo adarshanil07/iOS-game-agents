@@ -49,9 +49,9 @@ struct AutopilotPort {
         guard let target = road.pose(on: lane, atDistance: best + 8) else { return fullBrake }
         let desired = DMath.atan2(-(target.position.x - p.x), -(target.position.z - p.z))
         let error = DMath.wrap(desired - player.pose.yaw)
-        let steer = max(-1, min(1, -error * 2))
+        let steer = botSteer(error: error)          // T-095: inverts the steering response curve
         let limitMph = min(road.speedLimitMph(on: roadID, atDistance: best), road.speedLimitMph(on: roadID, atDistance: best + 40))
-        let cruise = min(cruiseCap, Double(limitMph) / mphPerMps * cruiseFactor)
+        let cruise = min(cruiseCap, Double(limitMph) / mphPerMps * cruiseFactor, bendSpeedLimit(graph: road, lane: lane, progress: best))
         var input = PlayerInput(steer: steer, throttle: player.speedMps < cruise ? 0.7 : 0, brake: 0)
         if player.speedMps > cruise + 1 { input.throttleQ = 0; input.brakeQ = 128 }
         let stopping = player.speedMps * player.speedMps / 12
