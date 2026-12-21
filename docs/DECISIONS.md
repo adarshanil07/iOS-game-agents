@@ -173,3 +173,6 @@ A player whose lane ends may be held by traffic for at most 4.5 s (about 100 m a
 
 ## D-P23 T-121 adds GeometryError.incomplete in Geometry/RouteWorldBuilder.swift (2026-12-21, producer)
 A small, sanctioned cross-path edit: geometryOrThrow throws `.incomplete` when geometry is incomplete without a cancellation, so the preview shows "Failed" rather than "Loading". The Geometry owner (gameplay-engineer) is informed through this note.
+
+## D-P24 Seed 777 outer-lane scrape (2026-12-21, producer)
+The harmless-scrape bound stays at 1.5 m/s. T-120 looks for the root cause after the escape-pose isVisible fix. If the scrape can't be fixed without hurting the fair-merge holds, the withKnownIssue stays for M2, with the measured speed recorded, and goes back to the balancer in M3.

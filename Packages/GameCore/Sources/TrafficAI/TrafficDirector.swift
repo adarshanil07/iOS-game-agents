@@ -81,6 +81,7 @@ public struct TrafficDirector: TrafficModel {
         updateSpeeds(world, config: config, dt: dt)
         move(world, config: config, dt: dt)
         despawn(world, config: config, events: &events)
+        ensureJoints(world)
         for k in frames.indices { spawn(world, config: config, frame: frames[k], ids: &ids, rng: &rng, events: &events) }
         ensureJoints(world)
         moveOutOfEndingLanes(world, config: config)
