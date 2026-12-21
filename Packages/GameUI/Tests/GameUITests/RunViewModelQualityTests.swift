@@ -90,8 +90,9 @@ import Testing
         model.frame(dt: 0.5)
         #expect(model.session.input.steer < -0.9)
         model.pause()
+        model.resume()
         model.frame(dt: 0.1)
-        #expect(model.processor.frame(dt: 0.1).steer == 0)
+        #expect(model.session.input.steer == 0)
     }
 
     @Test func releasingOneOfTwoHeldSteerButtonsAppliesTheOther() throws {

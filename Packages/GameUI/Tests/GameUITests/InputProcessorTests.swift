@@ -88,6 +88,10 @@ import Testing
 }
 
 @MainActor @Suite struct AccessibilitySteerTests {
+    func make(auto: Bool = false) throws -> InputProcessor {
+        InputProcessor(config: .init(try TestData.tuning().controls, autoThrottle: auto))
+    }
+
     @Test func adjustableStepsClampAndCentre() throws {
         let model = RunViewModel(session: PreviewRunSession(), tuning: try TestData.tuning(),
                                  settings: SettingsModel(store: InMemorySaveStore()), tutorialEnabled: false)
