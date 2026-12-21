@@ -24,8 +24,18 @@ public struct HUDSnapshot: Hashable, Sendable {
     public var nearestTrafficAheadMetres: Int?
     /// The car `nearestTrafficAheadMetres` measures to, so GameWorld can ring it.
     public var nearestTrafficAhead: VehicleID?
+    /// Player's gear from `VehicleDynamicsState.gear` (-1 reverse, 0 neutral, 1... forward); 0 when the player
+    /// has no dynamics state (T-122 C12).
+    public var gear: Int
+    /// Engine speed for the rev counter, `rpm / redlineRpm` clamped to 0...1; 0 without dynamics or without a
+    /// redline (T-122 C12).
+    public var rpmFraction: Double
+    /// Points of the drift in progress (`ScoreState.drift`), nil when not drifting (T-122 C12).
+    public var driftScore: Int?
 
-    public init(state: RunState, mphPerMps: Double) {
+    /// - Parameter redlineRpm: the player's car redline from tuning (`cars.json` gearbox `redlineRpm`); nil keeps
+    ///   `rpmFraction` at 0 (callers written before C12).
+    public init(state: RunState, mphPerMps: Double, redlineRpm: Double? = nil) {
         phase = state.phase
         speedMph = Int((state.player.speedMps * mphPerMps).rounded())
         limitMph = state.route.speedLimitMph
@@ -43,6 +53,15 @@ public struct HUDSnapshot: Hashable, Sendable {
         let ahead = HUDSnapshot.nearestTrafficAhead(of: state.player, in: state.vehicles)
         nearestTrafficAhead = ahead?.id
         nearestTrafficAheadMetres = ahead.map { Int($0.distance.rounded()) }
+        gear = state.player.dynamics?.gear ?? 0
+        rpmFraction = HUDSnapshot.rpmFraction(rpm: state.player.dynamics?.rpm, redlineRpm: redlineRpm)
+        driftScore = state.score.drift?.points
+    }
+
+    /// Pure helper behind `rpmFraction`: `rpm / redlineRpm` clamped to 0...1, 0 for missing or invalid inputs.
+    public static func rpmFraction(rpm: Double?, redlineRpm: Double?) -> Double {
+        guard let rpm, let redlineRpm, redlineRpm > 0, rpm.isFinite else { return 0 }
+        return min(max(rpm / redlineRpm, 0), 1)
     }
 
     /// Pure helper behind `nearestTrafficAheadMetres`; ties go to the lower id (vehicles are sorted by id).
