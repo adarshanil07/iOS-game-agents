@@ -10,17 +10,33 @@ public struct InputProcessor: Sendable {
         public var recentreOnRelease: Bool
         public var returnToCentreSeconds: Double
         public var autoThrottle: Bool
+        /// Steering sensitivity from Settings. Read only through `clampedSensitivity`, so a bad value (a tampered
+        /// save that slipped past repair, a future bug) can never reach the steer maths. It scales the touch
+        /// mapping only: the `PlayerInput` sent to the simulation stays in -1...1 for every player, so it does not
+        /// change ranked validity and is not part of `RunSetup`.
+        public var sensitivity: Double
         public init(fullLockDragPoints: Double, deadZonePoints: Double, recentreOnRelease: Bool,
-                    returnToCentreSeconds: Double, autoThrottle: Bool) {
+                    returnToCentreSeconds: Double, autoThrottle: Bool, sensitivity: Double = 1.0) {
             self.fullLockDragPoints = fullLockDragPoints; self.deadZonePoints = deadZonePoints
             self.recentreOnRelease = recentreOnRelease; self.returnToCentreSeconds = returnToCentreSeconds
-            self.autoThrottle = autoThrottle
+            self.autoThrottle = autoThrottle; self.sensitivity = InputProcessor.clampedSensitivity(sensitivity)
         }
-        public init(_ t: ControlsTuning, autoThrottle: Bool) {
+        public init(_ t: ControlsTuning, autoThrottle: Bool, sensitivity: Double = 1.0) {
             self.init(fullLockDragPoints: t.dragSteer.fullLockDragPoints, deadZonePoints: t.dragSteer.deadZonePoints,
                       recentreOnRelease: t.dragSteer.recentreOnRelease,
-                      returnToCentreSeconds: t.dragSteer.returnToCentreSeconds, autoThrottle: autoThrottle)
+                      returnToCentreSeconds: t.dragSteer.returnToCentreSeconds, autoThrottle: autoThrottle,
+                      sensitivity: sensitivity)
         }
+    }
+
+    /// The range input will ever apply, whatever the save or tuning says.
+    public static let sensitivityRange: ClosedRange<Double> = 0.5...2.0
+    public static let standardSensitivity = 1.0
+
+    /// Non-finite or <= 0 becomes 1.0; anything else is clamped to `sensitivityRange`. No integer conversion.
+    public static func clampedSensitivity(_ value: Double) -> Double {
+        guard value.isFinite, value > 0 else { return standardSensitivity }
+        return min(max(value, sensitivityRange.lowerBound), sensitivityRange.upperBound)
     }
 
     public var config: Config
@@ -35,6 +51,7 @@ public struct InputProcessor: Sendable {
     /// Finger is down at horizontal offset `points` from where it touched (right positive).
     public mutating func drag(offsetPoints points: Double) { dragOffset = points.isNaN ? 0 : points }
     public mutating func endDrag() { dragOffset = nil }
+    public mutating func setSensitivity(_ value: Double) { config.sensitivity = Self.clampedSensitivity(value) }
     public mutating func setGas(_ held: Bool) { gas = held }
     public mutating func setBrake(_ held: Bool) { brake = held }
     /// Edge-triggered: reported on the next `frame` only.
@@ -48,7 +65,7 @@ public struct InputProcessor: Sendable {
         let mag = abs(offsetPoints)
         guard mag > config.deadZonePoints else { return 0 }
         let span = max(config.fullLockDragPoints - config.deadZonePoints, 0.0001)
-        let v = min((mag - config.deadZonePoints) / span, 1)
+        let v = min((mag - config.deadZonePoints) / span * clampedSensitivity(config.sensitivity), 1)
         return offsetPoints < 0 ? -v : v
     }
 

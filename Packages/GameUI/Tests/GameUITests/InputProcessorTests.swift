@@ -111,4 +111,37 @@ import Testing
         #expect(model.accessibilitySteer == 0)
         #expect(!model.processor.isGasHeld)
     }
+
+    @Test(arguments: [Double.nan, .infinity, -.infinity, 0, -1, -0.0])
+    func badSensitivityBecomesStandard(bad: Double) {
+        #expect(InputProcessor.clampedSensitivity(bad) == 1.0)
+    }
+
+    @Test func hugeAndTinySensitivityClamp() {
+        #expect(InputProcessor.clampedSensitivity(1e308) == 2.0)
+        #expect(InputProcessor.clampedSensitivity(1e-308) == 0.5)
+        #expect(InputProcessor.clampedSensitivity(1.25) == 1.25)
+    }
+
+    @Test func steerStaysFiniteAndInRangeWithHostileConfig() throws {
+        var p = try make()
+        for bad in [Double.nan, 1e308, -1e308, .infinity, 0] {
+            p.config.sensitivity = bad   // bypasses the setter on purpose: steerValue must re-clamp
+            p.drag(offsetPoints: 40)
+            let steer = p.frame(dt: 1 / 60).steer
+            #expect(steer.isFinite && abs(steer) <= 1)
+        }
+        p.setSensitivity(.nan)
+        #expect(p.config.sensitivity == 1.0)
+        p.setSensitivity(1e308)
+        #expect(p.config.sensitivity == 2.0)
+    }
+
+    @Test func sensitivityScalesSteerAfterTheDeadZone() throws {
+        var p = try make()
+        p.drag(offsetPoints: 34)   // (34-4)/(64-4) = 0.5 at sensitivity 1
+        p.setSensitivity(1.0); let base = p.frame(dt: 1 / 60).steer
+        p.setSensitivity(1.5); let quick = p.frame(dt: 1 / 60).steer
+        #expect(abs(base - 0.5) < 0.01 && abs(quick - 0.75) < 0.01)
+    }
 }

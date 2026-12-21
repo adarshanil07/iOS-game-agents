@@ -50,7 +50,7 @@ private final class RecordingSession: RunSessionDriving {
         #expect(mix.preset == nil)
     }
 
-    @Test func graphicsChoiceCallsSetQualityWithResolvedTier() {
+    @Test func qualityApplierPassesResolvedTierToTheSession() {
         let session = RecordingSession()
         var s = PlayerSettings.defaults
         QualityApplier.apply(s, to: session, deviceTier: .high)
@@ -60,6 +60,24 @@ private final class RecordingSession: RunSessionDriving {
         QualityApplier.apply(s, to: session, deviceTier: .low, thermalDowngrade: true)
         #expect(session.qualities.map(\.tier) == [.high, .low, .low])
         #expect(session.qualities[2].reduceMotion && !session.qualities[2].motionBlurEnabled)
+    }
+
+    @Test func offListValuesGetARowInThePicker() {
+        #expect(GameplaySettingsSections.choices([0.8, 1.0, 1.25], including: 1.1) == [0.8, 1.0, 1.25, 1.1])
+        #expect(GameplaySettingsSections.choices([0.8, 1.0], including: 1.0) == [0.8, 1.0])
+        #expect(GameplaySettingsSections.choices(["dragSteer"], including: "gone") == ["dragSteer", "gone"])
+    }
+
+    @Test func gameConfigPassesSteeringOptionsToSaveLimits() throws {
+        let config = try GameConfig.load(TuningLoader(source: .directory(TestData.tuningURL)))
+        let limits = try config.saveLimits()
+        #expect(limits.steeringSchemes == Set(config.steering.schemes) && config.steering == SteeringOptions.fallback)
+        #expect(limits.sensitivityOptions == config.steering.sensitivities)
+    }
+
+    @Test func deviceTierFollowsMemory() {
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 4 << 30) == .low)
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 8 << 30) == .high)
     }
 
     @Test func sensitivityNamesAreDistinct() {

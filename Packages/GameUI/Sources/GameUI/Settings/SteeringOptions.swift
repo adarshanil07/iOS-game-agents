@@ -1,6 +1,7 @@
 // Owner: platform-ui-engineer. The steering and assist choices Settings offers, read from controls.json (T-104).
 import CoreContracts
 import Foundation
+import SwiftUI
 
 /// `controls.json: schemes`, `steeringM2.sensitivityOptions`, `assistsSetting.options`. A separate typed view so
 /// Settings does not need `ControlsTuning` to grow; the shell passes `.fallback` until it loads the file.
@@ -48,5 +49,15 @@ public struct SteeringOptions: TuningFile, Hashable {
         case .low: "Low"
         case .high: "High"
         }
+    }
+}
+
+private struct SteeringOptionsKey: EnvironmentKey { static let defaultValue = SteeringOptions.fallback }
+
+extension EnvironmentValues {
+    /// The steering choices loaded from controls.json; the shell sets it, previews get `.fallback`.
+    var steeringOptions: SteeringOptions {
+        get { self[SteeringOptionsKey.self] }
+        set { self[SteeringOptionsKey.self] = newValue }
     }
 }
