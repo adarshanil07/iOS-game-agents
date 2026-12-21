@@ -879,3 +879,33 @@ acceptance:
 - r1s1 rebuilt as formatVersion 2: the whole Charlie Brown's roundabout ring and its slip roads, paired carriageways, scenery roads that don't end in slabs, junction polygons, edge bands (shoulder, kerb, verge, barrier, central reservation), structures (flyover, underpass) and terrain
 - Checks against OSM for each feature in GDD §12 roads; name audit fails closed as before; attribution present
 - A route render check: the pipeline writes a top-down PNG of r1s1 to docs/reports/screens/T-097-r1s1-topdown.png
+
+## T-100 Road mesher v2 (junction surfaces, edge bands, structures, terrain) within the draw budget
+owner: gameplay-engineer · status: doing
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/{RouteGeometry,JunctionSurface}*, docs/reports/T-100-*.md, docs/reports/screens/T-100-*
+depends: T-097 (branch t100-mesher starts from it)
+spec: docs/reports/T-092-technical-architect.md §2-3; GDD §12 roads; docs/ART_STYLE.md; Resources/Materials manifest (T-106)
+acceptance:
+- Meshes r1s1 v2: junction polygons, cross-section sweep (shoulder, kerb, verge, barrier, reservation), flyover decks and piers, underpass walls, terrain; closes T-076/T-078 gaps
+- Worst-case draw estimate at every RunSession preset ≤ 150 (merge materials per tile; no test loosened); triangles within budget
+- Uses T-106 PBR materials where a loader exists, else flat colours matching ART_STYLE
+- Close-up screenshot of Charlie Brown's with UI hidden, looked at and described in the report
+
+## T-099 Handling tuning keys for constants in the new driving model
+owner: game-designer · status: doing
+paths: data/tuning/cars.json, data/tuning/controls.json, docs/reports/T-099-game-designer.md
+depends: T-095 review
+acceptance:
+- Keys exist for every constant listed in the T-095 review item 7 plus gearbox, drift, steerBoostAtSpeed, trafficMassKg, with values equal to today's code defaults unless the GDD says otherwise
+- Dead keys crashSpeedRetainedFraction and crashSpinSeconds removed or marked; drift-entry target window decided (sign off or change)
+
+## T-098 RoadNetwork v2: edges, junction surfaces, surface/barrier queries; lane offsets at corners
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-098-*.md
+depends: T-095, T-097, T-100
+spec: docs/reports/T-092-technical-architect.md §2, §5 (T-098); CoreContracts RouteDataV2, Subsystems surface(at:)/barrier(near:)
+acceptance:
+- RoadNetwork reads v2 edges and junction polygons; implements surface(at:) and barrier(near:) (incl. BarrierKind.island); graph routes through junction polygons
+- Offset lane lines are mitred/arc-filled at corners: a test asserts the max step between consecutive samples of every offset lane on r1s1 stays under a bound (the rt06 d=256.6 11.8° kink no longer jumps 0.7 m); TrafficAI's limitedSideways cap never fires on r1s1 in a 5-minute sim (count it)
+- limitedSideways threshold comment/constant agree (100 m vs "over a metre"), with a 2-5 m move test (T-095 review shoulds)
+- DrivingKerbTests through-street count updated with the designer's call for the v2 ring

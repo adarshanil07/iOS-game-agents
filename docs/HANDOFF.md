@@ -1,29 +1,15 @@
-# Handoff: Milestone 1 to internal TestFlight
-Owner: producer · Written 2026-12-20 about 07:35. Statuses live in docs/TASKS.md.
+# Handoff (producer) · updated 2026-12-21 00:40
+Resume: read this, docs/TASKS.md, docs/DECISIONS.md (D-P18 = user's direction and defaults), docs/LESSONS.md; continue M2 as producer.
+M1 build 509168 is on internal TestFlight. Nothing may be uploaded, bought or published; the user uploads builds from Xcode Organizer.
 
-## Resume
-Say "continue". Look at each worktree in `.claude/worktrees/` first (`git log`, `git status`); commit anything left over. Builds need `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+## On main
+T-090 tuning, T-091 art style, T-092 audit, T-093 contracts, T-106 materials. T-098 planned.
 
-## State
-- The build for internal TestFlight is on `main` and pushed. Gate passed on a41eded (clean build, quiet Mac); QA (T-032) passed; security approved 61a46c4 and later commits that only touch docs/.
-- **Nothing has been uploaded.** The only thing missing is the user's signing decision.
-
-## Left before the upload
-1. **The user decides App Store signing (D-P17, open).** Options: docs/release/testflight.md, "Two ways forward on App Store signing". Do not add `-allowProvisioningUpdates` before that. If it is approved, the script change needs a code and security review.
-2. `scripts/testflight.sh archive`; check that `grep -ac /Users/ <archived app>/LondonDrive` prints 0; then `upload <full commit hash>` (allowed by D-P16: internal testers only).
-3. If Apple rejects the iPad settings (ITMS-90474), see T-081.
-4. The user creates an internal tester group in App Store Connect (none yet) and adds themselves.
-5. After the upload: the user revokes the `londondrive-upload` key; delete the .p8 from this Mac.
-
-## Next after the upload
-T-080 (memory grows about 15 MB per run) before anyone outside the team; then T-075, T-078, T-079, T-082 and the older follow-ups in docs/TASKS.md.
-
-## Decisions waiting for the user
-- A run takes about 4:30; the GDD aims for 2 to 3 minutes (T-070 F3). docs/MONETIZATION.md line 91 (200 Coin bonus, 2 to 3 minute run) follows from that choice.
-- The public history holds real shop names (R-19): make the repository private or rewrite the history.
-- Before external testers: public name, privacy policy, contact address, T-065, T-066.
-
-## Operating notes
-- At most 3 agents at once, each with its own simulator. Run the deciding gate alone, from a clean build.
-- QA and review agents stop at 60 turns, engineers at 80: ask for the report early and split long jobs.
-- Agents without a shell (game-designer) cannot wait for a worktree: create it first. The producer commits their work.
+## In flight (check each worktree's `git log -3` and `git status` first; commit leftovers)
+1. **T-095 physics** `.claude/worktrees/agent-a30cf27b7842b18cd`: fix round e9cee0e gate PASS; code review APPROVED (2 shoulds folded into T-098). Pending when this was written: architect commit for SimulationVersion 2 + C9 M1-replay handling. Then: merge main in, run `SIM="iPhone 17 Pro" scripts/gate.sh` ALONE, merge `--no-ff`, mark T-095 done.
+2. **T-099 handling keys** `.claude/worktrees/t099-handling`: designer edits JSON (no shell). Producer: `python3 -m json.tool` each file, commit, gate, merge (after T-095 merges so keys are read).
+3. **T-100 mesher** `.claude/worktrees/t100-mesher` (branch from T-097 map v2 + T-097b tests): engineer running. Needs draw estimate ≤150 at all presets. When done: code review, look at docs/reports/screens/T-100-charlie-browns.png, then merge T-097 branch + T-100 together after T-095 is on main (DrivingKerbTests 5-vs-4 through streets needs a decision; see T-098).
+## Next
+T-098 RoadNetwork v2 → T-101 traffic on v2 → T-103 scoring depth/HUD → T-104 settings → T-112 audit → QA (T-032-style) → release-manager archive for the user to upload.
+## Rules of thumb
+Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 turns: brief them to report early. Clear ~/Library/Developer/Xcode/DerivedData if disk < 4 GB.
