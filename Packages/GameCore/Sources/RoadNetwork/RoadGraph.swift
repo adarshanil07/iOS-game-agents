@@ -29,6 +29,12 @@ public struct RoadGraph: RoadQuerying {
     let solidPoints: ContiguousArray<Vec2>
     let solidGrid: SpatialGrid
     let opposing: [RoadID: [RoadID]]
+    let junctionAreas: ContiguousArray<JunctionArea>
+    let junctionPoints: ContiguousArray<Vec2>
+    let junctionIslands: ContiguousArray<IslandArea>
+    let junctionGrid: SpatialGrid
+    let barrierSegs: ContiguousArray<BarrierSeg>
+    let barrierGrid: SpatialGrid
 
     /// Builds the graph. Throws `RoadGraphError` for an empty route or inconsistent data.
     public init(sections: [RouteSectionData]) throws {
@@ -43,6 +49,8 @@ public struct RoadGraph: RoadQuerying {
         laneOffsets = built.laneOffsets; roadGrid = built.roadGrid
         solids = built.solids; solidPoints = built.solidPoints; solidGrid = built.solidGrid
         opposing = built.opposing
+        junctionAreas = built.junctionAreas; junctionPoints = built.junctionPoints; junctionIslands = built.junctionIslands
+        junctionGrid = built.junctionGrid; barrierSegs = built.barrierSegs; barrierGrid = built.barrierGrid
     }
 
     /// Decodes one route file (`data/routes/<section>.route.json`) and builds the graph.
