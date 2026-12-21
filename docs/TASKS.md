@@ -900,7 +900,7 @@ acceptance:
 - Dead keys crashSpeedRetainedFraction and crashSpinSeconds removed or marked; drift-entry target window decided (sign off or change)
 
 ## T-098 RoadNetwork v2: edges, junction surfaces, surface/barrier queries; lane offsets at corners
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Sources/TrafficAI/TrafficDirector+LaneChange.swift, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-098-*.md
 depends: T-095, T-097, T-100
 spec: docs/reports/T-092-technical-architect.md §2, §5 (T-098); CoreContracts RouteDataV2, Subsystems surface(at:)/barrier(near:)
@@ -950,7 +950,7 @@ acceptance:
 - Review shoulds from T-100: JunctionSurfaceMesher.swift:17/:33 asserts in DEBUG, or a test proves, that every island hole gets bridged. Callers throw away partial geometry when :64 is cancelled.
 
 ## T-098b Resolve the two GameCore tests T-098 regressed, and add the r1s1 cap probe
-owner: qa-engineer · status: doing
+owner: qa-engineer · status: done
 paths: Packages/GameCore/Tests/GameCoreTests/**, docs/reports/T-098b-qa-engineer.md (on branch worktree-agent-af0b01421bfb70c47)
 depends: T-098
 spec: docs/reports/T-098-gameplay-engineer.md; docs/GDD.md (lane drop, fair merge)
@@ -960,7 +960,7 @@ acceptance:
 - The r1s1 limitedSideways probe counts 0 firings over 300 s on seeds 1-3.
 
 ## T-117 Sky HDRs + street furniture props (ART_STYLE M3-A2 + the sky half of M3-A3)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/sky/**, Assets/Source/props/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Sky/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Props/**, docs/CREDITS.md (rows for this task only), docs/reports/T-117-art-audio.md
 depends: T-106
 spec: docs/ART_STYLE.md §Lighting, §5 M3-A2, palette
