@@ -849,7 +849,7 @@ acceptance:
 - Name audit clean; security-compliance approves licences
 
 ## T-112 Name audit scans image metadata only (blocks next TestFlight verify)
-owner: release-manager · status: todo
+owner: release-manager · status: done
 paths: the Audit.swift used by scripts/testflight.sh and its tests, scripts/testflight.sh (allowlist clause only)
 depends: T-106
 spec: docs/reports/T-106-security-compliance.md F1
