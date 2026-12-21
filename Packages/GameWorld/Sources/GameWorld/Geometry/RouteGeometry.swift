@@ -4,6 +4,10 @@ import simd
 
 struct RouteGeometry: Sendable {
     var sink = TileSink()
+    /// False when the build was cancelled part way: the geometry is partial and must be thrown away.
+    var isComplete = true
+    /// Island holes of junction surfaces that found no bridge (T-116; a test proves it is 0 on r1s1).
+    var unbridgedIslands = 0
     var counts = Counts()
     /// Signs and cameras that are placed as USDZ models by the scene, not merged into tiles.
     var placements: [Placement] = []
@@ -114,13 +118,13 @@ struct RouteGeometry: Sendable {
         terrain = route.terrain
         let ribbons = Self.joinedRibbons(route.roads)
         for (i, road) in route.roads.enumerated() {
-            if Task.isCancelled { return }
+            if Task.isCancelled { isComplete = false; return }
             guard let ribbon = ribbons[i], !road.lanes.isEmpty, Self.isLowSurface(road) else { continue }
             clipper.add(owner: i, priority: Self.priority(road, index: i), ribbon: ribbon, halfWidth: road.lanes.reduce(0) { $0 + $1.widthMetres } / 2)
         }
         for (i, road) in route.roads.enumerated() {
             // A cancelled load stops here with a partial result; RunSession.load checks cancellation right after the build.
-            if Task.isCancelled { return }
+            if Task.isCancelled { isComplete = false; return }
             addRoad(road, index: i, ribbon: ribbons[i])
         }
         for add in Self.laneAdds(route.roads) {
