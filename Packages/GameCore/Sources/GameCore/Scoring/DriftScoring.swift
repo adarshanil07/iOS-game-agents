@@ -2,7 +2,7 @@
 // drift live in the dynamics (`cars.json: handling.drift`); this file only scores `VehicleDynamicsState.isDrifting`.
 import CoreContracts
 
-/// Scoring numbers for drifts. Proposed for `scoring.json: driftM2`; `.standard` is used until the designer adds them.
+/// Scoring numbers for drifts. From `scoring.json: driftM2` (GDD 12.5.1).
 public struct DriftRules: Decodable, Sendable, Equatable {
     /// Points per second at the reference angle and speed (before the chain multiplier).
     public var pointsPerSecond: Double
@@ -16,8 +16,9 @@ public struct DriftRules: Decodable, Sendable, Equatable {
     /// Rear slip beyond this is a spin: the drift is lost.
     public var spinLimitDeg: Double
 
-    public static let standard = DriftRules(pointsPerSecond: 40, referenceAngleDeg: 20, angleFactorMin: 0.5, angleFactorMax: 2,
-                                            referenceSpeedMps: 20, speedFactorMax: 2, minSeconds: 0.4, spinLimitDeg: 75)
+    /// After a drift is lost (contact, reset, spin) a new one cannot start for this long, so a spin that keeps
+    /// `isDrifting` on does not restart at once. The GDD gives none; this is an engine guard, not a balance number.
+    public static let lostLockoutSeconds = 0.5
 }
 
 /// The drift being scored. Unrounded; `ScoreState.drift` carries the floor.
@@ -40,10 +41,11 @@ extension Simulation {
         let slip = dyn.map { $0.slipAngleRear.isFinite ? abs($0.slipAngleRear) : 0 } ?? 0
         let active = dyn?.isDrifting ?? false
         let spun = slip > rules.spinLimitDeg * DMath.pi / 180
+        scorer.driftLockoutSeconds = max(0, scorer.driftLockoutSeconds - tickRate.dt)
         if scorer.drift != nil {
             if lostThisTick || spun { closeDrift(.lost, events: &events); return }
             if !active { closeDrift(.banked, events: &events); return }
-        } else if active, !lostThisTick, !spun {
+        } else if active, !lostThisTick, !spun, scorer.driftLockoutSeconds <= 0 {
             scorer.drift = DriftTrack()
             events.append(.driftStarted)
         }
@@ -66,6 +68,7 @@ extension Simulation {
         let worth = track.seconds >= tuning.scoringRules.drift.minSeconds ? Economy.safeFloor(track.rawPoints) : 0
         if outcome == .banked { scorer.total += Double(worth); updatePoints() }
         events.append(.driftEnded(.init(outcome: outcome, score: track.score(points: worth))))
+        if outcome == .lost { scorer.driftLockoutSeconds = DriftRules.lostLockoutSeconds }
         scorer.drift = nil
         state.score.drift = nil
     }

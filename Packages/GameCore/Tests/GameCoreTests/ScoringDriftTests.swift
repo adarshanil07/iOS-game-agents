@@ -18,7 +18,7 @@ import CoreContracts
     }
 
     /// One scoring tick with the car at `speed` (no distance covered, so only drift and penalties score).
-    func tick(_ sim: inout Simulation, _ d: VehicleDynamicsState, speed: Double = 20, events: [GameEvent] = []) -> [GameEvent] {
+    func tick(_ sim: inout Simulation, _ d: VehicleDynamicsState, speed: Double = 25, events: [GameEvent] = []) -> [GameEvent] {
         sim.state.tick += 1
         sim.state.player.speedMps = speed
         sim.state.player.dynamics = d
@@ -33,14 +33,62 @@ import CoreContracts
         var events: [GameEvent] = []
         for _ in 0..<120 { events += tick(&sim, dynamics(drifting: true)) }            // 2 s at reference angle and speed
         #expect(count(events, .driftStarted) == 1)
-        #expect(sim.state.score.drift?.points == 80)                                    // 40 points/s default
+        #expect(sim.state.score.drift?.points == 60)                                    // 30 points/s (GDD 12.5.1)
         #expect(sim.state.score.points == 0)                                            // not banked yet
         let end = tick(&sim, dynamics(drifting: false))
         let banked = try #require(ends(end).first)
         #expect(banked.outcome == .banked)
-        #expect(banked.score.points == 80)
-        #expect(sim.state.score.points == 80)
+        #expect(banked.score.points == 60)
+        #expect(sim.state.score.points == 60)
         #expect(sim.state.score.drift == nil)
+    }
+
+    @Test func gdd_vector_4_s_at_35_degrees_and_30_mps_banks_252() throws {
+        var sim = try runningSim(tuning: tuning)
+        for _ in 0..<240 { _ = tick(&sim, dynamics(drifting: true, slipDeg: 35), speed: 30) }
+        let banked = try #require(ends(tick(&sim, dynamics(drifting: false), speed: 30)).first)
+        #expect(banked.outcome == .banked)
+        #expect(banked.score.points == 252)
+        #expect(sim.state.score.points == 252)
+    }
+
+    @Test func gdd_vector_a_0_7_s_flick_banks_nothing() throws {
+        var sim = try runningSim(tuning: tuning)
+        for _ in 0..<42 { _ = tick(&sim, dynamics(drifting: true, slipDeg: 40), speed: 37.5) }     // 0.7 s at the top rate
+        #expect(ends(tick(&sim, dynamics(drifting: false))).first?.score.points == 0)
+        #expect(sim.state.score.drift == nil)
+    }
+
+    @Test func gdd_vector_weaving_earns_about_11_points_per_second() throws {
+        var sim = try runningSim(tuning: tuning)
+        for _ in 0..<120 { _ = tick(&sim, dynamics(drifting: true, slipDeg: 10), speed: 18.5) }    // a weave: low angle, bleeding speed
+        _ = tick(&sim, dynamics(drifting: false))
+        let perSecond = Double(sim.state.score.points) / 2
+        #expect(perSecond >= 10 && perSecond <= 12)
+    }
+
+    @Test func a_drift_lost_by_a_spin_cannot_restart_until_the_lockout_ends() throws {
+        var sim = try runningSim(tuning: tuning)
+        for _ in 0..<60 { _ = tick(&sim, dynamics(drifting: true)) }
+        #expect(ends(tick(&sim, dynamics(drifting: true, slipDeg: 90))).first?.outcome == .lost)
+        var events: [GameEvent] = []
+        let lockoutTicks = Int(DriftRules.lostLockoutSeconds * Double(sim.tickRate.hz)) - 2
+        for _ in 0..<lockoutTicks { events += tick(&sim, dynamics(drifting: true)) }
+        #expect(count(events, .driftStarted) == 0 && sim.state.score.drift == nil)
+        for _ in 0..<4 { events += tick(&sim, dynamics(drifting: true)) }
+        #expect(count(events, .driftStarted) == 1)
+    }
+
+    @Test func quitting_mid_drift_closes_it_as_lost() throws {
+        var sim = try runningSim(tuning: tuning)
+        for _ in 0..<120 { _ = tick(&sim, dynamics(drifting: true)) }
+        let events = sim.quit()
+        #expect(ends(events).first?.outcome == .lost)
+        let driftIndex = try #require(events.firstIndex { if case .driftEnded = $0 { true } else { false } })
+        let endedIndex = try #require(events.firstIndex { if case .ended = $0 { true } else { false } })
+        #expect(driftIndex < endedIndex)
+        #expect(sim.state.score.drift == nil && sim.scorer.drift == nil)
+        #expect(sim.state.score.points == 0)
     }
 
     @Test func a_crash_during_a_drift_loses_it() throws {
@@ -50,7 +98,7 @@ import CoreContracts
         let events = tick(&sim, dynamics(drifting: true), events: [contact])
         let lost = try #require(ends(events).first)
         #expect(lost.outcome == .lost)
-        #expect(lost.score.points == 80)
+        #expect(lost.score.points == 60)
         #expect(sim.state.score.points == 0)
         #expect(count(events, .driftStarted) == 0)                                      // no restart on the crash tick
     }
@@ -59,7 +107,7 @@ import CoreContracts
         var sim = try runningSim(tuning: tuning)
         for _ in 0..<60 { _ = tick(&sim, dynamics(drifting: true)) }
         #expect(ends(tick(&sim, dynamics(drifting: true, slipDeg: 90))).first?.outcome == .lost)
-        _ = tick(&sim, dynamics(drifting: false))
+        for _ in 0..<40 { _ = tick(&sim, dynamics(drifting: false)) }                   // past the lockout
         for _ in 0..<10 { _ = tick(&sim, dynamics(drifting: true)) }
         #expect(ends(tick(&sim, dynamics(drifting: false))).first?.score.points == 0)
         #expect(sim.state.score.points == 0)
@@ -111,12 +159,12 @@ import CoreContracts
         let first = tick(&sim, on)
         let strikes = first.compactMap { if case .kerbStrike(let k) = $0 { k } else { nil } }
         #expect(strikes.map(\.wheel) == [.frontLeft])
-        #expect(sim.state.score.points == 80)
+        #expect(sim.state.score.points == 85)                                           // 15 per wheel (GDD 12.5.1)
         _ = tick(&sim, on)                                                              // still on the kerb: no second strike
-        #expect(sim.state.score.points == 80)
+        #expect(sim.state.score.points == 85)
         _ = tick(&sim, dynamics(drifting: false))
         #expect(tick(&sim, on).contains { if case .kerbStrike = $0 { true } else { false } })
-        #expect(sim.state.score.points == 60)
+        #expect(sim.state.score.points == 70)
     }
 
     @Test func grass_costs_points_per_second_and_stops_the_clean_stretch() throws {
@@ -124,10 +172,10 @@ import CoreContracts
         sim.scorer.total = 100
         sim.state.score.cleanStretchMetres = 200
         for _ in 0..<60 { _ = tick(&sim, dynamics(drifting: false, front: .verge, rear: .verge)) }     // 1 s
-        #expect(sim.state.score.points == 90)
+        #expect(sim.state.score.points == 80)                                           // 20 per second
         #expect(sim.state.score.cleanStretchMetres == 0)
         _ = tick(&sim, dynamics(drifting: false))
-        #expect(sim.state.score.points == 90)
+        #expect(sim.state.score.points == 80)
     }
 
     @Test func penalties_never_take_the_score_below_zero() throws {

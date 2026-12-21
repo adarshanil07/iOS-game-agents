@@ -2,14 +2,12 @@
 // R-DRV-M2-11, 4.4). Grip and drag themselves are physics (`cars.json: handling.surfaces`).
 import CoreContracts
 
-/// Penalty numbers. Proposed for `scoring.json: surfacePenaltiesM2`; `.standard` is used until the designer adds them.
+/// Penalty numbers from `scoring.json: surfacePenaltiesM2` (GDD 12.5.1).
 public struct SurfacePenaltyRules: Decodable, Sendable, Equatable {
     /// Points lost per wheel that strikes a kerb.
     public var kerbStrikePoints: Double
     /// Points lost per second while any wheel is on a verge or gravel.
     public var offRoadPointsPerSecond: Double
-
-    public static let standard = SurfacePenaltyRules(kerbStrikePoints: 20, offRoadPointsPerSecond: 10)
 }
 
 extension Simulation {
@@ -18,29 +16,42 @@ extension Simulation {
     mutating func stepSurfaces(events: inout [GameEvent]) -> Bool {
         guard let dyn = state.player.dynamics else { return false }
         let rules = tuning.scoringRules.surfacePenalties
-        let fl = dyn.wheelSurfaces?.frontLeft ?? dyn.surfaceFront, fr = dyn.wheelSurfaces?.frontRight ?? dyn.surfaceFront
-        let rl = dyn.wheelSurfaces?.rearLeft ?? dyn.surfaceRear, rr = dyn.wheelSurfaces?.rearRight ?? dyn.surfaceRear
-        let wheels: [(GameEvent.KerbStrike.Wheel, RoadSurfaceKind, Double, Double)] = [
-            (.frontLeft, fl, 0.3, -0.42), (.frontRight, fr, 0.3, 0.42), (.rearLeft, rl, -0.3, -0.42), (.rearRight, rr, -0.3, 0.42)]
+        // Wheel positions as the physics probes them (`SurfaceProbe`): axle distances and half track from the car's handling.
+        let handling = driver.stats.handling
+        let car = state.player
+        let half = car.size.y * handling.surfaceProbeHalfTrackFraction
+        let f = DMath.forward(yaw: car.pose.yaw), r = DMath.right(yaw: car.pose.yaw)
         var mask: UInt8 = 0
         var struck = 0
-        let car = state.player
-        let f = DMath.forward(yaw: car.pose.yaw), r = DMath.right(yaw: car.pose.yaw)
-        for (index, wheel) in wheels.enumerated() where wheel.1 == .kerb {
+        var offRoad = false
+        for index in 0..<4 {                                // FL FR RL RR
+            let front = index < 2, left = index % 2 == 0
+            let kind = wheelSurface(index, dyn)
+            if kind == .verge || kind == .gravel { offRoad = true }
+            guard kind == .kerb else { continue }
             mask |= 1 << UInt8(index)
             guard scorer.kerbWheelMask & (1 << UInt8(index)) == 0 else { continue }
             struck += 1
-            let along = car.size.x * wheel.2, across = car.size.y * wheel.3
+            let along = front ? handling.distFront : -handling.distRear, across = left ? -half : half
             let at = Vec3(car.pose.position.x + f.x * along + r.x * across, car.pose.position.y,
                           car.pose.position.z + f.y * along + r.y * across)
-            events.append(.kerbStrike(.init(wheel: wheel.0, speedMps: abs(car.speedMps), verticalKickMps: max(0, dyn.verticalMps),
+            let wheel: GameEvent.KerbStrike.Wheel = switch index { case 0: .frontLeft; case 1: .frontRight; case 2: .rearLeft; default: .rearRight }
+            events.append(.kerbStrike(.init(wheel: wheel, speedMps: abs(car.speedMps), verticalKickMps: max(0, dyn.verticalMps),
                                             position: at)))
         }
         scorer.kerbWheelMask = mask
-        let offRoad = wheels.contains { $0.1 == .verge || $0.1 == .gravel }
         var loss = Double(struck) * rules.kerbStrikePoints
         if offRoad { loss += rules.offRoadPointsPerSecond * tickRate.dt }
         if loss > 0 { scorer.total = max(0, scorer.total - loss) }
         return struck > 0 || offRoad
+    }
+
+    private func wheelSurface(_ index: Int, _ dyn: VehicleDynamicsState) -> RoadSurfaceKind {
+        switch index {
+        case 0: dyn.wheelSurfaces?.frontLeft ?? dyn.surfaceFront
+        case 1: dyn.wheelSurfaces?.frontRight ?? dyn.surfaceFront
+        case 2: dyn.wheelSurfaces?.rearLeft ?? dyn.surfaceRear
+        default: dyn.wheelSurfaces?.rearRight ?? dyn.surfaceRear
+        }
     }
 }

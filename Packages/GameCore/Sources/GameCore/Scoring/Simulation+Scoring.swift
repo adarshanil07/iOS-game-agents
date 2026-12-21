@@ -7,10 +7,7 @@ extension Simulation {
     /// tickets); returns the scoring events and may end the run.
     mutating func stepScoring(events tickEvents: [GameEvent]) -> [GameEvent] {
         guard case .running = state.phase else {
-            // The run ended inside `stepRunning` (an offence): a drift still open is banked, after `ended` (see T-103 report).
-            var closing: [GameEvent] = []
-            closeDrift(.banked, events: &closing)
-            return closing
+            return []       // the run ended inside `stepRunning` (an offence), which already closed any drift
         }
         let rules = tuning.scoringRules
         let dt = tickRate.dt
