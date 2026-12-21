@@ -1145,3 +1145,19 @@ acceptance:
 - The HUD shows the current gear, an rpm bar from rpmFraction (with a redline zone), and the live drift score while drifting (banked or lost feedback when the drift ends).
 - VoiceOver labels are present. Reduce Motion is respected. No per-frame allocations in the views.
 - A screenshot is saved (taken later, in the gate phase, if the disk is tight).
+
+## T-128 Tilt steering (CoreMotion)
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/{InputProcessor,ControlsView}.swift, Packages/GameUI/Sources/GameUI/Settings/SteeringOptions.swift, Packages/GameUI/Tests/GameUITests/Input*
+depends: T-126
+spec: data/tuning/controls.json `tilt`; docs/GDD.md controls
+acceptance:
+- Tilt drives steering through CoreMotion only while a run is active. It stops on pause and in the background. A missing gyro falls back to drag. "Tilt" goes back into the picker.
+- No new permission prompt: Core Motion device motion needs none on iOS. Security confirms.
+
+## T-129 Move the device-tier heuristic and the sensitivity range into tuning
+owner: game-designer (keys) then platform-ui-engineer · status: todo
+paths: data/tuning/controls.json, data/tuning/graphics.json (new, designer), Packages/GameUI/Sources/GameUI/Settings/QualityApplier.swift, Packages/GameUI/Sources/GameUI/InputProcessor.swift, Packages/GameServices/Sources/GameServices/Saves/SaveSupport.swift
+depends: T-126
+acceptance:
+- sensitivityRange and the device-tier rule (an allowlist by device model, with a memory fallback) come from tuning. There is one source shared by InputProcessor and SaveRepair.
