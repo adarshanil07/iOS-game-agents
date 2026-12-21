@@ -16,10 +16,7 @@ final class SliceFlowTests: XCTestCase {
     @MainActor
     func testFirstRunToResultsThenRelaunchKeepsProgress() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiFreshSave", "YES", "-autopilot", "YES"]
-        app.launch()
-        let cont = app.buttons["creditsContinue"]
-        if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+        app.launchPastSplash(["-uiFreshSave", "YES", "-autopilot", "YES"])
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 120), "first launch did not reach the run")
 
         // Found by label: the container's "controls" identifier overrides the pedals' own identifiers.
@@ -57,10 +54,7 @@ final class SliceFlowTests: XCTestCase {
 
         app.terminate()
         let again = XCUIApplication()
-        again.launchArguments = []
-        again.launch()
-        let c2 = again.buttons["creditsContinue"]
-        if c2.waitForExistence(timeout: 20), c2.isHittable { c2.tap() }
+        again.launchPastSplash()
         // Later launches go to the menu, with the saved progress.
         XCTAssertTrue(again.descendants(matching: .any)["menuCoins"].waitForExistence(timeout: 30))
         XCTAssertEqual(again.descendants(matching: .any)["menuCoins"].label, coinsLabel)

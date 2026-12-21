@@ -17,9 +17,24 @@ T-098 RoadNetwork v2 → T-101 traffic on v2 → T-103 scoring depth/HUD → T-1
 Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 turns: brief them to report early. Clear ~/Library/Developer/Xcode/DerivedData if disk < 4 GB.
 
 ## Update 2026-12-21: T-113
-- T-113 code is committed at 826c706 on branch worktree-agent-a23be682cc49429e6. It adds a DEBUG `-holdSplash` flag and the `launchPastSplash` helper.
+- T-113: MERGED to main (done).
 - Still owed before merge:
   - 5 clean runs of the Credits/SliceFlow/Pause UI tests, plus the gate, on a quiet simulator, run after the T-100 gate has finished;
   - a splash screenshot;
   - code review: APPROVED (follow-up is T-114).
 - Then merge it and delete build/ in that worktree.
+
+## Update 2026-12-21 ~03:xx
+- MERGED to main: T-097/T-097b and T-100 (road mesher v2). Gate PASS, review approved, pushed.
+- RUNNING:
+  - T-098 RoadNetwork v2: gameplay-engineer in its own worktree, gating on iPhone 17 Pro.
+  - T-113 proof: build-runner doing 5 runs plus the gate on iPhone Air, in worktree agent-a23be682cc49429e6.
+- If a run is lost, restart it from the T-098 spec in TASKS.md. The T-113 proof steps: 5 runs of Credits/SliceFlow/Pause, then the gate, then the splash screenshot.
+- NEXT: T-101 traffic on v2 (after T-098), T-103, T-104, T-115, T-116, T-114, T-112, QA, then the archive for the user.
+- T-098 code is committed at 2adc473 on branch worktree-agent-af0b01421bfb70c47. Two GameCore tests regressed. T-098b (qa-engineer) is resolving them in the same worktree, then gating, then review, then merge.
+- ~04:00: T-113 MERGED. RUNNING:
+  - T-098b (qa-engineer, worktree agent-af0b01421bfb70c47, iPhone 17 Pro);
+  - T-107 lighting/sky/haze (gameplay-engineer, own worktree, iPhone Air);
+  - T-117 sky HDRs + props (art-audio, own worktree).
+- T-117 needs a security-compliance review before merge; T-107 needs code review plus screenshots.
+- The old T-113 worktree agent-a23be682cc49429e6 may still hold a build-runner sleep. Remove it once idle.

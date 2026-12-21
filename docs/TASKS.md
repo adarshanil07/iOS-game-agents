@@ -900,18 +900,18 @@ acceptance:
 - Dead keys crashSpeedRetainedFraction and crashSpinSeconds removed or marked; drift-entry target window decided (sign off or change)
 
 ## T-098 RoadNetwork v2: edges, junction surfaces, surface/barrier queries; lane offsets at corners
-owner: gameplay-engineer · status: todo
-paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-098-*.md
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Sources/TrafficAI/TrafficDirector+LaneChange.swift, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-098-*.md
 depends: T-095, T-097, T-100
 spec: docs/reports/T-092-technical-architect.md §2, §5 (T-098); CoreContracts RouteDataV2, Subsystems surface(at:)/barrier(near:)
 acceptance:
 - RoadNetwork reads v2 edges and junction polygons; implements surface(at:) and barrier(near:) (incl. BarrierKind.island); graph routes through junction polygons
 - Offset lane lines are mitred/arc-filled at corners: a test asserts the max step between consecutive samples of every offset lane on r1s1 stays under a bound (the rt06 d=256.6 11.8° kink no longer jumps 0.7 m); TrafficAI's limitedSideways cap never fires on r1s1 in a 5-minute sim (count it)
 - limitedSideways threshold comment/constant agree (100 m vs "over a metre"), with a 2-5 m move test (T-095 review shoulds)
-- DrivingKerbTests through-street count updated with the designer's call for the v2 ring
+- DrivingKerbTests through-street count: already done under D-P19 (5)
 
 ## T-113 Splash credits "Continue" sometimes not hittable in UI tests (recurring gate flake)
-owner: platform-ui-engineer (screen) + qa-engineer (test) · status: todo
+owner: platform-ui-engineer (screen) + qa-engineer (test) · status: done
 paths: the splash credits view in Packages/GameUI (Credits*), UITests/CreditsUITests.swift, UITests/SliceFlowTests.swift, UITests/PauseUITests.swift (launch helper only)
 depends: -
 spec: docs/reports/T-042-*.md (earlier race fix)
@@ -947,3 +947,62 @@ acceptance:
 - The road no longer ends in a hard straight edge behind the start line: it runs on, or fades out, past the camera's view distance.
 - The grass tint is toned down to the muted UK verge green from ART_STYLE, and a before/after screenshot shows it.
 - Review shoulds from T-100: JunctionSurfaceMesher.swift:17/:33 asserts in DEBUG, or a test proves, that every island hole gets bridged. Callers throw away partial geometry when :64 is cancelled.
+
+## T-098b Resolve the two GameCore tests T-098 regressed, and add the r1s1 cap probe
+owner: qa-engineer · status: doing
+paths: Packages/GameCore/Tests/GameCoreTests/**, docs/reports/T-098b-qa-engineer.md (on branch worktree-agent-af0b01421bfb70c47)
+depends: T-098
+spec: docs/reports/T-098-gameplay-engineer.md; docs/GDD.md (lane drop, fair merge)
+acceptance:
+- DrivingLaneDropTests: the verge classification at the rt14 3.8 km drop is checked against the data. The test keeps its intent (no soft-lock for a lane-holder) with a meaningful bound.
+- TrafficFairMergeTests: the cause of seed 31337 and seed 555 is found. A bound is re-pinned only if the run is still fair; otherwise a source fix goes back to the engineer.
+- The r1s1 limitedSideways probe counts 0 firings over 300 s on seeds 1-3.
+
+## T-117 Sky HDRs + street furniture props (ART_STYLE M3-A2 + the sky half of M3-A3)
+owner: art-audio · status: doing
+paths: Assets/Source/sky/**, Assets/Source/props/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Sky/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Props/**, docs/CREDITS.md (rows for this task only), docs/reports/T-117-art-audio.md
+depends: T-106
+spec: docs/ART_STYLE.md §Lighting, §5 M3-A2, palette
+acceptance:
+- Sky, delivered FIRST and committed on its own. Files: Resources/Sky/sky_overcast.hdr (kloofendal_overcast_puresky, 1k) and Resources/Sky/sky_clear.hdr (kloofendal_48d_partly_cloudy_puresky, 1k). CC0, with checksums recorded and CREDITS rows.
+- Props:
+  - lighting column, W-beam barrier piece, concrete barrier piece, direction-sign pole, camera pole, 4 trees, 3 hedges or shrubs, bin, bollard;
+  - USDZ, Y up, 1 unit = 1 m, pivot at the base, one material each, within the ART_STYLE §4 triangle caps;
+  - every licence is CC0 or written by our own scripts. Nothing is bought.
+- Assets: Resources/Props/props_manifest.json lists each prop's file, triangle count, licence and source. Renders are saved to docs/reports/screens/T-117-props.png.
+- security-compliance approves the licences.
+
+## T-107 Lighting, sky, haze (ART_STYLE M3-A3)
+owner: gameplay-engineer · status: doing
+paths: Packages/GameWorld/Sources/GameWorld/Look/** (new), Packages/GameWorld/Tests/GameWorldTests/Look*, Packages/GameWorld/Sources/GameWorld/Run/RunWorldView.swift (one call site that attaches Look), docs/reports/T-107-gameplay-engineer.md, docs/reports/T-107-look-proposal.json
+depends: T-100, T-106, T-117 (sky files; until they land, use a procedural gradient fallback)
+spec: docs/ART_STYLE.md §Lighting, §Fog and distance, §palette
+acceptance:
+- One sun, a DirectionalLight at about 40° elevation in warm white. Shadows reach about 60 m around the player, for the player car and nearby buildings only.
+- IBL comes from the sky HDR when it is present, with a fallback otherwise. The visible sky shows zenith #8FB4DC fading to horizon haze #D5DCE2.
+- Distance haze on the shared road, ground and building materials: it starts at about 250 m and is full at 700 m, unless RealityKit cannot do it, in which case the report says so with the reason.
+- The road reads mid-grey and the grass is muted (#6F8A55 verge). Nothing looks toy-bright.
+- Draw calls stay ≤150 at the Start, Charlie Brown's and Flyovers presets. The frame-time cost is measured on the simulator and noted.
+- Look values are proposed in docs/reports/T-107-look-proposal.json for the designer to move to data/tuning/look.json.
+- Screenshots T-107-start.png and T-107-midroute.png have no HUD.
+
+## T-118 BUG-T098b-1: player car pinned on the rt15 left verge beside the side road (high)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/RoadNetwork/** (edge/side-road block only), Packages/GameCore/Tests/GameCoreTests/Driving*
+depends: T-098
+spec: docs/reports/T-098b-qa-engineer.md §1
+acceptance:
+- At (-3428.9, -1172.06) on rt15 at d≈119 m, steering, braking and reversing all move the car within 1 s.
+- The withKnownIssue in `heldLeftLaneOnRt14IsNotPinned` is removed and the test passes.
+- A sweep test drives along each r1s1 left and right edge and finds no other pins.
+- T-098 review shoulds: surface(at:) line bands use the mitred offset (RoadGraph+Surface.swift:114,148); junction height/normal checked for sloped junctions (:60-70); test for the barrier normal when the car is exactly on the line (RoadGraphBuilder+V2.swift:70-72).
+
+## T-119 BUG-T098b-2: ending-lane driver held up to 5.6 s at the 3.8 km lane drop (medium)
+owner: game-designer (ruling) then gameplay-engineer (TrafficAI) · status: todo
+paths: docs/GDD.md (ruling), Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/GameCoreTests/TrafficFairMerge*
+depends: T-098, T-101
+spec: docs/reports/T-098b-qa-engineer.md §2
+acceptance:
+- The designer sets the maximum fair hold for a merging player.
+- TrafficAI lets the player merge within that hold on all tested seeds.
+- The withKnownIssue in `carefulDriverInTheEndingLaneMerges` is removed.
