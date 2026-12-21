@@ -33,6 +33,12 @@ public struct TrafficTuning: TuningFile {
         public var trafficRecoverSeconds: Double
     }
 
+    /// The `flowM2` block; only the keys traffic reads are decoded.
+    public struct FlowM2: Decodable, Sendable {
+        /// 0...1 share of an ending lane's drop zone (measured back from the lane end) in which a new car is placed in the continuing lane.
+        public var deadLaneSpawnFraction: Double
+    }
+
     /// Vehicles per lane-km, keyed by `RoadClass` raw value (motorway, trunk, primary, slip).
     public var densityVehiclesPerLaneKm: [String: Double]
     public var maxActiveVehicles: Int
@@ -48,6 +54,7 @@ public struct TrafficTuning: TuningFile {
     public var laneChange: LaneChange
     public var following: Following
     public var afterContact: AfterContact
+    public var flowM2: FlowM2
     /// Bounding box `[length, width, height]` in metres per `mix` type (R-TRF-8). Every mix type needs one.
     public var sizesMetres: [String: [Double]]?
 
@@ -66,6 +73,7 @@ public struct TrafficTuning: TuningFile {
         guard following.accelMps2 > 0 else { throw fail("following.accelMps2 must be positive") }
         guard (0...1).contains(laneChange.laneOwnershipThreshold) else { throw fail("laneChange.laneOwnershipThreshold must be 0...1") }
         guard laneChange.durationSeconds > 0 else { throw fail("laneChange.durationSeconds must be positive") }
+        guard (0...1).contains(flowM2.deadLaneSpawnFraction) else { throw fail("flowM2.deadLaneSpawnFraction must be 0...1") }
         guard densityVehiclesPerLaneKm.values.allSatisfy({ $0 >= 0 }) else { throw fail("negative density") }
     }
 }
