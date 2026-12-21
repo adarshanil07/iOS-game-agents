@@ -170,3 +170,6 @@ A player whose lane ends may be held by traffic for at most 4.5 s (about 100 m a
 
 ## D-P22 T-104 one-line hook in GameUI Screens.swift approved (2026-12-21, producer)
 `GameplaySettingsSections(settings:)` was added to SettingsView. It is the minimal hook for the new settings rows.
+
+## D-P23 T-121 adds GeometryError.incomplete in Geometry/RouteWorldBuilder.swift (2026-12-21, producer)
+A small, sanctioned cross-path edit: geometryOrThrow throws `.incomplete` when geometry is incomplete without a cancellation, so the preview shows "Failed" rather than "Loading". The Geometry owner (gameplay-engineer) is informed through this note.
