@@ -1042,7 +1042,7 @@ acceptance:
 - The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
 
 ## T-121 Run wiring: callers use geometryOrThrow; IBL reaches streamed props and tiles
-owner: performance-engineer · status: doing
+owner: performance-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Run/**, Packages/GameWorld/Sources/GameWorld/Preview/WorldPreviewModel.swift
 depends: T-107, T-116
 spec: docs/reports/T-116-gameplay-engineer.md, docs/reports/T-107-gameplay-engineer.md
