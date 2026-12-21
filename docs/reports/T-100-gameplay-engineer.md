@@ -6,3 +6,7 @@ Only RunSessionTests.charlieBrownsBudget failed at baseline (draw estimates abov
 
 Done so far (see end of file for the final state): palette merge of plain-colour kinds into one `paint` slot per tile; PBR loader; edge bands, barriers, junction polygons, structures, terrain.
 Bug found: M1 `addRoad` called `addKerbs` once per segment, emitting every kerb n-1 times. Fixed (once per road).
+
+## Part 2 status
+- Draw budget: worst preset now 122 (Start), Charlie Brown's 119, Flyovers 111; WorldBuildTests pass.
+- Next: grass tint check, retake screenshots, gate.

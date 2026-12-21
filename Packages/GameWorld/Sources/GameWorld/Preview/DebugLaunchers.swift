@@ -15,6 +15,16 @@ enum DebugLaunch {
     static var drive: Bool { defaults.bool(forKey: "worldDrive") }
     static var preview: Bool { defaults.bool(forKey: "worldPreview") }
     static var fullscreen: Bool { defaults.bool(forKey: "worldFullscreen") }
+
+    /// With `-worldPreview YES -worldFullscreen YES` the app never mounts `GameWorldView`, so the first real run view
+    /// calls this to put the static preview in a window above the app (HUD hidden by `-worldPreviewHideUI`).
+    @MainActor
+    static func presentPreviewIfRequested() {
+        #if canImport(UIKit)
+        guard preview, fullscreen, let dir = Bundle.main.url(forResource: "routes", withExtension: nil) else { return }
+        DebugFullscreenWindow.present(WorldPreviewView(routeSource: .directory(dir), initialPreset: defaults.string(forKey: "worldPreviewPreset")))
+        #endif
+    }
 }
 
 /// A real `RunSession` on r1s1 driven by the DEBUG autopilot, with a frame-time label.
