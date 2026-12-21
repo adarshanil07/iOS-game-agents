@@ -41,7 +41,12 @@ final class VehicleSync {
     /// A jump bigger than this between two ticks is a teleport (respawn, reset), not motion to interpolate.
     static let teleportMetres = 8.0
 
-    init(models: SceneModels) { self.models = models }
+    init(models: SceneModels) {
+        self.models = models
+        #if DEBUG && canImport(UIKit)
+        VehicleLineupDebug.presentIfRequested()
+        #endif
+    }
 
     var vehicleCount: Int { tracked.count }
 
