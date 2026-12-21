@@ -129,11 +129,11 @@ def make_wheel(R, w, xs, nseg=12):
         rot = lambda p: (p[0], p[1]*ca - (p[2]) * sa, p[1]*sa + p[2]*ca)
         # place spoke along local Z, rotate about X, push to outer face
         for m, a, b, c in sp:
-            f = lambda p: rot((p[0] + xo*0.97, p[1], p[2] + L/2 + R*0.04))
+            f = lambda p: rot((p[0] + xo*0.88, p[1], p[2] + L/2 + R*0.04))
             T.append((m, f(a), f(b), f(c)))
     # hub cap
     hub = [[(xo*1.0 + 0.0, (R*0.16)*math.cos(2*math.pi*i/8), (R*0.16)*math.sin(2*math.pi*i/8)) for i in range(8)],
-           [(xo*1.03, (R*0.10)*math.cos(2*math.pi*i/8), (R*0.10)*math.sin(2*math.pi*i/8)) for i in range(8)]]
+           [(xo*1.0, (R*0.10)*math.cos(2*math.pi*i/8), (R*0.10)*math.sin(2*math.pi*i/8)) for i in range(8)]]
     h = loft(hub, lambda *_: "rim", True, None, "rim"); T += [("rim", a, b, c) if np.sign(xs) * nrm(a, b, c)[0] > 0 or True else ("rim", a, c, b) for _, a, b, c in h]
     return T
 
@@ -213,7 +213,7 @@ def build(spec):
     if cab:
         crings = []; types = []
         for f, hy, wmul, typ in cab:
-            b = belt(f) - 0.05; top = b + 0.05 + hy * (H - b - 0.05); wc = hwf(f) * wcf * wmul
+            b = belt(f) - 0.05; top = b + 0.05 + hy * (spec.get('roofH', H) - b - 0.05); wc = hwf(f) * wcf * wmul
             crings.append([(xf * wc, b + yf * (top - b), z0 + f * Lb) for xf, yf in ringf]); types.append(typ)
         e = len(ringf) - 1
         def seg_colour(si):
@@ -238,10 +238,14 @@ def build(spec):
             seg = loft([crings[si], crings[si+1]], seg_colour(si), closed=False)
             body.add(seg)
         if spec.get("cab_cap_end"):
-            c = np.mean(crings[-1], 0)
-            r_ = crings[-1]
-            for i in range(len(r_) - 1):
-                body.add([(spec.get("cab_cap_mat", paint), *orient([(paint, c, r_[i], r_[i+1])], np.mean(crings[0], 0))[0][1:])])
+            r_ = crings[-1]; n_ = len(r_); m_ = n_ // 2
+            tl = []
+            for i in range(m_ - 1): tl += [(r_[i], r_[i+1], r_[n_-2-i]), (r_[i], r_[n_-2-i], r_[n_-1-i])]
+            tl.append((r_[m_-1], r_[m_], r_[m_+1]))
+            for t in tl:
+                if np.linalg.norm(np.cross(np.subtract(t[1], t[0]), np.subtract(t[2], t[0]))) < 1e-9: continue
+                if nrm(*t)[2] < 0: t = (t[0], t[2], t[1])
+                body.add([(spec.get("cab_cap_mat", paint) if not spec.get("cap_glass") else "glass", *t)])
         # mirrors tucked inside the width limit
         if spec.get("mirrors", True):
             f = cab[0][0] + 0.03; zc = z0 + f * Lb; b = belt(f); hw = hwf(f)
@@ -308,7 +312,7 @@ def write_usd(name, parts, paints, dest_dir):
     if len(paints) > 1: mats["paint2"] = (hexc(paints[1]), 0.25, 0.35, None)
     def mesh_usda(mat, tris, indent):
         # smooth normals: weld by position, average face normals within a 38 degree crease
-        key = lambda p: (round(p[0], 4), round(p[1], 4), round(p[2], 4))
+        key = lambda p: (round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4))
         fn = [nrm(a, b, c) for _, a, b, c in tris]; adj = {}
         for ti, (_, a, b, c) in enumerate(tris):
             area = float(np.linalg.norm(np.cross(np.subtract(b, a), np.subtract(c, a))))
@@ -366,28 +370,28 @@ car("car_nippy", "", ["#C23B2E"], L=3.9, W=1.75, H=1.5, R=0.30, axles=(-1.18, 1.
     ytop=[(0, 0.62), (0.05, 0.72), (0.22, 0.80), (0.33, 0.90), (0.85, 0.92), (0.97, 0.88), (1, 0.68)],
     hw=[(0, 0.80), (0.06, 0.93), (0.15, 1.0), (0.9, 1.0), (1, 0.84)], ybot=[(0, 0.30), (0.08, 0.20), (0.92, 0.20), (1, 0.30)],
     cabin=[(0.30, 0.0, 1.0, "screen"), (0.49, 1.0, 0.95, "window"), (0.63, 1.0, 0.95, "pillar"), (0.655, 1.0, 0.95, "window"),
-           (0.83, 0.97, 0.93, "window"), (0.99, 0.12, 1.0, "screen")],
+           (0.83, 0.97, 0.93, "screen"), (0.99, 0.12, 1.0, "screen")],
     lamp={"w": 0.36, "h": 0.15, "d": 0.06, "inset": 0.15, "drop": 0.15}, tail={"w": 0.26, "h": 0.17, "d": 0.06, "inset": 0.10, "drop": 0.22}, grille=0.45)
 
 car("traffic_hatchback", "", ["#C9CCD0"], L=4.05, W=1.78, H=1.48, R=0.32, axles=(-1.22, 1.22), gc=0.18, round=0.10, wheel_w=0.21,
     ytop=[(0, 0.60), (0.05, 0.70), (0.25, 0.80), (0.34, 0.92), (0.88, 0.94), (0.98, 0.86), (1, 0.70)],
     hw=[(0, 0.82), (0.06, 0.95), (0.15, 1.0), (0.9, 1.0), (1, 0.88)], ybot=[(0, 0.30), (0.08, 0.19), (0.92, 0.19), (1, 0.30)],
     cabin=[(0.31, 0.0, 1.0, "screen"), (0.50, 1.0, 0.96, "window"), (0.66, 1.0, 0.96, "pillar"), (0.68, 1.0, 0.96, "window"),
-           (0.86, 0.96, 0.94, "window"), (0.995, 0.16, 1.0, "screen")],
+           (0.86, 0.96, 0.94, "screen"), (0.995, 0.16, 1.0, "screen")],
     lamp={"w": 0.40, "h": 0.11, "d": 0.06, "inset": 0.12, "drop": 0.14}, tail={"w": 0.30, "h": 0.14, "d": 0.06, "inset": 0.08, "drop": 0.2}, grille=0.6)
 
 car("car_saunter", "Vehicles", ["#2E5FA3"], L=4.7, W=1.82, H=1.45, R=0.33, axles=(-1.42, 1.45), gc=0.17, round=0.13, wheel_w=0.22,
     ytop=[(0, 0.60), (0.05, 0.70), (0.26, 0.80), (0.36, 0.90), (0.68, 0.92), (0.78, 0.94), (0.97, 0.92), (1, 0.78)],
     hw=[(0, 0.82), (0.06, 0.95), (0.15, 1.0), (0.9, 1.0), (1, 0.88)], ybot=[(0, 0.30), (0.08, 0.18), (0.92, 0.18), (1, 0.30)],
     cabin=[(0.31, 0.0, 1.0, "screen"), (0.46, 1.0, 0.96, "window"), (0.545, 1.0, 0.96, "pillar"), (0.565, 1.0, 0.96, "window"),
-           (0.66, 0.98, 0.95, "window"), (0.75, 0.10, 1.0, "screen")],
+           (0.66, 0.98, 0.95, "screen"), (0.75, 0.10, 1.0, "screen")],
     lamp={"w": 0.42, "h": 0.10, "d": 0.06, "inset": 0.10, "drop": 0.12}, tail={"w": 0.44, "h": 0.10, "d": 0.06, "inset": 0.08, "drop": 0.12}, grille=0.55)
 
 car("traffic_saloon", "", ["#E8E6E0"], L=4.75, W=1.83, H=1.45, R=0.33, axles=(-1.45, 1.45), gc=0.17, round=0.11, wheel_w=0.22,
     ytop=[(0, 0.62), (0.05, 0.72), (0.26, 0.82), (0.37, 0.91), (0.70, 0.93), (0.80, 0.96), (0.97, 0.93), (1, 0.80)],
     hw=[(0, 0.84), (0.06, 0.96), (0.15, 1.0), (0.9, 1.0), (1, 0.90)], ybot=[(0, 0.30), (0.08, 0.18), (0.92, 0.18), (1, 0.30)],
     cabin=[(0.32, 0.0, 1.0, "screen"), (0.47, 1.0, 0.95, "window"), (0.56, 1.0, 0.95, "pillar"), (0.58, 1.0, 0.95, "window"),
-           (0.67, 0.99, 0.95, "window"), (0.77, 0.08, 1.0, "screen")],
+           (0.67, 0.99, 0.95, "screen"), (0.77, 0.08, 1.0, "screen")],
     lamp={"w": 0.46, "h": 0.09, "d": 0.06, "inset": 0.08, "drop": 0.12}, tail={"w": 0.40, "h": 0.12, "d": 0.06, "inset": 0.06, "drop": 0.13}, grille=0.7)
 
 car("traffic_estate", "Vehicles", ["#8C9298"], L=4.85, W=1.83, H=1.5, R=0.33, axles=(-1.45, 1.5), gc=0.17, round=0.11, wheel_w=0.22,
@@ -395,33 +399,33 @@ car("traffic_estate", "Vehicles", ["#8C9298"], L=4.85, W=1.83, H=1.5, R=0.33, ax
     hw=[(0, 0.84), (0.06, 0.96), (0.15, 1.0), (0.9, 1.0), (1, 0.90)], ybot=[(0, 0.30), (0.08, 0.18), (0.92, 0.18), (1, 0.30)],
     cabin=[(0.31, 0.0, 1.0, "screen"), (0.46, 1.0, 0.96, "window"), (0.57, 1.0, 0.96, "pillar"), (0.585, 1.0, 0.96, "window"),
            (0.72, 1.0, 0.96, "window"), (0.745, 1.0, 0.96, "pillar"), (0.76, 1.0, 0.96, "window"),
-           (0.93, 0.98, 0.95, "window"), (0.995, 0.22, 1.0, "screen")],
+           (0.93, 0.98, 0.95, "screen"), (0.995, 0.22, 1.0, "screen")],
     lamp={"w": 0.44, "h": 0.10, "d": 0.06, "inset": 0.10, "drop": 0.13}, tail={"w": 0.14, "h": 0.40, "d": 0.06, "inset": 0.03, "drop": 0.30}, grille=0.65)
 
 # Vans: long cargo box behind a short cab; the cargo section reuses the cabin loft with "panel" faces.
 car("car_errand", "Vehicles", ["#E3B23C"], L=4.4, W=1.8, H=1.85, R=0.31, axles=(-1.3, 1.3), gc=0.2, round=0.12, wheel_w=0.2, ybot=[(0, 0.32), (0.07, 0.2), (0.93, 0.2), (1, 0.32)],
-    ytop=[(0, 0.66), (0.05, 0.76), (0.2, 0.86), (0.28, 0.96), (0.95, 0.98), (1, 0.82)],
+    ytop=[(0, 0.66), (0.05, 0.76), (0.2, 0.86), (0.28, 0.96), (0.95, 0.98), (1, 0.97)],
     hw=[(0, 0.84), (0.06, 0.96), (0.15, 1.0), (0.93, 1.0), (1, 0.92)],
-    cabin=[(0.24, 0.0, 1.0, "screen"), (0.38, 1.0, 0.98, "window"), (0.50, 1.0, 0.98, "pillar"), (0.51, 1.0, 0.98, "panel"), (0.975, 1.0, 0.98, "panel"), (0.99, 0.9, 0.96, "panel")],
+    cabin=[(0.24, 0.0, 1.0, "screen"), (0.38, 1.0, 0.98, "window"), (0.50, 1.0, 0.98, "pillar"), (0.51, 1.0, 0.98, "panel"), (0.99, 1.0, 0.98, "panel")],
     cab_ring=[(-1, 0), (-0.99, 0.5), (-0.97, 0.9), (-0.90, 1.0), (0, 1.0), (0.90, 1.0), (0.97, 0.9), (0.99, 0.5), (1, 0)], cab_cap_end=True,
     lamp={"w": 0.34, "h": 0.14, "d": 0.06, "inset": 0.12, "drop": 0.15}, tail={"w": 0.12, "h": 0.5, "d": 0.06, "inset": 0.02, "drop": 0.32}, grille=0.5)
 
 car("traffic_van", "", ["#F0EFEA"], L=5.2, W=1.95, H=2.2, R=0.34, axles=(-1.55, 1.6), gc=0.21, round=0.12, wheel_w=0.23, ybot=[(0, 0.34), (0.07, 0.21), (0.93, 0.21), (1, 0.34)],
-    ytop=[(0, 0.70), (0.05, 0.80), (0.18, 0.90), (0.26, 1.02), (0.95, 1.04), (1, 0.88)],
+    ytop=[(0, 0.70), (0.05, 0.80), (0.18, 0.90), (0.26, 1.02), (0.95, 1.04), (1, 1.03)],
     hw=[(0, 0.86), (0.06, 0.96), (0.15, 1.0), (0.93, 1.0), (1, 0.94)],
-    cabin=[(0.22, 0.0, 1.0, "screen"), (0.34, 1.0, 0.99, "window"), (0.47, 1.0, 0.99, "pillar"), (0.48, 1.0, 0.99, "panel"), (0.975, 1.0, 0.99, "panel"), (0.99, 0.92, 0.97, "panel")],
+    cabin=[(0.22, 0.0, 1.0, "screen"), (0.34, 1.0, 0.99, "window"), (0.47, 1.0, 0.99, "pillar"), (0.48, 1.0, 0.99, "panel"), (0.99, 1.0, 0.99, "panel")],
     cab_ring=[(-1, 0), (-0.99, 0.5), (-0.97, 0.9), (-0.90, 1.0), (0, 1.0), (0.90, 1.0), (0.97, 0.9), (0.99, 0.5), (1, 0)], cab_cap_end=True,
     lamp={"w": 0.40, "h": 0.14, "d": 0.06, "inset": 0.10, "drop": 0.16}, tail={"w": 0.12, "h": 0.55, "d": 0.06, "inset": 0.02, "drop": 0.34}, grille=0.55)
 
 # Cab: tall upright body with a roof sign lamp. Fictional: no real taxi silhouette details.
 def cab_extras(body, ctx):
     H = ctx["H"]; z0 = ctx["z0"]; Lb = ctx["Lb"]
-    body.add(rbox(0, H - 0.06, z0 + 0.43 * Lb, 0.62, 0.14, 0.2, "lamp_sign", ch=0.02))
-car("traffic_cab", "Vehicles", ["#2A2B2E"], L=4.85, W=1.94, H=1.78, R=0.33, axles=(-1.4, 1.5), gc=0.18, round=0.11, wheel_w=0.22,
+    body.add(rbox(0, H - 0.075, z0 + 0.43 * Lb, 0.6, 0.15, 0.22, "lamp_sign", ch=0.02))
+car("traffic_cab", "Vehicles", ["#2A2B2E"], L=4.85, W=1.94, H=1.78, roofH=1.70, R=0.33, axles=(-1.4, 1.5), gc=0.18, round=0.11, wheel_w=0.22,
     ytop=[(0, 0.64), (0.05, 0.76), (0.2, 0.88), (0.29, 0.96), (0.94, 0.98), (1, 0.84)],
     hw=[(0, 0.86), (0.06, 0.97), (0.15, 1.0), (0.9, 1.0), (1, 0.92)], ybot=[(0, 0.32), (0.08, 0.19), (0.92, 0.19), (1, 0.32)],
     cabin=[(0.27, 0.0, 1.0, "screen"), (0.38, 1.0, 0.96, "window"), (0.52, 1.0, 0.96, "pillar"), (0.535, 1.0, 0.96, "window"),
-           (0.89, 1.0, 0.96, "window"), (0.985, 0.55, 0.98, "screen")], cab_w=0.93,
+           (0.90, 1.0, 0.96, "window"), (0.975, 0.62, 0.98, "panel")], cab_w=0.93, cab_cap_end=True, cap_glass=True,
     lamp={"w": 0.36, "h": 0.14, "d": 0.06, "inset": 0.12, "drop": 0.17}, tail={"w": 0.18, "h": 0.28, "d": 0.06, "inset": 0.04, "drop": 0.3}, grille=0.5, extras=[cab_extras])
 
 # ------------------------------------------------------------------ lorry and bus (box lofts)
@@ -454,7 +458,7 @@ def build_lorry():
     body.add(box_loft([cz1 + 0.25, cz1 + 1.8, cz1 + 4.0, cz1 + 5.5, z1], 1.27, 1.15, H, 0.12, [1.5, 2.4], box_col, bevel=0.09))
     # mudguards over rear wheels and lamps
     for s in (-1, 1):
-        body.add(rbox(s * 1.12, 1.18, zr, 0.34, 0.06, 1.3, "trim", ch=0.02))
+        body.add(rbox(s * 1.07, 1.18, zr, 0.34, 0.06, 1.3, "trim", ch=0.02))
         body.add(rbox(s * 0.9, 0.9, z0 + 0.03, 0.40, 0.17, 0.08, "lamp_head", ch=0.02))
         body.add(rbox(s * 1.1, 1.25, z1 - 0.02, 0.22, 0.28, 0.07, "lamp_tail", ch=0.02))
         body.add(rbox(s * 1.02, 1.0, z0 + 0.03, 0.18, 0.11, 0.08, "lamp_indicator", ch=0.01))
@@ -485,10 +489,10 @@ def build_bus():
     stations.append(z1)
     stations = sorted(set(round(v, 3) for v in stations))
     # arch-ish: wheel wells are shown by dark discs flush on the sides
-    body.add(box_loft(stations, 1.275, 0.45, H, 0.16, [1.2, 2.0, 2.4, 2.95, 4.0], col, bevel=0.14))
+    body.add(box_loft(stations, 1.2, 0.45, H, 0.16, [1.2, 2.0, 2.4, 2.95, 4.0], col, bevel=0.14))
     for s in (-1, 1):
         for wz in (zf, zr):
-            body.add(rbox(s * 1.27, R, wz, 0.04, 1.05, 1.15, "trim", ch=0.015))
+            body.add(rbox(s * 1.2, 0.58, wz, 0.04, 0.96, 1.2, "trim", ch=0.015))
         body.add(rbox(s * 0.85, 0.82, z0 + 0.02, 0.42, 0.2, 0.08, "lamp_head", ch=0.02))
         body.add(rbox(s * 1.0, 1.0, z1 - 0.02, 0.2, 0.36, 0.07, "lamp_tail", ch=0.02))
         body.add(rbox(s * 1.1, 0.82, z0 + 0.02, 0.14, 0.1, 0.07, "lamp_indicator", ch=0.01))
