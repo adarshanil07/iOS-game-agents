@@ -1045,7 +1045,7 @@ acceptance:
 - Streamed props (PropStreamer.swift:47) and tiles get the sky IBL. A screenshot shows a lit prop, or ImageBasedLightReceiverComponent is added where they spawn.
 
 ## T-122 Contracts M2c: C8 events, C10 settings save, C11 render quality, C12 HUD
-owner: technical-architect · status: doing
+owner: technical-architect · status: done
 paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameWorld/Sources/GameWorld/Contracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md
 depends: T-095
 spec: docs/reports/T-092-technical-architect.md §4 (C8, C10, C11, C12)
