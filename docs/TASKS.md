@@ -974,7 +974,7 @@ acceptance:
 - security-compliance approves the licences.
 
 ## T-107 Lighting, sky, haze (ART_STYLE M3-A3)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Look/** (new), Packages/GameWorld/Tests/GameWorldTests/Look*, Packages/GameWorld/Sources/GameWorld/Run/RunWorldView.swift (one call site that attaches Look), docs/reports/T-107-gameplay-engineer.md, docs/reports/T-107-look-proposal.json
 depends: T-100, T-106, T-117 (sky files; until they land, use a procedural gradient fallback)
 spec: docs/ART_STYLE.md §Lighting, §Fog and distance, §palette
