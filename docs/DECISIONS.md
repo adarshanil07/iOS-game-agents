@@ -164,3 +164,9 @@ The v2 route data (T-097) closes the whole Charlie Brown's ring from OpenStreetM
 
 ## D-P20 T-122 may edit GameServices save wiring (2026-12-21, producer)
 The architect's one-line `SaveMigrator.standard` change (SaveSupport.swift) and the matching SaveStoreTests version pin are sanctioned as a contract-driven compile fix. platform-ui-engineer owns all later save work (T-104).
+
+## D-P21 Fair merge hold is 4.5 s (2026-12-21, producer, on the designer's T-125 ruling)
+A player whose lane ends may be held by traffic for at most 4.5 s (about 100 m at 22.4 m/s, inside the 200 m sign-to-taper). TrafficFairMerge tests use 4.5 s. Seeds 11329 and 13795 become strict. Drift points are in M2 (GDD §12.5.1), superseding the D-53 deferral.
+
+## D-P22 T-104 one-line hook in GameUI Screens.swift approved (2026-12-21, producer)
+`GameplaySettingsSections(settings:)` was added to SettingsView. It is the minimal hook for the new settings rows.
