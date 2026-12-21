@@ -130,8 +130,11 @@ private func tailIntensity(_ root: Entity) -> Float? {
         #expect(sync.isDetailed(VehicleID(1)) == true && sync.isDetailed(VehicleID(2)) == true)
         #expect(sync.isDetailed(VehicleID(3)) == false && sync.isDetailed(VehicleID(4)) == false)
         #expect(sync.detailedTrafficCount == VehicleLook.maxDetailedTraffic)
-        // Car 3 overtakes car 2: it takes the slot, car 2 drops back to the merged model.
+        // Car 3 only a little closer than car 2 (inside the evict margin): the slot is sticky, no handover.
         sync.record(player: me, vehicles: [car(1, -10), car(2, -20), car(3, -15), car(4, -200)], dt: 1.0 / 60)
+        #expect(sync.isDetailed(VehicleID(3)) == false && sync.isDetailed(VehicleID(2)) == true)
+        // Car 3 comes clearly past the margin: it takes the slot, car 2 drops back to the merged model.
+        sync.record(player: me, vehicles: [car(1, -10), car(2, -20), car(3, -5), car(4, -200)], dt: 1.0 / 60)
         #expect(sync.isDetailed(VehicleID(3)) == true && sync.isDetailed(VehicleID(2)) == false)
         #expect(sync.detailedTrafficCount == VehicleLook.maxDetailedTraffic)
         // Far cars never go detailed even with no one else near.
