@@ -1042,7 +1042,7 @@ acceptance:
 - The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
 
 ## T-121 Run wiring: callers use geometryOrThrow; IBL reaches streamed props and tiles
-owner: performance-engineer · status: doing
+owner: performance-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Run/**, Packages/GameWorld/Sources/GameWorld/Preview/WorldPreviewModel.swift
 depends: T-107, T-116
 spec: docs/reports/T-116-gameplay-engineer.md, docs/reports/T-107-gameplay-engineer.md
@@ -1128,7 +1128,7 @@ acceptance:
   - a NaN/1e308 input test.
 
 ## T-127 Make the traffic step-time perf tests robust to machine load
-owner: qa-engineer · status: doing
+owner: qa-engineer · status: done
 paths: Packages/GameCore/Tests/TrafficAITests/TrafficFollowUpTests.swift, Packages/GameCore/Tests/TrafficAITests/TrafficDeterminismTests.swift, docs/reports/T-127-qa-engineer.md
 depends: -
 spec: D-A20 (timing tests), docs/LESSONS.md
@@ -1161,3 +1161,16 @@ paths: data/tuning/controls.json, data/tuning/graphics.json (new, designer), Pac
 depends: T-126
 acceptance:
 - sensitivityRange and the device-tier rule (an allowlist by device model, with a memory fallback) come from tuning. There is one source shared by InputProcessor and SaveRepair.
+
+## T-120b Traffic: the measured items left over from T-120 (they need a build)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/Traffic*
+depends: T-120
+spec: docs/reports/T-120-gameplay-engineer.md, D-P24
+acceptance:
+- rt19 249 m lateral offset: measure along the yaw-continuous lane normal. Put the sideways allowance back to 1.2, or justify 1.5 with the cause written down. The merge test then passes without relying on the maxSidewaysStep change.
+- Seed 777 is root-caused and either fixed or kept as withKnownIssue with the cause (D-P24).
+- Replay and traffic fixtures checked after the escape-visibility spawn drops (regenerate them if they shifted, with a note).
+- Review shoulds:
+  - trim the 0.25 and 0.75 sweep to about 5 seeds;
+  - the r1s1 stall rule excludes legitimate signal and yield queues.
