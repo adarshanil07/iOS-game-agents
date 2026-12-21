@@ -7,8 +7,12 @@ struct RouteGeometry: Sendable {
     var counts = Counts()
     /// Signs and cameras that are placed as USDZ models by the scene, not merged into tiles.
     var placements: [Placement] = []
-    private var trenches: [Trench] = []
-    private(set) var clipper = JunctionClipper()
+    var trenches: [Trench] = []
+    /// Slab thickness from the route's decks, by road; piers come from the data when it has any.
+    var deckThickness: [RoadID: Double] = [:]
+    var usesDataPiers = false
+    var terrain: TerrainData?
+    var clipper = JunctionClipper()
 
     /// A model to instance: `asset` is a WorldAssets USDZ name without extension.
     struct Placement: Sendable {
@@ -91,7 +95,7 @@ struct RouteGeometry: Sendable {
     static let lineLift = 0.05
     static let trenchFloorMetres = 0.9
     /// Ground cells per tile side where a trench crosses the tile.
-    static let groundGrid = 16
+    static let groundGrid = 32
 
     /// Overlapping roads would share a plane at junctions; each role gets its own tiny height step.
     static func surfaceLift(_ road: RoadData) -> Double {
@@ -105,6 +109,9 @@ struct RouteGeometry: Sendable {
     }
 
     init(route: RouteSectionData) {
+        deckThickness = Self.deckThicknesses(route)
+        usesDataPiers = !route.structures.piers.isEmpty
+        terrain = route.terrain
         let ribbons = Self.joinedRibbons(route.roads)
         for (i, road) in route.roads.enumerated() {
             if Task.isCancelled { return }
@@ -120,6 +127,9 @@ struct RouteGeometry: Sendable {
             guard let narrow = ribbons[add.narrow], let wide = ribbons[add.wide] else { continue }
             addStepKerbs(narrow: route.roads[add.narrow], wide: route.roads[add.wide], wideIndex: add.wide, narrowRibbon: narrow, wideRibbon: wide)
         }
+        addJunctionSurfaces(route)
+        addFreeBarriers(route)
+        addStructures(route)
         for b in route.buildings { addBuilding(b) }
         // Duplicate building ids in the data keep the first; they must never trap.
         let byBuilding = Dictionary(route.buildings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -220,29 +230,43 @@ struct RouteGeometry: Sendable {
         let lo = ribbon.leftOffset, ro = ribbon.rightOffset
         let elevated = road.structure == .bridge && (road.centreline.map(\.y).max() ?? 0) > 1.0
         let n = ribbon.points.count
+        let edges = road.edges
+        // A deck's slab reaches out under its edge bands; the lowest band edge is the slab's skirt top.
+        let extL = elevated ? (edges?.left.totalWidthMetres ?? 0) : 0, extR = elevated ? (edges?.right.totalWidthMetres ?? 0) : 0
+        let skirtL = edges?.left.bands.last?.heightMetres ?? 0, skirtR = edges?.right.bands.last?.heightMetres ?? 0
 
         for i in 0..<(n - 1) {
             sink.quad(.asphalt, ribbon.edge(i, lo[i]), ribbon.edge(i + 1, lo[i + 1]), ribbon.edge(i + 1, ro[i + 1]), ribbon.edge(i, ro[i]), facing: Self.up)
             if elevated {
-                // Deck slab underside and edge faces (0.6 m thick), plus parapets.
-                let t = 0.6
-                sink.quad(.concrete, ribbon.edge(i, lo[i], lift: -t), ribbon.edge(i + 1, lo[i + 1], lift: -t), ribbon.edge(i + 1, ro[i + 1], lift: -t), ribbon.edge(i, ro[i], lift: -t), facing: -Self.up)
-                for (offs, sign) in [(lo, -1.0), (ro, 1.0)] {
-                    let o = offs[i], p = offs[i + 1]
+                // Deck slab underside and edge faces (the data's thickness, else 0.6 m); a road with edge data gets its
+                // parapet from the barrier, one without keeps the M1 parapet.
+                let t = deckThickness[road.id] ?? 0.6
+                let slabL = [lo[i] - extL, lo[i + 1] - extL], slabR = [ro[i] + extR, ro[i + 1] + extR]
+                sink.quad(.concrete, ribbon.edge(i, slabL[0], lift: -t), ribbon.edge(i + 1, slabL[1], lift: -t), ribbon.edge(i + 1, slabR[1], lift: -t), ribbon.edge(i, slabR[0], lift: -t), facing: -Self.up)
+                for (offs, sign, top) in [(slabL, -1.0, max(skirtL, 0)), (slabR, 1.0, max(skirtR, 0))] {
+                    let out = Vec3(ribbon.right[i].x * sign, 0, ribbon.right[i].z * sign)
+                    if edges != nil {
+                        sink.quad(.concrete, ribbon.edge(i, offs[0], lift: -t), ribbon.edge(i + 1, offs[1], lift: -t), ribbon.edge(i + 1, offs[1], lift: top), ribbon.edge(i, offs[0], lift: top), facing: out)
+                        continue
+                    }
+                    let o = offs[0], p = offs[1]
                     let o2 = o + sign * 0.2, p2 = p + sign * 0.2
-                    sink.quad(.concrete, ribbon.edge(i, o2, lift: -t), ribbon.edge(i + 1, p2, lift: -t), ribbon.edge(i + 1, p2, lift: 0.9), ribbon.edge(i, o2, lift: 0.9), facing: Vec3(ribbon.right[i].x * sign, 0, ribbon.right[i].z * sign))
+                    sink.quad(.concrete, ribbon.edge(i, o2, lift: -t), ribbon.edge(i + 1, p2, lift: -t), ribbon.edge(i + 1, p2, lift: 0.9), ribbon.edge(i, o2, lift: 0.9), facing: out)
                     sink.quad(.concrete, ribbon.edge(i, o, lift: 0.9), ribbon.edge(i + 1, p, lift: 0.9), ribbon.edge(i + 1, p2, lift: 0.9), ribbon.edge(i, o2, lift: 0.9), facing: Self.up)
-                    sink.quad(.concrete, ribbon.edge(i, o, lift: 0), ribbon.edge(i + 1, p, lift: 0), ribbon.edge(i + 1, p, lift: 0.9), ribbon.edge(i, o, lift: 0.9), facing: Vec3(ribbon.right[i].x * -sign, 0, ribbon.right[i].z * -sign))
+                    sink.quad(.concrete, ribbon.edge(i, o, lift: 0), ribbon.edge(i + 1, p, lift: 0), ribbon.edge(i + 1, p, lift: 0.9), ribbon.edge(i, o, lift: 0.9), facing: -out)
                 }
-            } else if road.structure == .ground || road.structure == .bridge {
-                addKerbs(road, index, ribbon)
             }
+        }
+        // (The M1 code called this once per segment, so every kerb was emitted n-1 times; once is enough.)
+        if edges == nil, !elevated, road.structure == .ground || road.structure == .bridge { addKerbs(road, index, ribbon) }
+        if let edges, road.structure == .ground || road.structure == .bridge || elevated {
+            addEdgeBands(road, index, ribbon, edges: edges, elevated: elevated)
         }
         if road.structure == .tunnel || road.structure == .underpass {
             addTrench(ribbon, left: left, right: right)
         }
         addLaneLines(road, index, ribbon, left: left)
-        if elevated { addPiers(ribbon, width: total) }
+        if elevated, !usesDataPiers { addPiers(ribbon, width: total) }
     }
 
     /// Kerbs follow the drivable edge at each end of a segment, so a taper's kerb runs at an angle.
@@ -520,17 +544,29 @@ struct RouteGeometry: Sendable {
         let half = TileSink.tileSize / 2
         for key in tileKeys {
             let o = TileSink.origin(of: key)
-            guard let local = byTile[key] else { addGroundQuad(centreX: o.x, centreZ: o.z, half: half); continue }
-            let n = Self.groundGrid, cell = TileSink.tileSize / Double(n)
-            for gx in 0..<n {
-                for gz in 0..<n {
-                    let x0 = o.x - half + Double(gx) * cell, z0 = o.z - half + Double(gz) * cell
-                    let touching = local.filter { $0.lo.x < x0 + cell && $0.hi.x > x0 && $0.lo.y < z0 + cell && $0.hi.y > z0 }
-                    if touching.isEmpty { addGroundQuad(centreX: x0 + cell / 2, centreZ: z0 + cell / 2, half: cell / 2); continue }
-                    var pieces: [[Vec2]] = [[Vec2(x0, z0), Vec2(x0 + cell, z0), Vec2(x0 + cell, z0 + cell), Vec2(x0, z0 + cell)]]
-                    for s in touching { pieces = pieces.flatMap { Self.subtract(s.corners, from: $0) } }
-                    for p in pieces { addGroundPolygon(p) }
-                }
+            let sloped = Self.isSloped(terrain, tile: key)
+            guard let local = byTile[key] else {
+                if sloped { addGroundGrid(tile: key, strips: []) } else { addGroundQuad(centreX: o.x, centreZ: o.z, half: half) }
+                continue
+            }
+            addGroundGrid(tile: key, strips: local)
+        }
+    }
+
+    /// A tile cut into a grid (16 cells a side, 32 where the terrain slopes). A cell keeps everything outside the
+    /// trench strips; where the terrain slopes each vertex takes its height from the grid.
+    private mutating func addGroundGrid(tile key: TileKey, strips local: [Strip]) {
+        let o = TileSink.origin(of: key), half = TileSink.tileSize / 2
+        let sloped = Self.isSloped(terrain, tile: key)
+        let n = sloped ? Self.terrainGroundGrid : Self.groundGrid, cell = TileSink.tileSize / Double(n)
+        for gx in 0..<n {
+            for gz in 0..<n {
+                let x0 = o.x - half + Double(gx) * cell, z0 = o.z - half + Double(gz) * cell
+                let touching = local.filter { $0.lo.x < x0 + cell && $0.hi.x > x0 && $0.lo.y < z0 + cell && $0.hi.y > z0 }
+                if touching.isEmpty, !sloped { addGroundQuad(centreX: x0 + cell / 2, centreZ: z0 + cell / 2, half: cell / 2); continue }
+                var pieces: [[Vec2]] = [[Vec2(x0, z0), Vec2(x0 + cell, z0), Vec2(x0 + cell, z0 + cell), Vec2(x0, z0 + cell)]]
+                for s in touching { pieces = pieces.flatMap { Self.subtract(s.corners, from: $0) } }
+                for p in pieces { addGroundPolygon(p, sloped: sloped) }
             }
         }
     }
@@ -540,11 +576,12 @@ struct RouteGeometry: Sendable {
         sink.quad(.ground, Vec3(x - h, y, z - h), Vec3(x + h, y, z - h), Vec3(x + h, y, z + h), Vec3(x - h, y, z + h), facing: Self.up)
     }
 
-    /// A convex plan polygon as ground, fanned from its first vertex.
-    private mutating func addGroundPolygon(_ p: [Vec2]) {
+    /// A convex plan polygon as ground, fanned from its first vertex; heights from the terrain grid when `sloped`.
+    private mutating func addGroundPolygon(_ p: [Vec2], sloped: Bool = false) {
         guard p.count >= 3 else { return }
+        func v(_ q: Vec2) -> Vec3 { Vec3(q.x, Self.groundY + (sloped ? terrain?.height(atX: q.x, z: q.y) ?? 0 : 0), q.y) }
         for i in 1..<(p.count - 1) {
-            sink.triangle(.ground, Vec3(p[0].x, Self.groundY, p[0].y), Vec3(p[i].x, Self.groundY, p[i].y), Vec3(p[i + 1].x, Self.groundY, p[i + 1].y), facing: Self.up)
+            sink.triangle(.ground, v(p[0]), v(p[i]), v(p[i + 1]), facing: Self.up)
         }
     }
 

@@ -13,7 +13,7 @@ struct MeshBatch: Sendable {
     var isEmpty: Bool { indices.isEmpty }
 
     /// Adds a triangle. The winding is flipped if needed so the face looks toward `facing`.
-    mutating func addTriangle(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, facing: SIMD3<Float>) {
+    mutating func addTriangle(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, facing: SIMD3<Float>, uv: SIMD2<Float>? = nil) {
         var b = b, c = c
         var n = simd_cross(b - a, c - a)
         let len = simd_length(n)
@@ -23,7 +23,7 @@ struct MeshBatch: Sendable {
         let base = UInt32(positions.count)
         positions.append(contentsOf: [a, b, c])
         normals.append(contentsOf: [n, n, n])
-        uvs.append(contentsOf: [Self.planarUV(a, n), Self.planarUV(b, n), Self.planarUV(c, n)])
+        if let uv { uvs.append(contentsOf: [uv, uv, uv]) } else { uvs.append(contentsOf: [Self.planarUV(a, n), Self.planarUV(b, n), Self.planarUV(c, n)]) }
         indices.append(contentsOf: [base, base + 1, base + 2])
     }
 
@@ -34,9 +34,9 @@ struct MeshBatch: Sendable {
         return ax >= az ? SIMD2(p.z, p.y) : SIMD2(p.x, p.y)
     }
 
-    mutating func addQuad(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ d: SIMD3<Float>, facing: SIMD3<Float>) {
-        addTriangle(a, b, c, facing: facing)
-        addTriangle(a, c, d, facing: facing)
+    mutating func addQuad(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ d: SIMD3<Float>, facing: SIMD3<Float>, uv: SIMD2<Float>? = nil) {
+        addTriangle(a, b, c, facing: facing, uv: uv)
+        addTriangle(a, c, d, facing: facing, uv: uv)
     }
 }
 
@@ -52,11 +52,13 @@ enum PolygonTriangulator {
         var remaining = Array(0..<n)
         var out: [Int] = []
         out.reserveCapacity((n - 2) * 3)
-        var guardCount = 0
+        var guardCount = 0, start = 0
         while remaining.count > 3, guardCount < n * n {
             guardCount += 1
             var clipped = false
-            for i in 0..<remaining.count {
+            // Resume after the last ear so the search is not restarted from the first vertex each time (near O(n^2)).
+            for k in 0..<remaining.count {
+                let i = (start + k) % remaining.count
                 let ia = remaining[(i + remaining.count - 1) % remaining.count]
                 let ib = remaining[i]
                 let ic = remaining[(i + 1) % remaining.count]
@@ -65,11 +67,12 @@ enum PolygonTriangulator {
                 if (ccw ? cross : -cross) <= 1e-9 { continue }
                 var inside = false
                 for other in remaining where other != ia && other != ib && other != ic {
-                    if contains(a, b, c, pts[other]) { inside = true; break }
+                    if pts[other] != a, pts[other] != b, pts[other] != c, contains(a, b, c, pts[other]) { inside = true; break }
                 }
                 if inside { continue }
                 out.append(contentsOf: [ia, ib, ic])
                 remaining.remove(at: i)
+                start = max(i - 1, 0)
                 clipped = true
                 break
             }

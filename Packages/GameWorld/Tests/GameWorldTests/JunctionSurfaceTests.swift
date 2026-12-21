@@ -21,6 +21,7 @@ private func synthetic(_ roads: [RoadData]) throws -> RouteGeometry {
     var route = try loadRoute()
     route.roads = roads
     route.buildings = []; route.shopSlots = []; route.signs = []; route.cameras = []; route.props = []
+    route.junctions = []; route.barriers = []; route.structures = .empty; route.terrain = nil // format 2 extras of r1s1
     return RouteGeometry(route: route)
 }
 
@@ -28,9 +29,11 @@ private func synthetic(_ roads: [RoadData]) throws -> RouteGeometry {
 private func centroids(_ geo: RouteGeometry, _ kind: SurfaceKind) -> [Vec3] {
     var out: [Vec3] = []
     for (key, batches) in geo.sink.tiles {
-        guard let b = batches[kind] else { continue }
+        guard let b = batches[kind.slot] else { continue }
         let o = TileSink.origin(of: key)
         for t in stride(from: 0, to: b.indices.count, by: 3) {
+            // Plain-colour kinds share one batch (T-100): pick this kind's triangles by their palette pixel.
+            if let uv = kind.paletteUV, b.uvs[Int(b.indices[t])] != uv { continue }
             let p = (0..<3).map { Vec3(b.positions[Int(b.indices[t + $0])]) }
             out.append((p[0] + p[1] + p[2]) / 3 + o)
         }
@@ -71,8 +74,8 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
         // Structural checks that do not depend on the pinned hash.
         #expect(f.vertices > 10_000 && f.vertices < 3_000_000, "vertices \(f.vertices)")
         #expect(f.indices > 0 && f.indices % 3 == 0, "indices \(f.indices)")
-        #expect(f.vertices == 1_282_695, "vertices \(f.vertices)")
-        #expect(String(f.hash, radix: 16) == "4229c9c3906eeba", "hash \(String(f.hash, radix: 16))")
+        #expect(f.vertices == 504_243, "vertices \(f.vertices)")
+        #expect(String(f.hash, radix: 16) == "7e5bf4cf0738d0c2", "hash \(String(f.hash, radix: 16))")
     }
 
     @Test("r1s1 mesh is finite and has junction surfaces for the roundabout and side junctions (T-097b)")
@@ -100,8 +103,10 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
         var plain = route
         for i in plain.roads.indices { plain.roads[i].startTaper = nil }
         let withTaper = meshFingerprint(RouteGeometry(route: route)), without = meshFingerprint(RouteGeometry(route: plain))
-        #expect(withTaper.vertices > without.vertices)
-        #expect(withTaper.vertices - without.vertices < 2_000)
+        // Format 2: the wider taper start also clips more of the neighbouring road's verge and footway, so the count can
+        // go either way; what matters is that the two differ and only locally.
+        #expect(withTaper.vertices != without.vertices)
+        #expect(abs(withTaper.vertices - without.vertices) < 2_000)
     }
 
     @Test("rendered kerbs and tarmac follow drivableEdges within 0.1 m on both r1s1 drops")
@@ -110,6 +115,7 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
         let drops = route.roads.filter { $0.startTaper != nil }
         #expect(drops.map(\.id.rawValue) == ["rt09", "rt15"])
         route.roads = drops; route.buildings = []; route.shopSlots = []; route.signs = []; route.cameras = []; route.props = []
+        route.junctions = []; route.barriers = []; route.structures = .empty; route.terrain = nil
         let geo = RouteGeometry(route: route)
         for road in drops {
             let line = road.centreline.map { Vec2($0.x, $0.z) }
@@ -133,9 +139,12 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
                 guard d > 1, d < taper.lengthMetres - 1 else { continue }
                 let e = road.drivableEdges(atDistance: d)
                 let edge = lat < 0 ? e.left : e.right, sign = lat < 0 ? -1.0 : 1.0
-                // A kerb triangle sits on the drivable edge, mid-kerb or on the outer face (0, w/2 or w beyond it).
+                // A kerb triangle starts at the drivable edge and stays inside the edge profile (kerb and footway bands in
+                // format 2, else the 0.25 m M1 kerb): never on the tarmac, never beyond the bands.
                 let off = (lat - edge) * sign
-                let near = [0, RouteGeometry.kerbWidth / 2, RouteGeometry.kerbWidth].contains { abs(off - $0) < 0.1 }
+                let side = lat < 0 ? road.edges?.left : road.edges?.right
+                let reach = side.map { $0.totalWidthMetres } ?? RouteGeometry.kerbWidth
+                let near = off > -0.1 && off < reach + 0.1
                 #expect(near, "\(road.id.rawValue) kerb at \(d) m is \(off) m beyond the drivable edge")
                 if abs(off) < 0.1 { inner += 1 }
             }
@@ -152,7 +161,21 @@ private func meshFingerprint(_ geo: RouteGeometry) -> (vertices: Int, indices: I
                     if d < taper.lengthMetres - 1 { tarmacChecked += 1 }
                 }
             }
-            #expect(inner > 20, "\(road.id.rawValue): inner kerb faces checked \(inner)")
+            // Where the profile has a kerb band its inner faces sit on the drivable edge; the two drops have verges only
+            // (rt09 a steel beam), so there the barrier must stand `offsetMetres` beyond the edge instead.
+            let hasKerb = [road.edges?.left, road.edges?.right].contains { $0?.bands.contains { $0.kind == .kerb } == true }
+            #expect(!hasKerb || inner > 20, "\(road.id.rawValue): inner kerb faces checked \(inner)")
+            if let barrier = road.edges?.right.barrier, barrier.kind == .steelBeam {
+                var checked = 0
+                for c in centroids(geo, .steel) {
+                    let (d, lat) = locate(c)
+                    guard d > 1, d < taper.lengthMetres - 1, lat > 0 else { continue }
+                    let off = lat - road.drivableEdges(atDistance: d).right
+                    #expect(abs(off - barrier.offsetMetres) < 0.1, "\(road.id.rawValue) steel beam at \(d) m is \(off) m beyond the edge")
+                    checked += 1
+                }
+                #expect(checked > 10, "\(road.id.rawValue): steel beam triangles checked \(checked)")
+            }
             #expect(tarmacChecked >= 2)
         }
     }
