@@ -40,6 +40,9 @@ struct BuiltWorld {
     }
 }
 
+/// A geometry build that ended without being cancelled and without producing the whole route.
+enum GeometryError: Error { case incomplete }
+
 enum RouteWorldBuilder {
     /// Pure geometry step; safe to run off the main actor.
     static func geometry(for route: RouteSectionData) -> RouteGeometry { RouteGeometry(route: RouteRunOn.extended(route)) }
@@ -47,7 +50,8 @@ enum RouteWorldBuilder {
     /// As `geometry(for:)`, but a cancelled build throws instead of returning partial geometry.
     static func geometryOrThrow(for route: RouteSectionData) throws -> RouteGeometry {
         let g = geometry(for: route)
-        guard g.isComplete, !Task.isCancelled else { throw CancellationError() }
+        if Task.isCancelled { throw CancellationError() }
+        guard g.isComplete else { throw GeometryError.incomplete }
         return g
     }
 

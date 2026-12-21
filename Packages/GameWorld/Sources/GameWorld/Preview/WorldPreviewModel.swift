@@ -34,8 +34,8 @@ final class WorldPreviewModel {
             try Task.checkCancellation()
             let route = try TuningLoader(source: routeSource).loadRoute(SectionID("r1s1"))
             // A detached task does not inherit cancellation, so pass it on and check again before main-actor work.
-            let work = Task.detached(priority: .userInitiated) { RouteWorldBuilder.geometry(for: route) }
-            let geo = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            let work = Task.detached(priority: .userInitiated) { try RouteWorldBuilder.geometryOrThrow(for: route) }
+            let geo = try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
             try Task.checkCancellation()
             let materials = try await SurfaceMaterials.textured()
             try Task.checkCancellation()
