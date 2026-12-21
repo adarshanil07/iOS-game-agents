@@ -80,7 +80,8 @@ private func loadSession() async throws -> RunSession {
         let models = try await SceneModels.load()
         let sizes: [String: Vec3] = ["hatchback": [4.05, 1.78, 1.48], "saloon": [4.75, 1.83, 1.45], "smallVan": [4.40, 1.80, 1.85],
                                      "bus": [10.9, 2.55, 4.4], "lorry": [10.0, 2.55, 3.8], "blackCab": [4.85, 1.94, 1.85]]
-        #expect(SceneModels.assetName(forTraffic: "estate") == "traffic_saloon")
+        #expect(SceneModels.assetName(forTraffic: "estate") == "traffic_estate")
+        #expect(SceneModels.assetName(forTraffic: "blackCab") == "traffic_cab")
         #expect(SceneModels.assetName(forTraffic: "deliveryVan") == "traffic_van")
         for (type, size) in sizes {
             let entity = try #require(models.makeVehicle(for: .traffic(type: type), size: size))
