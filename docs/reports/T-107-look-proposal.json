@@ -1,0 +1,8 @@
+{
+  "sun": { "elevationDegrees": 40, "azimuthDegrees": -35, "colourSRGB": "#FFF1DC", "intensity": 2600 },
+  "shadow": { "maximumDistanceMetres": 60, "depthBias": 2 },
+  "ibl": { "hdr": "sky_overcast", "fallback": "procedural equirect gradient", "intensityExponent": 0 },
+  "sky": { "zenith": "#8FB4DC", "horizon": "#D5DCE2", "groundBounce": "#667058" },
+  "haze": { "startMetres": 250, "fullMetres": 700, "colour": "#D5DCE2", "shellRadiiMetres": [295, 475, 686], "shellCoverageCumulative": [0.25, 0.62, 0.95], "heightFadeMetres": [4, 140] },
+  "grassVergeSRGB": "#6F8A55 (not applied: tint lives in Geometry/RouteWorldBuilder.swift)"
+}
