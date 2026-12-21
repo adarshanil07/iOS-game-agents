@@ -161,3 +161,6 @@ M1 build 509168 is on internal TestFlight (uploaded by the user from Xcode Organ
 
 ## D-P19 Five through streets around Charlie Brown's (2026-12-21, producer)
 The v2 route data (T-097) closes the whole Charlie Brown's ring from OpenStreetMap, which adds a fifth genuine through street. DrivingKerbTests now allows 5 instead of 4. This follows the real road layout; it is not a weakened test. T-098 keeps the mitre and lane-offset work.
+
+## D-P20 T-122 may edit GameServices save wiring (2026-12-21, producer)
+The architect's one-line `SaveMigrator.standard` change (SaveSupport.swift) and the matching SaveStoreTests version pin are sanctioned as a contract-driven compile fix. platform-ui-engineer owns all later save work (T-104).

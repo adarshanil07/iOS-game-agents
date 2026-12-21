@@ -25,6 +25,25 @@ enum RoadEdges {
         return off(lead, side) ?? off(lead, -side) ?? off(0, side) ?? off(0, -side)
     }
 
+    /// How far the car's probe points (leading corners and side mid-points) sit outside the drivable road, summed, in
+    /// 0.5 m steps (0 when clear). Used to accept a move out of an overlap only when it does not get deeper (T-118).
+    static func overlapDepth(_ car: VehicleState, road: any RoadQuerying) -> Double {
+        guard offRoadPoint(car, road: road) != nil else { return 0 }
+        let forward = DMath.forward(yaw: car.pose.yaw)
+        let right = DMath.right(yaw: car.pose.yaw)
+        let lead = (car.speedMps < 0 ? -1.0 : 1.0) * car.size.x / 2
+        let side = car.size.y / 2
+        let c = car.pose.position
+        var total = 0.0
+        for (along, across) in [(lead, side), (lead, -side), (0.0, side), (0.0, -side)] {
+            let p = Vec3(c.x + forward.x * along + right.x * across, c.y, c.z + forward.y * along + right.y * across)
+            var reach = toleranceMetres
+            while reach < 8, road.locate(p, maxDistance: reach) == nil { reach += 0.5 }
+            total += reach - toleranceMetres
+        }
+        return total
+    }
+
     /// Normal of an angled lane-drop kerb at `point`, only if the car is moving into it (D-A19). Near the joint
     /// with the wider road the generic rule can pick that road's end and give a head-on normal; this one cannot.
     static func taperNormal(at point: Vec3, car: VehicleState, road: any RoadQuerying) -> Vec2? {

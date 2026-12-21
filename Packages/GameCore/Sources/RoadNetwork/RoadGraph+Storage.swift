@@ -120,9 +120,16 @@ struct JunctionArea: Sendable {
     var junction: Int32
     var pointStart: Int32, pointCount: Int32
     var islandStart: Int32, islandCount: Int32
-    /// Mean surface height of the outline.
+    /// Surface height at the outline's centroid (`cx`, `cz`); `gx`, `gz` are the slope of the least-squares plane through the outline
+    /// (metres of height per metre in x and z), so a junction on a hill is not flat.
     var y: Double
+    var cx = 0.0, cz = 0.0, gx = 0.0, gz = 0.0
     var kerbHeight: Double
+}
+
+extension JunctionArea {
+    /// Height of the junction plane above (x, z).
+    func height(_ x: Double, _ z: Double) -> Double { y + gx * (x - cx) + gz * (z - cz) }
 }
 
 struct IslandArea: Sendable {
