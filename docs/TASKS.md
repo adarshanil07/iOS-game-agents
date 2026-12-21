@@ -1084,5 +1084,5 @@ spec: docs/reports/T-122-technical-architect.md (C10, C11), docs/GDD.md settings
 acceptance:
 - The settings screen shows an assists preset (casual/standard/pro), a steering preset and graphics quality. Each change persists, and graphics quality calls setQuality.
 - SaveRepair clamps or repairs unknown steeringPreset, sensitivity and assist values. Tampered saves cannot crash the game or enable a forbidden assist. Tests cover both.
-- Fix the SaveSupport.swift:82-83 comment ("Version 1 is current").
+- T-104 must merge before, or together with, any task that passes steering sensitivity into input. That code clamps non-finite or ≤0 values too (security, T-122: Int(nan) traps).
 - A screenshot is saved.
