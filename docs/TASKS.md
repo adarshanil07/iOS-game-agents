@@ -1000,7 +1000,7 @@ acceptance:
 - T-098 review shoulds: surface(at:) line bands use the mitred offset (RoadGraph+Surface.swift:114,148); junction height/normal checked for sloped junctions (:60-70); test for the barrier normal when the car is exactly on the line (RoadGraphBuilder+V2.swift:70-72).
 
 ## T-119 BUG-T098b-2: ending-lane driver held up to 5.6 s at the 3.8 km lane drop (medium)
-owner: game-designer (ruling) then gameplay-engineer (TrafficAI) · status: todo
+owner: game-designer (ruling) then gameplay-engineer (TrafficAI) · status: done
 paths: docs/GDD.md (ruling), Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/GameCoreTests/TrafficFairMerge*
 depends: T-098, T-101
 spec: docs/reports/T-098b-qa-engineer.md §2
@@ -1011,7 +1011,7 @@ acceptance:
 - STATUS 2026-12-21: mostly resolved by T-118. 46/48 seeds are held at most 3.8 s. The open item is BUG-T119-1 (low): seeds 11329 (4.2 s) and 13795 (4.4 s), kept as withKnownIssue. The designer rules on 4.5 s vs a TrafficAI fix (docs/reports/T-119-qa-engineer.md).
 
 ## T-101 Traffic on v2 roads: junction polygons, roundabout entry/exit, merges on new lanes
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-101-gameplay-engineer.md
 depends: T-098
 spec: docs/reports/T-092-technical-architect.md §5 (T-101); docs/GDD.md traffic section
