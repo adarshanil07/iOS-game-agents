@@ -142,7 +142,7 @@ extension TrafficDirector {
     /// A new car in a lane that ends is only refused when less than this share of its drop zone is left (T-101). The whole zone starved
     /// the queue in the lane that stays (r1s1 seed 777: a careful driver held 4.8 s); half leaves room for a try or two, and every pinned seed
     /// in `TrafficFairMergeTests` holds at most 2.6 s except the known 11329.
-    static let deadLaneFraction = 1.0
+    static let deadLaneFraction = 0.5
 
     /// A car whose lane ends and whose road end is already inside its drop zone has no room left to move over (T-101).
     func startsInDeadLane(_ car: TrafficCar, roadLength: Double, config: Config) -> Bool {

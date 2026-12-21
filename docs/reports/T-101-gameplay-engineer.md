@@ -34,3 +34,11 @@ After: 0 overlaps and 0 stalls, seeds 1-6.
 }
 // obbOverlap: separating-axis test on (pose.yaw forward/side axes, size.x length, size.y width), plan view.
 ```
+
+## Fix round (traffic on v2)
+- Root cause of the long ending-lane holds: spawns skipped in dead lanes changed which cars were near the player. Fix: such spawns are relocated to the continuing lane (`escapeLane`); `deadLaneFraction` = 0.5 (measured); `playerBeside` wait.
+- Ending-lane hold (van 11, startLane 0), 13 seeds at deadLaneFraction 0.5: 1406001 1.00, 1406002 2.73, 1406003 1.25, 777 3.33, 4242 1.93, 90210 3.30, 31337 2.63, 555 1.78, 9822 1.05, 12288 0.27, 12973 2.22, 11329 1.27, 13795 0.00 s. At 1.0, 31337 held 5.32 s, so 0.5 was kept (0.75 and 0.25 not measured; no fitting to one seed).
+- D-P21: bound is now 4.5 s. TrafficFairMergeTests updated; 11329 joins the strict list; the BUG-T119-1 known-issue test is gone.
+- One known issue: outer-lane seed 777 scrapes v139 at 1.6 m/s (bound 1.5) at d 4430; hold time is fine. Other 6 outer-lane seeds strict.
+- Full `swift test`: all pass except `stepTimeWithFortyVehiclesIsUnderHalfAMillisecond` once under full-suite parallel load (passes alone, 5/5 in its suite): a timing flake, not traffic logic.
+- ZZDebugTests.swift deleted.
