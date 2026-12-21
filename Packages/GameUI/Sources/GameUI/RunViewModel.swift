@@ -177,8 +177,18 @@ public final class RunViewModel: GameEventObserver {
     /// The scheme the controls actually use: the saved one when it works, otherwise drag steering.
     public var steeringScheme: String { SteeringOptions.effectiveScheme(settings.values.steeringPreset.scheme) }
     public var usesSteerButtons: Bool { steeringScheme == "buttonSteer" }
-    /// A steering button is held (-1 left, 1 right) or let go (0).
-    public func steerButton(_ direction: Int) { processor.setSteerButton(direction) }
+    private var leftHeld = false
+    private var rightHeld = false
+    /// A steering button (-1 left, 1 right) was pressed or let go. Both held cancels out; letting one go
+    /// leaves the other's direction in force.
+    public func steerButton(_ side: Int, held: Bool) {
+        if side < 0 { leftHeld = held } else { rightHeld = held }
+        processor.setSteerButton((rightHeld ? 1 : 0) - (leftHeld ? 1 : 0))
+    }
+    private func releaseInput() {
+        leftHeld = false; rightHeld = false
+        processor.releaseAll()
+    }
     public func drag(_ points: Double) { processor.drag(offsetPoints: points) }
     public func endDrag() { processor.endDrag() }
     public func gas(_ held: Bool) { processor.setGas(held) }
@@ -225,7 +235,7 @@ public final class RunViewModel: GameEventObserver {
     public func pause() {
         guard result == nil else { return }
         if accessibilitySteer != 0 { accessibilitySteer = 0 }
-        processor.releaseAll(); session.isPaused = true
+        releaseInput(); session.isPaused = true
         feel?.stopAll()
     }
     public func resume() {
@@ -238,7 +248,7 @@ public final class RunViewModel: GameEventObserver {
     /// new session with a fresh van seed instead. Returns false and shows the failure if the session could not restart.
     @discardableResult
     public func restartSameRun() -> Bool {
-        accessibilitySteer = 0; processor.releaseAll(); showSettings = false
+        accessibilitySteer = 0; releaseInput(); showSettings = false
         feel?.stopAll()
         session.restart()
         if session.restartError != nil {
@@ -255,13 +265,13 @@ public final class RunViewModel: GameEventObserver {
     }
 
     public func quit() {
-        accessibilitySteer = 0; processor.releaseAll(); showSettings = false
+        accessibilitySteer = 0; releaseInput(); showSettings = false
         feel?.stopAll()
         session.quit()
     }
 
     /// The run screen is going away (menu, a new run, the app left the foreground for good).
-    public func leave() { processor.releaseAll(); feel?.stopAll() }
+    public func leave() { releaseInput(); feel?.stopAll() }
 
     public func skipTutorial() { tutorial.skip(); settings.markTutorialCompleted() }
 
@@ -297,7 +307,7 @@ public final class RunViewModel: GameEventObserver {
 
     /// The only place a result reaches the save. `.ended` arrives once per run; `endApplied` guards a repeat.
     private func runEnded(_ result: RunResult) {
-        accessibilitySteer = 0; processor.releaseAll()
+        accessibilitySteer = 0; releaseInput()
         guard !endApplied else { return }
         endApplied = true
         message = nil

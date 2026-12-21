@@ -17,10 +17,10 @@ struct ControlsView: View {
                     HStack(spacing: 16) {
                         SteerButton(title: "LEFT", icon: "arrow.left.circle.fill", direction: -1,
                                     diameter: max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints),
-                                    isPaused: model.isPaused, id: "steerLeft") { model.steerButton($0) }
+                                    isPaused: model.isPaused, id: "steerLeft") { model.steerButton($0, held: $1) }
                         SteerButton(title: "RIGHT", icon: "arrow.right.circle.fill", direction: 1,
                                     diameter: max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints),
-                                    isPaused: model.isPaused, id: "steerRight") { model.steerButton($0) }
+                                    isPaused: model.isPaused, id: "steerRight") { model.steerButton($0, held: $1) }
                     }
                     .padding(.leading, inset)
                     .padding(.bottom, inset / 2)
@@ -107,12 +107,12 @@ struct SteerButton: View {
     var diameter: Double
     var isPaused = false
     var id: String
-    var onSteer: (Int) -> Void
+    var onSteer: (Int, Bool) -> Void
     @State private var hold = PedalHold()
     @ScaledMetric(relativeTo: .title) private var textScale: CGFloat = 1
 
     private func setHeld(_ now: Bool) {
-        if let changed = hold.set(now) { onSteer(changed ? direction : 0) }
+        if let changed = hold.set(now) { onSteer(direction, changed) }
     }
 
     var body: some View {
@@ -138,8 +138,9 @@ struct SteerButton: View {
         .accessibilityHint("Hold to steer \(direction < 0 ? "left" : "right")")
         .accessibilityValue(hold.held ? "Held" : "Released")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { if let changed = hold.toggle() { onSteer(changed ? direction : 0) } }
+        .accessibilityAction { if let changed = hold.toggle() { onSteer(direction, changed) } }
         .accessibilityIdentifier(id)
+        // Keep this coupling: model.pause() releases the processor and the held flags, and this clears the visual state.
         .onChange(of: isPaused) { _, paused in if paused { _ = hold.set(false) } }
     }
 }
@@ -188,6 +189,7 @@ struct Pedal: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { if let changed = hold.toggle() { onHold(changed) } }   // VoiceOver / Switch Control: activate toggles the hold
         .accessibilityIdentifier(id)
+        // Keep this coupling: model.pause() releases the processor and the held flags, and this clears the visual state.
         .onChange(of: isPaused) { _, paused in if paused { _ = hold.set(false) } }  // model already released the input
         .onChange(of: highlighted) { _, now in
             if now && !reduceMotion { withAnimation(.easeInOut(duration: 0.6).repeatForever()) { pulse = true } }

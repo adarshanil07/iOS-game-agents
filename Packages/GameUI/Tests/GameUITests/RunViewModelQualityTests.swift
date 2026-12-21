@@ -86,11 +86,23 @@ import Testing
         model.settings.values.steeringPreset.scheme = "tilt"
         #expect(model.steeringScheme == "dragSteer")
         model.settings.values.steeringPreset.scheme = "buttonSteer"
-        model.steerButton(-1)
+        model.steerButton(-1, held: true)
         model.frame(dt: 0.5)
         #expect(model.session.input.steer < -0.9)
         model.pause()
         model.frame(dt: 0.1)
         #expect(model.processor.frame(dt: 0.1).steer == 0)
+    }
+
+    @Test func releasingOneOfTwoHeldSteerButtonsAppliesTheOther() throws {
+        let model = try make(RecordingSession())
+        model.settings.values.steeringPreset.scheme = "buttonSteer"
+        model.steerButton(-1, held: true)
+        model.steerButton(1, held: true)
+        model.frame(dt: 0.5)
+        #expect(abs(model.session.input.steer) < 0.01)
+        model.steerButton(-1, held: false)
+        model.frame(dt: 0.5)
+        #expect(model.session.input.steer > 0.9)
     }
 }
