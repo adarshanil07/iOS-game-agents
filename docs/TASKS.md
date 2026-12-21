@@ -920,7 +920,7 @@ acceptance:
 - CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running
 
 ## T-114 Remaining UI tests launch past the splash
-owner: platform-ui-engineer (screens) + UITests · status: doing
+owner: platform-ui-engineer (screens) + UITests · status: done
 paths: UITests/SliceQAUITests.swift, UITests/DeviceCheckQAUITests.swift, UITests/LaunchSmokeTests.swift, UITests/UITestHelpers.swift (move helpers out of PauseUITests.swift; folder-synced group, check that no xcodeproj edit is needed)
 depends: T-113
 spec: docs/reports/T-113-platform-ui-engineer.md
@@ -940,7 +940,7 @@ acceptance:
 - Two launches with different presets give two different poses. Screenshots of Start, Charlie Brown's and Flyovers are saved to docs/reports/screens/T-115-*.png.
 
 ## T-116 Visual fixes seen in the T-100 shots
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Materials/materials_manifest.json (tint only; art-audio confirms)
 depends: T-100
 spec: docs/ART_STYLE.md
@@ -1033,10 +1033,16 @@ acceptance:
   - the reverse-direction joint spawn block;
   - the merge test passes without relying on the maxSidewaysStep change.
 - A 5-minute r1s1 overlap and stall test in GameCoreTests (snippet in the T-101 report): 0 overlaps, 0 stalls over 10 s, seeds 1-6.
+- From the T-101 fix-round review:
+  - re-run isVisible on the relocated (escape) spawn pose, so cars cannot pop in view (Spawning.swift:128-136);
+  - move deadLaneFraction into data/tuning (designer), with the measurements at 0.25 and 0.75 written down;
+  - fix the stale comment and the playerBeside/move doc, and name the margins;
+  - rule on seed 777 (1.6 vs 1.5 m/s scrape);
+  - check that replay fixtures survive the change in vehicle-ID order.
 - The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
 
 ## T-121 Run wiring: callers use geometryOrThrow; IBL reaches streamed props and tiles
-owner: performance-engineer · status: todo
+owner: performance-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Run/**, Packages/GameWorld/Sources/GameWorld/Preview/WorldPreviewModel.swift
 depends: T-107, T-116
 spec: docs/reports/T-116-gameplay-engineer.md, docs/reports/T-107-gameplay-engineer.md
@@ -1068,7 +1074,7 @@ acceptance:
 - WorldAssetsTests pass. A contact-sheet render is saved. security-compliance approves.
 
 ## T-103 Gameplay depth: drift and near-miss scoring, kerb/surface penalties, HUD gear/rpm/drift
-owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: doing
+owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: done
 paths: Packages/GameCore/Sources/GameCore/Scoring/**, Packages/GameCore/Tests/GameCoreTests/Scoring*, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (redlineRpm pass-through only, agreed with performance-engineer), then Packages/GameUI/Sources/GameUI/HUD/**
 depends: T-122
 spec: docs/GDD.md §12 (M2 scoring), docs/reports/T-122-technical-architect.md (C8, C12)
@@ -1101,8 +1107,8 @@ acceptance:
 - Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
 
 ## T-126 Wire settings into the live game: save limits from controls.json, graphics quality, steering sensitivity
-owner: platform-ui-engineer · status: todo
-paths: App/**, Packages/GameUI/Sources/GameUI/Run*/**, Packages/GameUI/Sources/GameUI/RootView*.swift, Packages/GameServices/Sources/GameServices/Config/** (GameConfig.saveLimits)
+owner: platform-ui-engineer · status: doing
+paths: App/**, Packages/GameUI/Sources/GameUI/{RunViewModel,RootView,GameConfig,InputProcessor}.swift, Packages/GameUI/Tests/GameUITests/{Settings*,Input*,Run*}
 depends: T-104, T-114
 spec: docs/reports/T-104-platform-ui-engineer.md (NOTES: not wired)
 acceptance:
@@ -1129,3 +1135,29 @@ spec: D-A20 (timing tests), docs/LESSONS.md
 acceptance:
 - The stepTimeWithFortyVehicles* tests still fail if the code really gets slower (prove it with a deliberate 2x slowdown in a scratch run, not committed), but they pass while other builds run. Take the best of N repeats rather than the mean, keep the 0.5 ms bound, and document why.
 - They fail in 0 of 3 swift test runs while a parallel `swift build` runs.
+
+## T-103b HUD: gear, rev bar, drift score
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameUI/Sources/GameUI/{HUDViews,HUDFormatting}.swift, Packages/GameUI/Tests/GameUITests/HUD*
+depends: T-103 (GameCore), T-122
+spec: docs/GDD.md §12.5.1 and the HUD section; CoreContracts HUD.swift (C12)
+acceptance:
+- The HUD shows the current gear, an rpm bar from rpmFraction (with a redline zone), and the live drift score while drifting (banked or lost feedback when the drift ends).
+- VoiceOver labels are present. Reduce Motion is respected. No per-frame allocations in the views.
+- A screenshot is saved (taken later, in the gate phase, if the disk is tight).
+
+## T-128 Tilt steering (CoreMotion)
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/{InputProcessor,ControlsView}.swift, Packages/GameUI/Sources/GameUI/Settings/SteeringOptions.swift, Packages/GameUI/Tests/GameUITests/Input*
+depends: T-126
+spec: data/tuning/controls.json `tilt`; docs/GDD.md controls
+acceptance:
+- Tilt drives steering through CoreMotion only while a run is active. It stops on pause and in the background. A missing gyro falls back to drag. "Tilt" goes back into the picker.
+- No new permission prompt: Core Motion device motion needs none on iOS. Security confirms.
+
+## T-129 Move the device-tier heuristic and the sensitivity range into tuning
+owner: game-designer (keys) then platform-ui-engineer · status: todo
+paths: data/tuning/controls.json, data/tuning/graphics.json (new, designer), Packages/GameUI/Sources/GameUI/Settings/QualityApplier.swift, Packages/GameUI/Sources/GameUI/InputProcessor.swift, Packages/GameServices/Sources/GameServices/Saves/SaveSupport.swift
+depends: T-126
+acceptance:
+- sensitivityRange and the device-tier rule (an allowlist by device model, with a memory fallback) come from tuning. There is one source shared by InputProcessor and SaveRepair.

@@ -640,6 +640,7 @@ Source of truth: OSM ways in `r1_a406_westbound.json` (`lanesByStretch`, `flyove
 - Lorries and buses keep left (`heavyVehiclesLeftLaneShare`); a few middle-lane hoggers.
 - Fair and readable: indicator always first; no lane change into the player under `noLaneChangeIntoPlayerTtcSeconds`; no harsh braking ahead of a close player unless forced; brake lights always.
 - Keep the T-072 fair merge.
+- R-TRF-M2-HOLD (BUG-T119-1 ruling, T-125): a careful player in an ending lane is held at most **4.5 s** before traffic lets them merge, on every tested seed. Reason: at the 50 mph limit (22.4 m/s) 4.5 s is about 100 m, well inside the 200 m sign-to-taper warning (`laneEndsSignBeforeTaperMetres`) plus the 80 m taper, so the merge always happens before the lane ends, with no contact; a real merge in dense platoons waits that long. Over 4.5 s stays a TrafficAI bug.
 
 **Near misses, chain pot, slipstream, boost (`scoring.json`, `boost.json`, D-49).**
 - Near-miss tiers (`nearMissTiersM2`): Near miss / Close! / Razor! by gap; points unchanged (R-NM-2).
@@ -647,6 +648,19 @@ Source of truth: OSM ways in `r1_a406_westbound.json` (`lanesByStretch`, `flyove
 - Slipstream (`slipstreamM2`): tuck behind a big vehicle → after `fillSeconds` a small top speed and accel gain, points and boost fill.
 - Boost (4.9) moves into M2.
 - HUD: pot value under the chain counter; boost meter around the BOOST button; slipstream icon; a lane-ends hint at the two lane drops (T-073 A6).
+
+#### 12.5.1 Drift points and surface penalties (`scoring.json: driftM2`, `surfacePenaltiesM2`; T-125)
+Resolves the D-53 deferral: drift points are in M2. Aim: a held slide through a roundabout or a sweeper pays about as much as a good near miss; a flick or a weave pays almost nothing. Assists stay fair: Full assists cap rear slip at 12°, so they earn about a third of an Off-assists slide (as in the big open-road racers, skill earns more; nobody is locked out).
+- R-DRF-M2-1 Start. A drift starts when `cars.json: handling.drift` `isDrifting` turns on (rear slip > 10°, speed > 6 m/s) with no contact or reset that tick; it stays on until rear slip ≤ 6° (hysteresis).
+- R-DRF-M2-2 Rate. Each tick: 30 (`pointsPerSecond`) × angle factor × speed factor × max(1, chain multiplier) × dt. Angle factor = |rear slip| / 20° clamped to 0.5..2.0 (full at 40°). Speed factor = speed / 25 m/s, at most 1.5 (37.5 m/s). The drift reads the chain multiplier but does not add to the chain or the chain pot.
+- R-DRF-M2-3 Bank. A drift that ends cleanly (slip ≤ 6°, speed ≤ 6 m/s, finish line or time cap) adds floor(points) to the score once. A drift shorter than 0.8 s (`minSeconds`) banks 0.
+- R-DRF-M2-4 Lose. Any contact (scrape, crash, wreck), a reset, or |rear slip| > 60° (`spinLimitDeg`, a spin) ends the drift with 0. Surface fouls (below) do not end it.
+- R-DRF-M2-5 No farming. The 0.8 s minimum and the 10°/6° hysteresis mean a flick never scores; a weave on a straight earns about 11 points/s while losing speed (worse than speed bonus + slipstream), and costs time in Time Trial.
+- Test vectors (chain ×1, constant slip and speed; floor applied, ±1 for 60 Hz summation): 0.7 s at any angle → 0. Full assists, 12°, 18 m/s, 3.0 s → 38. Some assists, 25°, 18 m/s, 3.0 s → 81. Assists Off, 35°, 30 m/s, 4.0 s → 252 (×3 chain → 756). Weave slide 15°, 30 m/s, 0.8 s → 21. Any drift passing 61° → 0. Drift 2.0 s then a barrier scrape → 0.
+- R-SRF-M2-1 Kerb strike. Each wheel that newly touches a kerb costs 15 points (`kerbStrikePoints`) and emits one `kerbStrike` (wheel order FL FR RL RR); a wheel riding along a kerb counts once until it leaves it. A full crossing (4 wheels) costs 60.
+- R-SRF-M2-2 Verge or gravel. While any wheel is on a verge or gravel: 20 points per second (`offRoadPointsPerSecond`), so a 0.5 s excursion costs 10.
+- R-SRF-M2-3 Both reset the clean stretch (4.5); neither touches the chain, the chain pot or a drift in progress. The score never drops below 0.
+- Feel: drift banked = the drift counter flies into the score like "Chain banked" (12.7); drift lost = the counter greys out and fades, low "dunk", haptic medium 0.12 s; Reduce Motion: the number changes, no fly. Kerb strike uses the "Kerb / rumble" row of 12.7. The drift counter (points and seconds) shows under the chain counter while a drift runs.
 
 **Police.** Shake the Tail is not in M2 (D-51); it is the first item after M3.
 
@@ -679,7 +693,8 @@ Source of truth: OSM ways in `r1_a406_westbound.json` (`lanesByStretch`, `flyove
 | r1s1 road features 1 to 16 (12.4) | ✓ geometry and simple furniture | Final materials, buildings, lighting (M3) |
 | Pace Time Trial, new medals and penalties | ✓ | |
 | Platoon traffic and predictability | ✓ | |
-| Near-miss tiers, chain pot, slipstream, boost | ✓ | Drift points (D-53) |
+| Near-miss tiers, chain pot, slipstream, boost | ✓ | |
+| Drift points, kerb and verge penalties (12.5.1, resolves D-53) | ✓ | |
 | Starter car pick | ✓ | Buying cars, upgrades, XP, cosmetics (v1) |
 | Shake the Tail (police) | | First after M3 (D-51) |
 | r1s2, other routes, Clean Licence, Free Roam, Goals, ads, IAP | | v1 as in 9.2 |

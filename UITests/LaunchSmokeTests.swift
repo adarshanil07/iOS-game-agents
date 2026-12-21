@@ -5,7 +5,7 @@ final class LaunchSmokeTests: XCTestCase {
     @MainActor
     func testAppLaunchesIntoTheWorld() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiFreshSave", "YES"]; app.launch()
+        app.launchPastSplash(["-uiFreshSave", "YES"])
         XCTAssertTrue(app.staticTexts["rootTitle"].waitForExistence(timeout: 20), "root view did not appear")
     }
 }
