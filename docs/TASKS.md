@@ -1068,7 +1068,7 @@ acceptance:
 - WorldAssetsTests pass. A contact-sheet render is saved. security-compliance approves.
 
 ## T-103 Gameplay depth: drift and near-miss scoring, kerb/surface penalties, HUD gear/rpm/drift
-owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: todo
+owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: doing
 paths: Packages/GameCore/Sources/GameCore/Scoring/**, Packages/GameCore/Tests/GameCoreTests/Scoring*, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (redlineRpm pass-through only, agreed with performance-engineer), then Packages/GameUI/Sources/GameUI/HUD/**
 depends: T-122
 spec: docs/GDD.md §12 (M2 scoring), docs/reports/T-122-technical-architect.md (C8, C12)
