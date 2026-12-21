@@ -1171,6 +1171,7 @@ acceptance:
 - rt19 249 m lateral offset: measure along the yaw-continuous lane normal. Put the sideways allowance back to 1.2, or justify 1.5 with the cause written down. The merge test then passes without relying on the maxSidewaysStep change.
 - Seed 777 is root-caused and either fixed or kept as withKnownIssue with the cause (D-P24).
 - Replay and traffic fixtures checked after the escape-visibility spawn drops (regenerate them if they shifted, with a note).
+- Make the T-120 RNG-invariant test sturdier: count draws with a counting RNG around only the spawn call (review of 857f769).
 - Review shoulds:
   - trim the 0.25 and 0.75 sweep to about 5 seeds;
   - the r1s1 stall rule excludes legitimate signal and yield queues.
