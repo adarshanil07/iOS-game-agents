@@ -1,5 +1,7 @@
 # Handoff (producer) · updated 2026-12-21 00:40
 Resume: read this, docs/TASKS.md, docs/DECISIONS.md (D-P18 = user's direction and defaults), docs/LESSONS.md; continue M2 as producer.
+> **Scheduled resume note (02:58, unattended `claude -p`):** found ANOTHER producer session already active on this repo (committing T-113/T-114..T-116, D-P19, T-100 review on main since ~02:25). To avoid two producers running agents and gates at once, the scheduled run stood down after one task: its gameplay-engineer finished T-100 part 3 on branch t100-mesher (694fc58: main merged, D-P19 kerb count 5, start screenshot ok; **T-100-charlie-browns.png is still the splash screen**, retake with preset "Charlie close"; the "Charlie Brown's" launch arg loses its apostrophe and falls back to Start). Gate log build/logs/gate-20261221-023731.log shows TEST SUCCEEDED; the deciding pre-merge gate is not yet run. Both sessions edited the t100-mesher worktree at the same time, so check `git log` there before acting. Only one producer session should run at a time.
+
 M1 build 509168 is on internal TestFlight. Nothing may be uploaded, bought or published; the user uploads builds from Xcode Organizer.
 
 ## On main
