@@ -28,7 +28,8 @@ import CoreTestSupport
 
     @Test("T-120: a new car at the end of road a has no room in front of a car just inside road b (joint block, reverse direction)")
     func spawnRoomSeesAcrossTheJointForwards() throws {
-        var (d, config, _, _) = try joint.setup()
+        let (d0, config, _, _) = try joint.setup()
+        var d = d0
         var ahead = perception.car(road: "b", lane: 0, at: 3, speed: 20)
         ahead.state.id = VehicleID(1)
         d.cars = [ahead]
