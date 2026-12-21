@@ -1161,3 +1161,16 @@ paths: data/tuning/controls.json, data/tuning/graphics.json (new, designer), Pac
 depends: T-126
 acceptance:
 - sensitivityRange and the device-tier rule (an allowlist by device model, with a memory fallback) come from tuning. There is one source shared by InputProcessor and SaveRepair.
+
+## T-120b Traffic: the measured items left over from T-120 (they need a build)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/Traffic*
+depends: T-120
+spec: docs/reports/T-120-gameplay-engineer.md, D-P24
+acceptance:
+- rt19 249 m lateral offset: measure along the yaw-continuous lane normal. Put the sideways allowance back to 1.2, or justify 1.5 with the cause written down. The merge test then passes without relying on the maxSidewaysStep change.
+- Seed 777 is root-caused and either fixed or kept as withKnownIssue with the cause (D-P24).
+- Replay and traffic fixtures checked after the escape-visibility spawn drops (regenerate them if they shifted, with a note).
+- Review shoulds:
+  - trim the 0.25 and 0.75 sweep to about 5 seeds;
+  - the r1s1 stall rule excludes legitimate signal and yield queues.
