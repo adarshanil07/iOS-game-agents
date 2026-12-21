@@ -18,6 +18,7 @@ public struct RunWorldView: View {
         RealityView { content in
             content.camera = .virtual
             content.add(session.root)
+            Task { await WorldLook.attach(to: session.root) }
             // The subscription lives as long as this view's state; the session is owned by the caller.
             updateSub = content.subscribe(to: SceneEvents.Update.self) { event in
                 session.frame(deltaTime: event.deltaTime)
