@@ -21,7 +21,7 @@ final class PropStreamer {
     private(set) var liveCount = 0
     /// Other entities (the route tiles) that get the same sky light as the props.
     var extraReceivers: [Entity] = []
-    private weak var linkedIBL: Entity?
+    private var linkedIBL: Entity?   // strong on purpose: a weak ref would hide the light going away
     /// Name of the sky light entity WorldLook adds as a child of the session root.
     static let iblName = "lookIBL"
 

@@ -359,14 +359,19 @@ private struct TestFailure: Error {}
         session.addChild(ibl)
         streamer.update(player: .zero)
         let prop = try #require(streamer.slots[0].entity)
-        #expect(prop.components[ImageBasedLightReceiverComponent.self] != nil)
-        #expect(tile.components[ImageBasedLightReceiverComponent.self] != nil)
+        #expect(prop.components[ImageBasedLightReceiverComponent.self]?.imageBasedLight === ibl)
+        #expect(tile.components[ImageBasedLightReceiverComponent.self]?.imageBasedLight === ibl)
         ibl.removeFromParent()
         let swapped = Entity()
         swapped.name = PropStreamer.iblName
         session.addChild(swapped)
         streamer.update(player: .zero)
-        #expect(prop.components[ImageBasedLightReceiverComponent.self] != nil)
+        #expect(prop.components[ImageBasedLightReceiverComponent.self]?.imageBasedLight === swapped)
+        #expect(tile.components[ImageBasedLightReceiverComponent.self]?.imageBasedLight === swapped)
+        swapped.removeFromParent()
+        streamer.update(player: .zero)
+        #expect(prop.components[ImageBasedLightReceiverComponent.self] == nil)
+        #expect(tile.components[ImageBasedLightReceiverComponent.self] == nil)
     }
 }
 
