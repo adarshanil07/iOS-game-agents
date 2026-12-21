@@ -1063,7 +1063,7 @@ acceptance:
 - All additive and source-compatible. Existing consumers compile unchanged, or the architect updates the call sites listed in the report.
 
 ## T-123 Car models: 3 player cars + 7 traffic types (ART_STYLE M3-B1)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/cars/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Vehicles/**, Packages/WorldAssets/Sources/WorldAssets/Resources/manifest.json (Vehicles entry only), docs/CREDITS.md (rows for this task), docs/reports/T-123-art-audio.md, docs/reports/screens/T-123-*.png
 depends: T-117
 spec: docs/ART_STYLE.md §5 M3-B1, §4 budgets, palette
@@ -1095,7 +1095,7 @@ acceptance:
 - A screenshot is saved.
 
 ## T-124 Wire the new car models: vehicle map, wheel spin and steer, lamps, body pitch/roll (T-109 scope)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Vehicles/** (new; VehicleSync moves here with performance-engineer's agreement), Packages/GameWorld/Sources/GameWorld/**/SceneModels.swift, Packages/GameWorld/Tests/GameWorldTests/Vehicle*
 depends: T-123, T-122
 spec: docs/reports/T-123-art-audio.md (wiring), docs/reports/T-092-technical-architect.md T-109, C11 BodyAttitude

@@ -32,7 +32,8 @@ private func drawnTriangles(_ entity: Entity) throws -> Int {
 @Suite struct VehicleMergeTests {
     /// Fixed triangle counts per vehicle asset (instances counted); update deliberately when a model changes.
     static let expectedTriangles: [String: Int] = [
-        "car_nippy": 120, "traffic_hatchback": 120, "traffic_saloon": 120, "traffic_van": 120, "traffic_lorry": 120, "traffic_bus": 120,
+        "car_nippy": 3324, "car_saunter": 3420, "car_errand": 3122, "traffic_hatchback": 3420, "traffic_saloon": 3420,
+        "traffic_estate": 3228, "traffic_van": 3266, "traffic_cab": 3363, "traffic_lorry": 2512, "traffic_bus": 2644,
     ]
 
     @Test("a dangling mesh instance throws badMesh instead of being dropped")
@@ -53,6 +54,7 @@ private func drawnTriangles(_ entity: Entity) throws -> Int {
             let count = try drawnTriangles(merged)
             #expect(try drawnTriangles(original) == count, "\(name) triangles")
             #expect(count == Self.expectedTriangles[name], "\(name) triangles \(count) vs pinned")
+            #expect(Self.expectedTriangles.keys.contains(name), "\(name) has no pinned count")
         }
     }
 
