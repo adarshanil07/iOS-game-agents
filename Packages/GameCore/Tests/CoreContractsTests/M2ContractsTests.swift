@@ -101,8 +101,8 @@ private let v2RouteJSON: String = {
     }
 
     @Test func realR1S1Format1FileStillLoads() throws {
-        let loader = TuningLoader(source: .directory(repoRoot.appending(path: "data/routes")))
-        let route = try loader.loadRoute("r1s1")
+        let loader = TuningLoader(source: .directory(repoRoot.appending(path: "Packages/GameCore/Tests/Fixtures/routes-v1")))
+        let route = try loader.loadRoute("r1s1")  // frozen v1 copy of the old data/routes/r1s1.route.json (git ee3a31d)
         #expect(route.formatVersion == 1)
         #expect(!route.roads.isEmpty)
         #expect(route.roads.allSatisfy { $0.edges == nil && $0.pairedRoad == nil && $0.reservationWidthMetres == nil })
@@ -397,5 +397,47 @@ private let v2RouteJSON: String = {
         #expect(!ghost.isCurrentPhysics)
         #expect(try JSONDecoder().decode(GhostTrack.self, from: Data(try json(ghost).utf8)) == ghost)
         #expect(InputLog(setup: setup, tickRate: TickRate(hz: 60), dataFingerprint: 1).canResimulate)
+    }
+
+    @Test func thisBuildSimulatesM2AndStampsNewLogsAndGhosts() throws {
+        #expect(SimulationVersion.current == SimulationVersion.m2)
+        #expect(SimulationVersion.m2 == 2)
+        var log = InputLog(setup: setup, tickRate: TickRate(hz: 60), dataFingerprint: 1)
+        log.append(.neutral)
+        #expect(log.simulationVersion == 2)
+        #expect(try json(log).contains(#""simulationVersion":2"#))
+        #expect(try log.inputsForResimulation() == [.neutral])
+        let ghost = GhostTrack(setup: setup, tickRate: TickRate(hz: 60), finalSeconds: 1, samples: [])
+        #expect(ghost.isCurrentPhysics)
+        #expect(try json(ghost).contains(#""simulationVersion":2"#))
+    }
+
+    /// C9: a log and ghost saved by an M1 build (no `simulationVersion` key) still load, are refused for
+    /// re-simulation with a typed reason, and re-save byte for byte, so no player data is lost.
+    @Test func m1LogsAndGhostsAreRefusedForResimulationButKeptIntact() throws {
+        var m1Log = InputLog(setup: setup, tickRate: TickRate(hz: 60), dataFingerprint: 7, simulationVersion: SimulationVersion.m1)
+        for _ in 0..<30 { m1Log.append(PlayerInput(steer: 0, throttle: 1, brake: 0)) }
+        m1Log.append(.neutral)
+        let savedByM1 = try json(m1Log)
+        #expect(!savedByM1.contains("simulationVersion"))
+
+        let loaded = try JSONDecoder().decode(InputLog.self, from: Data(savedByM1.utf8))
+        #expect(loaded.simulationVersion == SimulationVersion.m1)
+        #expect(!loaded.canResimulate)
+        #expect(throws: ResimulationRefusal.simulationVersion(recorded: 1, current: 2)) {
+            try loaded.inputsForResimulation()
+        }
+        #expect(loaded.runs == m1Log.runs && loaded.tickCount == 31 && loaded.setup == setup)
+        #expect(try json(loaded) == savedByM1)
+
+        let samples = [GhostTrack.Sample(tick: 0, pose: Pose(position: Vec3(x: 1, y: 0, z: 2), yaw: 0.5)),
+                       GhostTrack.Sample(tick: 6, pose: Pose(position: Vec3(x: 3, y: 0, z: 9), yaw: 0.25))]
+        let m1Ghost = GhostTrack(setup: setup, tickRate: TickRate(hz: 60), finalSeconds: 42.5, samples: samples,
+                                 simulationVersion: SimulationVersion.m1)
+        let ghostSavedByM1 = try json(m1Ghost)
+        let ghost = try JSONDecoder().decode(GhostTrack.self, from: Data(ghostSavedByM1.utf8))
+        #expect(!ghost.isCurrentPhysics)                 // labelled "older physics", never used for plausibility
+        #expect(ghost.samples == samples && ghost.finalSeconds == 42.5)   // still plays back
+        #expect(try json(ghost) == ghostSavedByM1)
     }
 }

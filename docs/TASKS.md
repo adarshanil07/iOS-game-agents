@@ -859,7 +859,7 @@ acceptance:
 - code-reviewer and security-compliance approve
 
 ## T-095 Vehicle dynamics: arcade-realistic single-track model (absorbs the T-094 spike)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Tuning/CoreTuning.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, docs/reports/T-095-*.md
 depends: T-093
 spec: docs/GDD.md §12 (M2 driving), docs/reports/T-090-game-designer.md §1-2, docs/reports/T-092-technical-architect.md §1
@@ -871,7 +871,7 @@ acceptance:
 - A debug overlay (DEBUG only) shows slip angles, assists firing and speed
 
 ## T-097 Map pipeline v2: whole junctions, scenery roads, edges, structures
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: tools/MapPipeline/** (not sanitiser files), data/routes/**, docs/reports/T-097-*.md
 depends: T-093
 spec: docs/reports/T-092-technical-architect.md §2; docs/GDD.md §12 roads; RouteDataV2 contracts
@@ -881,7 +881,7 @@ acceptance:
 - A route render check: the pipeline writes a top-down PNG of r1s1 to docs/reports/screens/T-097-r1s1-topdown.png
 
 ## T-100 Road mesher v2 (junction surfaces, edge bands, structures, terrain) within the draw budget
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/{RouteGeometry,JunctionSurface}*, docs/reports/T-100-*.md, docs/reports/screens/T-100-*
 depends: T-097 (branch t100-mesher starts from it)
 spec: docs/reports/T-092-technical-architect.md §2-3; GDD §12 roads; docs/ART_STYLE.md; Resources/Materials manifest (T-106)
@@ -892,7 +892,7 @@ acceptance:
 - Close-up screenshot of Charlie Brown's with UI hidden, looked at and described in the report
 
 ## T-099 Handling tuning keys for constants in the new driving model
-owner: game-designer · status: doing
+owner: game-designer · status: done
 paths: data/tuning/cars.json, data/tuning/controls.json, docs/reports/T-099-game-designer.md
 depends: T-095 review
 acceptance:
@@ -900,15 +900,15 @@ acceptance:
 - Dead keys crashSpeedRetainedFraction and crashSpinSeconds removed or marked; drift-entry target window decided (sign off or change)
 
 ## T-098 RoadNetwork v2: edges, junction surfaces, surface/barrier queries; lane offsets at corners
-owner: gameplay-engineer · status: todo
-paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-098-*.md
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Sources/TrafficAI/TrafficDirector+LaneChange.swift, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-098-*.md
 depends: T-095, T-097, T-100
 spec: docs/reports/T-092-technical-architect.md §2, §5 (T-098); CoreContracts RouteDataV2, Subsystems surface(at:)/barrier(near:)
 acceptance:
 - RoadNetwork reads v2 edges and junction polygons; implements surface(at:) and barrier(near:) (incl. BarrierKind.island); graph routes through junction polygons
 - Offset lane lines are mitred/arc-filled at corners: a test asserts the max step between consecutive samples of every offset lane on r1s1 stays under a bound (the rt06 d=256.6 11.8° kink no longer jumps 0.7 m); TrafficAI's limitedSideways cap never fires on r1s1 in a 5-minute sim (count it)
 - limitedSideways threshold comment/constant agree (100 m vs "over a metre"), with a 2-5 m move test (T-095 review shoulds)
-- DrivingKerbTests through-street count updated with the designer's call for the v2 ring
+- DrivingKerbTests through-street count: already done under D-P19 (5)
 
 ## T-113 Splash credits "Continue" sometimes not hittable in UI tests (recurring gate flake)
 owner: platform-ui-engineer (screen) + qa-engineer (test) · status: todo
@@ -918,3 +918,32 @@ spec: docs/reports/T-042-*.md (earlier race fix)
 acceptance:
 - Root cause found ("Activation point invalid": button off-screen/behind scroll view or mid-animation); fixed in the view and/or a shared launch helper that waits for hittable
 - CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running
+
+## T-114 Remaining UI tests launch past the splash
+owner: qa-engineer · status: todo
+paths: UITests/SliceQAUITests.swift, UITests/DeviceCheckQAUITests.swift, UITests/LaunchSmokeTests.swift, UITests/UITestHelpers.swift (move helpers out of PauseUITests.swift; folder-synced group, check that no xcodeproj edit is needed)
+depends: T-113
+spec: docs/reports/T-113-platform-ui-engineer.md
+acceptance:
+- Every UI test that needs the menu launches through `launchPastSplash`, or has a written reason why it is race-safe
+- The `-holdSplash` flag is documented in the list of launch arguments
+- The UI tests pass 3 times in a row on a quiet simulator
+
+## T-115 Screenshot camera for any spot on the route (DEBUG)
+owner: platform-ui-engineer · status: todo
+paths: App/**, Packages/GameUI/Sources/GameUI/Debug/**
+depends: T-100
+spec: docs/reports/T-100-gameplay-engineer.md (item 5)
+acceptance:
+- In DEBUG, `-worldPreview <preset>` opens GameWorldView straight away at that preset, without loading a run. Release ignores the flag.
+- Two launches with different presets give two different poses. Screenshots of Start, Charlie Brown's and Flyovers are saved to docs/reports/screens/T-115-*.png.
+
+## T-116 Visual fixes seen in the T-100 shots
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Materials/materials_manifest.json (tint only; art-audio confirms)
+depends: T-100
+spec: docs/ART_STYLE.md
+acceptance:
+- The road no longer ends in a hard straight edge behind the start line: it runs on, or fades out, past the camera's view distance.
+- The grass tint is toned down to the muted UK verge green from ART_STYLE, and a before/after screenshot shows it.
+- Review shoulds from T-100: JunctionSurfaceMesher.swift:17/:33 asserts in DEBUG, or a test proves, that every island hole gets bridged. Callers throw away partial geometry when :64 is cancelled.

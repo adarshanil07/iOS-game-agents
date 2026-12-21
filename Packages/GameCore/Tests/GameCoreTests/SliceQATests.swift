@@ -63,17 +63,15 @@ import CoreTestSupport
         #expect(route.provenance.attributions.contains(Provenance.osmAttribution))
     }
 
-    /// BUG-T032-01: the bundled r1s1 route still carries the old attribution string (T-020b security blocker 2).
+    /// BUG-T032-01 (fixed by the v2 pipeline): bundled routes carry Provenance.osmAttribution.
     @Test func bundledRoutesCarryOsmAttribution() throws {
         let folder = Self.repo.appending(path: "data/routes")
         let files = try FileManager.default.contentsOfDirectory(atPath: folder.path()).filter { $0.hasSuffix(".route.json") }
         #expect(!files.isEmpty)
-        withKnownIssue("BUG-T032-01: r1s1.route.json has the old attribution text; fix by rebuilding the route (T-020d)") {
-            for file in files {
-                let data = try Data(contentsOf: folder.appending(path: file))
-                let route = try JSONDecoder().decode(RouteSectionData.self, from: data)
-                #expect(route.provenance.attributions.contains(Provenance.osmAttribution), "\(file)")
-            }
+        for file in files {
+            let data = try Data(contentsOf: folder.appending(path: file))
+            let route = try JSONDecoder().decode(RouteSectionData.self, from: data)
+            #expect(route.provenance.attributions.contains(Provenance.osmAttribution), "\(file)")
         }
     }
 

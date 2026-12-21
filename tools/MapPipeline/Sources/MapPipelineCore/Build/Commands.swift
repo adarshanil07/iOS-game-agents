@@ -32,6 +32,12 @@ public enum Commands {
         let osm = try OSMData(json: Data(contentsOf: cache))
         let tuning = try BuildTuning.load(tuningDirectory: repoRoot.appending(path: "data/tuning"))
         let result = try RouteBuilder.build(BuildInputs(routeID: routeID, roadRef: osmRef, level: level, osm: osm, tuning: tuning, banned: banned))
+        // The designer's level data says what OSM must show (lanesByStretch, flyovers, slips); a level without it has no
+        // expectations to check (test fixtures). r1s1 has them, and a test pins that.
+        let checks = level.lanesByStretch == nil ? [] : try RouteChecks.run(route: result.route, osm: osm, level: level)
+        if checks.isEmpty { log("note: OSM checks skipped, the level has no lanesByStretch") }
+        for c in checks { log("check \(c.passed ? "PASS" : "FAIL") \(c.item): \(c.detail)") }
+        if let failed = checks.first(where: { !$0.passed }) { throw PipelineError.build("OSM check failed: \(failed.item): \(failed.detail); output not written") }
         let out = repoRoot.appending(path: "data/routes/\(section).route.json")
         // Write to a temp file, audit it (road names and the level's text flow into it, R-07), and only then move it into
         // place: a hit never overwrites the committed route file.
@@ -52,6 +58,22 @@ public enum Commands {
         if !r.droppedShops.isEmpty { log("shop slots too far from the route (dropped): \(r.droppedShops.joined(separator: ", "))") }
         for n in r.notes { log("note: \(n)") }
         log("audit: 0 banned-name hits")
+        try renderReviewImages(repoRoot: repoRoot, section: section, route: result.route, log: log)
         log("wrote \(out.path(percentEncoded: false)) (\(try Data(contentsOf: out).count / 1024) KiB)")
+    }
+
+    /// Writes the top-down review renders next to the other screenshots (T-097): the whole section, and the largest roundabout.
+    public static func renderReviewImages(repoRoot: URL, section: String, route: RouteSectionData, log: (String) -> Void) throws {
+        let dir = repoRoot.appending(path: "docs/reports/screens")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let whole = dir.appending(path: "T-097-\(section)-topdown.png")
+        try TopDownRender.png(route: route, view: .whole(route, pixelsPerMetre: 0.7)).write(to: whole, options: .atomic)
+        log("wrote \(whole.lastPathComponent)")
+        let ring = route.junctions.filter { $0.kind == .roundabout && $0.surface != nil }
+            .max { (a, b) in (a.surface?.outline.count ?? 0) < (b.surface?.outline.count ?? 0) }
+        let centre = ring.map { Plan.xz($0.position) } ?? Plan.xz(route.routePath.start.position)
+        let zoom = dir.appending(path: "T-097-\(section)-topdown-zoom.png")
+        try TopDownRender.png(route: route, view: .init(centre: centre, halfWidthMetres: 260, halfHeightMetres: 200, pixelsPerMetre: 3)).write(to: zoom, options: .atomic)
+        log("wrote \(zoom.lastPathComponent)")
     }
 }

@@ -136,6 +136,7 @@ private func syntheticRoute(road: RoadData, buildings: [BuildingData] = []) thro
     route.roads = [road]
     route.buildings = buildings
     route.shopSlots = []; route.signs = []; route.cameras = []; route.props = []
+    route.junctions = []; route.barriers = []; route.structures = .empty; route.terrain = nil // format 2 extras of r1s1
     return route
 }
 
@@ -182,7 +183,7 @@ private func road(id: String, _ structure: RoadData.Structure, _ line: [Vec3], r
         let geo = RouteGeometry(route: route)
         let batches = try #require(geo.sink.tiles.values.first)
         let asphaltTop = try #require(batches[.asphalt]?.positions.map(\.y).max())
-        let lineY = try #require(batches[.lineWhite]?.positions.map(\.y).min())
+        let lineY = try #require(batches[.paint]?.positions.map(\.y).min())
         #expect(Double(lineY - asphaltTop) >= RouteGeometry.lineLift - 1e-4)
         let side = RouteGeometry.surfaceLift(road(id: "s", .ground, [], role: .sideRoad))
         let junction = RouteGeometry.surfaceLift(road(id: "j", .ground, [], role: .junction))

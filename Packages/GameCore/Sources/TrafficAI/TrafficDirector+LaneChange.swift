@@ -73,6 +73,7 @@ extension TrafficDirector {
 
     /// Writes poses and the public `vehicles` list (sorted by id: spawn order never reorders).
     mutating func publish(_ world: WorldTick, config: Config) {
+        let dt = world.dt
         let lc = config.tuning.laneChange
         vehicles.removeAll(keepingCapacity: true)
         for i in cars.indices {
@@ -99,9 +100,35 @@ extension TrafficDirector {
                 pose.position.x += side * DMath.cos(pose.yaw)
                 pose.position.z -= side * DMath.sin(pose.yaw)
             }
+            pose = Self.limitedSideways(from: cars[i].state.pose, to: pose, maxStep: Self.maxSidewaysStep(lane: here, world, lc: lc, dt: dt))
             cars[i].state.pose = pose
             cars[i].state.lane = laneRef
             vehicles.append(cars[i].state)
         }
+    }
+
+    /// Fastest sideways step a car may show in one tick: the peak of a normal lane change (smoothstep, 1.5 x lane width over its
+    /// duration) with 20% extra for the bend of the road.
+    static func maxSidewaysStep(lane: LaneRef, _ world: WorldTick, lc: TrafficTuning.LaneChange, dt: Double) -> Double {
+        let lanes = world.road.lanes(of: lane.road)
+        let width = lanes.indices.contains(lane.lane) ? lanes[lane.lane].widthMetres : 3.65
+        return 1.2 * 1.5 * width / max(lc.durationSeconds, 1e-3) * dt
+    }
+
+    /// Road geometry can have a corner (two straight pieces meeting at an angle) where the offset lane lines gap or overlap, which would
+    /// move a car sideways in one tick. The sideways part of the move is capped at `maxStep` (the along-road part is kept); what is left
+    /// is paid off on the following ticks. A move over a metre is a placement (spawn), not a step, and is left alone.
+    static func limitedSideways(from old: Pose, to new: Pose, maxStep: Double) -> Pose {
+        let dx = new.position.x - old.position.x, dz = new.position.z - old.position.z
+        guard dx * dx + dz * dz < 1e4 else { return new }
+        let yaw = (old.yaw + new.yaw) / 2
+        let c = DMath.cos(yaw), s = DMath.sin(yaw)
+        let side = dx * c - dz * s
+        guard abs(side) > maxStep else { return new }
+        let excess = side - (side > 0 ? maxStep : -maxStep)
+        var out = new
+        out.position.x -= excess * c
+        out.position.z += excess * s
+        return out
     }
 }

@@ -1,5 +1,7 @@
 // Owner: gameplay-engineer. RealityKit side: merged tile meshes as entities.
 import CoreContracts
+import CoreGraphics
+import Foundation
 import RealityKit
 import simd
 import WorldAssets
@@ -76,8 +78,9 @@ enum RouteWorldBuilder {
     }
 }
 
-/// Shared materials (one instance per kind, shared by every tile). Flat colours, with the WorldAssets PNGs on
-/// road, kerb and concrete when `textured` is used.
+/// Shared materials (one instance per slot, shared by every tile). `flat()` is the no-asset fallback; `textured()`
+/// puts the T-106 PBR sets (albedo sRGB, normal, single-channel AO and roughness) on ground, asphalt, kerb and
+/// concrete, and the palette texture on the merged plain-colour slot.
 @MainActor
 enum SurfaceMaterials {
     static let fallback = flatMaterial(0.9, 0.55, 0.1)
@@ -86,42 +89,96 @@ enum SurfaceMaterials {
         SimpleMaterial(color: .init(red: r, green: g, blue: b, alpha: 1), roughness: 0.95, isMetallic: false)
     }
 
-    static func flat() -> [SurfaceKind: any Material] {
-        func m(_ r: Double, _ g: Double, _ b: Double) -> any Material { flatMaterial(r, g, b) }
-        return [
-            .ground: m(0.42, 0.55, 0.34), .asphalt: m(0.22, 0.22, 0.24), .lineWhite: m(0.95, 0.95, 0.92),
-            .kerb: m(0.66, 0.66, 0.64), .concrete: m(0.58, 0.58, 0.56), .pole: m(0.45, 0.47, 0.5),
-            .signPlate: m(0.95, 0.95, 0.95), .cameraBox: m(0.95, 0.8, 0.1),
-            .wallRender: m(0.82, 0.78, 0.7), .wallBrick: m(0.6, 0.35, 0.28), .wallShed: m(0.55, 0.6, 0.64),
-            .wallGlass: m(0.45, 0.62, 0.72), .roof: m(0.36, 0.34, 0.34),
-            .fasciaSupermarket: m(0.85, 0.35, 0.15), .fasciaPetrol: m(0.15, 0.55, 0.35),
-            .fasciaFood: m(0.75, 0.2, 0.25), .fasciaGeneric: m(0.3, 0.4, 0.7), .prop: m(0.9, 0.55, 0.1),
-            .propBollard: m(0.92, 0.92, 0.9), .propBarrier: m(0.78, 0.1, 0.1), .propRoadworks: m(0.96, 0.5, 0.04),
-        ]
+    /// Colour of every plain-colour kind (sRGB, ART_STYLE palette). The palette texture and `flat()` read this.
+    static func colour(of kind: SurfaceKind) -> SIMD3<Double> {
+        switch kind {
+        case .ground: [0.435, 0.541, 0.333]
+        case .asphalt: [0.333, 0.341, 0.357]
+        case .lineWhite: [0.95, 0.95, 0.92]
+        case .kerb: [0.725, 0.722, 0.698]
+        case .concrete: [0.6, 0.6, 0.58]
+        case .pole: [0.55, 0.57, 0.6]
+        case .steel: [0.663, 0.682, 0.702]
+        case .signPlate: [0.95, 0.95, 0.95]
+        case .cameraBox: [0.95, 0.8, 0.1]
+        case .wallRender: [0.812, 0.784, 0.722]
+        case .wallBrick: [0.557, 0.353, 0.271]
+        case .wallShed: [0.486, 0.541, 0.6]
+        case .wallGlass: [0.45, 0.62, 0.72]
+        case .roof: [0.478, 0.294, 0.227]
+        case .fasciaSupermarket: [0.85, 0.35, 0.15]
+        case .fasciaPetrol: [0.15, 0.55, 0.35]
+        case .fasciaFood: [0.75, 0.2, 0.25]
+        case .fasciaGeneric: [0.3, 0.4, 0.7]
+        case .prop: [0.9, 0.55, 0.1]
+        case .propBollard: [0.92, 0.92, 0.9]
+        case .propBarrier: [0.78, 0.1, 0.1]
+        case .propRoadworks: [0.96, 0.5, 0.04]
+        case .paint: [0.7, 0.7, 0.7]
+        }
     }
 
-    /// Metres of ground one texture repeat covers.
-    static let asphaltRepeatMetres: Float = 6
-    static let kerbRepeatMetres: Float = 2
+    static func flat() -> [SurfaceKind: any Material] {
+        var out: [SurfaceKind: any Material] = [:]
+        for kind in SurfaceKind.allCases where kind.slot == kind {
+            let c = colour(of: kind)
+            out[kind] = flatMaterial(c.x, c.y, c.z)
+        }
+        return out
+    }
 
-    /// `flat()` with road, kerb and concrete replaced by the WorldAssets textures. Throws if a texture is missing.
+    /// Metres of ground one texture repeat covers (the manifest's `tileMetres`).
+    static let asphaltRepeatMetres: Float = 4
+    static let kerbRepeatMetres: Float = 2
+    static let grassRepeatMetres: Float = 4
+
     static func textured() async throws -> [SurfaceKind: any Material] {
         var materials = flat()
-        let asphalt = try await tiledMaterial("road_asphalt", repeatMetres: asphaltRepeatMetres, roughness: 0.9)
-        let kerb = try await tiledMaterial("kerb_concrete", repeatMetres: kerbRepeatMetres, roughness: 0.9)
-        materials[.asphalt] = asphalt
+        materials[.asphalt] = try await pbr("mat_asphalt", repeatMetres: asphaltRepeatMetres)
+        let kerb = try await pbr("mat_kerb", repeatMetres: kerbRepeatMetres)
         materials[.kerb] = kerb
-        materials[.concrete] = kerb
+        materials[.concrete] = try await pbr("mat_concrete", repeatMetres: kerbRepeatMetres)
+        materials[.ground] = try await pbr("mat_verge_grass", repeatMetres: grassRepeatMetres, tint: [0.62, 0.9, 0.5])
+        materials[.paint] = try await paletteMaterial()
         return materials
     }
 
-    private static func tiledMaterial(_ name: String, repeatMetres: Float, roughness: Float) async throws -> PhysicallyBasedMaterial {
-        let resource = try await TextureResource(named: name, in: WorldAssets.bundle)
+    /// One manifest set: `<name>_albedo` (sRGB colour), `_normal`, `_ao` and `_roughness` (single channel, raw).
+    static func pbr(_ name: String, repeatMetres: Float, tint: SIMD3<Float>? = nil) async throws -> PhysicallyBasedMaterial {
+        func texture(_ suffix: String, _ semantic: TextureResource.Semantic) async throws -> PhysicallyBasedMaterial.Texture {
+            .init(try await TextureResource(named: "\(name)_\(suffix)", in: WorldAssets.bundle, options: .init(semantic: semantic)))
+        }
         var m = PhysicallyBasedMaterial()
-        m.baseColor = .init(texture: .init(resource))
-        m.roughness = .init(floatLiteral: roughness)
+        m.baseColor = .init(texture: try await texture("albedo", .color))
+        // The grass albedo reads dry and beige in the sun; a tint pulls it to the ART_STYLE verge green.
+        if let tint { m.baseColor.tint = .init(red: CGFloat(tint.x), green: CGFloat(tint.y), blue: CGFloat(tint.z), alpha: 1) }
+        m.normal = .init(texture: try await texture("normal", .normal))
+        m.ambientOcclusion = .init(texture: try await texture("ao", .scalar))
+        m.roughness = .init(texture: try await texture("roughness", .scalar))
         m.metallic = .init(floatLiteral: 0)
         m.textureCoordinateTransform = .init(scale: SIMD2<Float>(repeating: 1 / repeatMetres))
+        return m
+    }
+
+    /// One pixel per plain-colour kind; vertices point at their pixel's centre (same trick as `MaterialMerge`).
+    static func paletteMaterial() async throws -> PhysicallyBasedMaterial {
+        var bytes: [UInt8] = []
+        for kind in SurfaceKind.palette {
+            let c = colour(of: kind)
+            for v in [c.x, c.y, c.z, 1] { bytes.append(UInt8((max(0, min(1, v)) * 255).rounded())) }
+        }
+        let width = SurfaceKind.palette.count
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: width, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { throw CocoaError(.coderInvalidValue) }
+        let texture = try await TextureResource(image: image, withName: nil, options: .init(semantic: .color, mipmapsMode: .none))
+        var m = PhysicallyBasedMaterial()
+        m.baseColor = .init(texture: .init(texture))
+        m.roughness = .init(floatLiteral: 0.85)
+        m.metallic = .init(floatLiteral: 0)
         return m
     }
 }

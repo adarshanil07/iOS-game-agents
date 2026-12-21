@@ -60,6 +60,25 @@ public struct LevelSection: Decodable, Sendable {
         public var lon: Double
     }
 
+    /// GDD 12.4 item 1: lane count of each stretch of the route (optional so older files and fixtures still decode).
+    public struct Stretch: Decodable, Sendable { public var fromM: Double; public var toM: Double; public var osmWays: [Int64]; public var lanes: Int; public var layer: Int }
+    /// Slips (merges and exits) with their OSM way.
+    public struct SlipRef: Decodable, Sendable { public var atM: Double; public var osmWay: Int64? }
+    public var lanesByStretch: [Stretch]?
+    public var merges: [SlipRef]?
+    public var exits: [SlipRef]?
+    /// "layer0", "layer1", "layer2" -> free text lines naming OSM way ids.
+    public var flyovers: [String: FlyoverEntry]?
+    public enum FlyoverEntry: Decodable, Sendable {
+        case lines([String]), other
+        public init(from decoder: any Decoder) throws {
+            if let c = try? decoder.singleValueContainer(), let l = try? c.decode([String].self) { self = .lines(l) } else { self = .other }
+        }
+        var ways: [Int64] {
+            guard case .lines(let l) = self else { return [] }
+            return l.flatMap { line in line.split { !$0.isNumber }.compactMap { Int64($0) }.filter { $0 > 999_999 } }
+        }
+    }
     public var id: String
     public var name: String
     public var scope: String

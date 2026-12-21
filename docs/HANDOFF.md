@@ -1,15 +1,25 @@
 # Handoff (producer) · updated 2026-12-21 00:40
 Resume: read this, docs/TASKS.md, docs/DECISIONS.md (D-P18 = user's direction and defaults), docs/LESSONS.md; continue M2 as producer.
+> **Scheduled resume note (02:58, unattended `claude -p`):** found ANOTHER producer session already active on this repo (committing T-113/T-114..T-116, D-P19, T-100 review on main since ~02:25). To avoid two producers running agents and gates at once, the scheduled run stood down after one task: its gameplay-engineer finished T-100 part 3 on branch t100-mesher (694fc58: main merged, D-P19 kerb count 5, start screenshot ok; **T-100-charlie-browns.png is still the splash screen**, retake with preset "Charlie close"; the "Charlie Brown's" launch arg loses its apostrophe and falls back to Start). Gate log build/logs/gate-20261221-023731.log shows TEST SUCCEEDED; the deciding pre-merge gate is not yet run. Both sessions edited the t100-mesher worktree at the same time, so check `git log` there before acting. Only one producer session should run at a time.
+
 M1 build 509168 is on internal TestFlight. Nothing may be uploaded, bought or published; the user uploads builds from Xcode Organizer.
 
 ## On main
 T-090 tuning, T-091 art style, T-092 audit, T-093 contracts, T-106 materials. T-098 planned.
 
 ## In flight (check each worktree's `git log -3` and `git status` first; commit leftovers)
-1. **T-095 physics** `.claude/worktrees/agent-a30cf27b7842b18cd`: fix round e9cee0e gate PASS; code review APPROVED (2 shoulds folded into T-098). Pending when this was written: architect commit for SimulationVersion 2 + C9 M1-replay handling. Then: merge main in, run `SIM="iPhone 17 Pro" scripts/gate.sh` ALONE, merge `--no-ff`, mark T-095 done.
-2. **T-099 handling keys** `.claude/worktrees/t099-handling`: designer edits JSON (no shell). Producer: `python3 -m json.tool` each file, commit, gate, merge (after T-095 merges so keys are read).
+1. T-095 physics + T-099 keys: MERGED to main.
+2. (done)
 3. **T-100 mesher** `.claude/worktrees/t100-mesher` (branch from T-097 map v2 + T-097b tests): engineer running. Needs draw estimate ≤150 at all presets. When done: code review, look at docs/reports/screens/T-100-charlie-browns.png, then merge T-097 branch + T-100 together after T-095 is on main (DrivingKerbTests 5-vs-4 through streets needs a decision; see T-098).
 ## Next
 T-098 RoadNetwork v2 → T-101 traffic on v2 → T-103 scoring depth/HUD → T-104 settings → T-112 audit → QA (T-032-style) → release-manager archive for the user to upload.
 ## Rules of thumb
 Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 turns: brief them to report early. Clear ~/Library/Developer/Xcode/DerivedData if disk < 4 GB.
+
+## Update 2026-12-21: T-113
+- T-113 code is committed at 826c706 on branch worktree-agent-a23be682cc49429e6. It adds a DEBUG `-holdSplash` flag and the `launchPastSplash` helper.
+- Still owed before merge:
+  - 5 clean runs of the Credits/SliceFlow/Pause UI tests, plus the gate, on a quiet simulator, run after the T-100 gate has finished;
+  - a splash screenshot;
+  - code review: APPROVED (follow-up is T-114).
+- Then merge it and delete build/ in that worktree.

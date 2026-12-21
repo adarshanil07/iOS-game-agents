@@ -122,7 +122,7 @@ struct JunctionClipper: Sendable {
     /// Sub-intervals of `[t0, t1]` along segment `i` of `ribbon` (strip centred at lateral `offset`) that stay off
     /// every other surface (for lines: every surface that outranks `priority`). Strips that touch no other segment
     /// return the whole interval without sampling.
-    mutating func visibleRuns(owner: Int, priority: Int = .max, ribbon: RoadRibbon, segment i: Int, _ t0: Double, _ t1: Double, offset: Double, endOffset: Double? = nil) -> [(Double, Double)] {
+    mutating func visibleRuns(owner: Int, priority: Int = .max, ribbon: RoadRibbon, segment i: Int, _ t0: Double, _ t1: Double, offset: Double, endOffset: Double? = nil, step: Double = sampleStep) -> [(Double, Double)] {
         let a = ribbon.edge(i, offset), b = ribbon.edge(i + 1, endOffset ?? offset)
         let lo = SIMD2(min(a.x, b.x) - 0.5, min(a.z, b.z) - 0.5), hi = SIMD2(max(a.x, b.x) + 0.5, max(a.z, b.z) + 0.5)
         let near = segmentsNear(owner: owner, priority: priority, lo: lo, hi: hi)
@@ -130,7 +130,7 @@ struct JunctionClipper: Sendable {
         var tests = 0
         defer { segmentTests += tests }
         let length = simd_length(b - a) * (t1 - t0)
-        let n = max(1, Int((length / Self.sampleStep).rounded(.up)))
+        let n = max(1, Int((length / step).rounded(.up)))
         var runs: [(Double, Double)] = []
         var start: Double?
         for k in 0..<n {
