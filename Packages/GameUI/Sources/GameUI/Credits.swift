@@ -102,6 +102,11 @@ struct CreditsSplash: View {
         .accessibilityLabel("Credits")
         .accessibilityIdentifier("creditsSplash")
         .task {
+            // Debug builds only: UI tests pass `-holdSplash YES` so the 5 s auto-dismiss cannot remove the button
+            // between a test's hittability query and its tap (T-113). Release always auto-dismisses.
+            #if DEBUG
+            if DebugLaunch.flag("-holdSplash") { return }
+            #endif
             try? await Task.sleep(for: .seconds(Self.seconds))
             if !Task.isCancelled { onDone() }
         }
