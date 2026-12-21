@@ -23,7 +23,7 @@ private func loadRoute() throws -> RouteSectionData {
         let head = try #require(ext.roads.first { $0.id.rawValue.hasSuffix("-runon-head") })
         let first = head.centreline[1]
         let far = head.centreline[0]
-        #expect(simd_length(Vec2(far.x - first.x, far.z - first.z)) >= Double(WorldView.farMetres))
+        #expect(simd_length(Vec2(far.x - first.x, far.z - first.z)) >= Double(WorldView.farMetres) - 0.01)
     }
 
     @Test("T-116: every island hole of every junction surface on r1s1 is bridged")

@@ -3,7 +3,7 @@ import CoreContracts
 import simd
 
 enum RouteRunOn {
-    /// Just under the camera's far plane plus a tile, so the road leaves the view before it ends.
+    /// Equal to the camera far plane (WorldView.farMetres, 900 m): the road never ends inside the view distance.
     static let lengthMetres = 900.0
 
     /// The route with a straight copy of the first carriageway running back from its start and of the last running on
