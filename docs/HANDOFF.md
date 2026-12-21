@@ -57,3 +57,12 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
   - T-122: security re-approved after the f44e4ef save-decode fix;
   - T-123: security approved.
   Merge each with --no-ff as it passes. Then T-124 (car wiring), T-103 (scoring/HUD), T-104 (settings), T-120, T-121. Then a combined gate on main, then QA, then the archive for the user.
+- ~08:00: MERGED T-118, T-122. Gate queue: T-123 (running) → T-116 re-gate → T-103.
+  Agents running:
+  - T-101 fix round: traffic regressions after T-118, worktree agent-a85b355be9bb44ebe;
+  - T-114: pause-menu flake, platform-ui;
+  - T-104: settings, platform-ui.
+  T-125 tuning is committed in the T-103 branch. D-P21 sets the merge hold at 4.5 s.
+- ~09:00: the disk dropped to about 0.2 GB. Builds from 3 agents plus a gate filled it. The T-101 fix round stopped with uncommitted work, which I saved as WIP commit 3ba83ec. Its next step: measure merge holds at deadLaneFraction 0.5 over 13 seeds, delete ZZDebugTests.swift, then full swift test (see the T-101 report).
+  Gate queue: T-103 (running) → T-104 → T-116 (third try) → T-127.
+  T-124 (cars) and T-114 (pause) are still running. Do not start new builders until free space is above about 4 GB.
