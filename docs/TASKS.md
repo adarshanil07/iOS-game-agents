@@ -918,3 +918,13 @@ spec: docs/reports/T-042-*.md (earlier race fix)
 acceptance:
 - Root cause found ("Activation point invalid": button off-screen/behind scroll view or mid-animation); fixed in the view and/or a shared launch helper that waits for hittable
 - CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running
+
+## T-114 Remaining UI tests launch past the splash
+owner: qa-engineer · status: todo
+paths: UITests/SliceQAUITests.swift, UITests/DeviceCheckQAUITests.swift, UITests/LaunchSmokeTests.swift, UITests/UITestHelpers.swift (move helpers out of PauseUITests.swift; folder-synced group, check that no xcodeproj edit is needed)
+depends: T-113
+spec: docs/reports/T-113-platform-ui-engineer.md
+acceptance:
+- Every UI test that needs the menu launches through `launchPastSplash`, or has a written reason why it is race-safe
+- The `-holdSplash` flag is documented in the list of launch arguments
+- The UI tests pass 3 times in a row on a quiet simulator

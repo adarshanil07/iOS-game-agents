@@ -19,5 +19,5 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
 - Still owed before merge:
   - 5 clean runs of the Credits/SliceFlow/Pause UI tests, plus the gate, on a quiet simulator, run after the T-100 gate has finished;
   - a splash screenshot;
-  - code review (launched).
+  - code review: APPROVED (follow-up is T-114).
 - Then merge it and delete build/ in that worktree.
