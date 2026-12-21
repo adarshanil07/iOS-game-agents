@@ -17,10 +17,7 @@ final class SliceQAUITests: XCTestCase {
 
     @MainActor private func launchIntoRun(extra: [String] = ["-autopilot", "YES"]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiFreshSave", "YES"] + extra
-        app.launch()
-        let cont = app.buttons["creditsContinue"]
-        if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+        app.launchPastSplash(["-uiFreshSave", "YES"] + extra)
         return app
     }
 
@@ -70,9 +67,7 @@ final class SliceQAUITests: XCTestCase {
         app.buttons["Done"].tap()
         // Relaunch (no fresh-save flag): lands on the menu, not a run.
         app.terminate()
-        let again = XCUIApplication(); again.launchArguments = ["-autopilot", "YES"]; again.launch()
-        let cont = again.buttons["creditsContinue"]
-        if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+        let again = XCUIApplication(); again.launchPastSplash(["-autopilot", "YES"])
         XCTAssertTrue(again.descendants(matching: .any)["menu"].waitForExistence(timeout: 30) || again.buttons["Pause"].exists)
         shot("T-032-relaunch")
     }
@@ -98,10 +93,7 @@ final class SliceQAUITests: XCTestCase {
     @MainActor
     func testBackgroundingWhileLoadingStillReachesTheRun() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiFreshSave", "YES", "-autopilot", "YES"]
-        app.launch()
-        let cont = app.buttons["creditsContinue"]
-        if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+        app.launchPastSplash(["-uiFreshSave", "YES", "-autopilot", "YES"])
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
         Thread.sleep(forTimeInterval: 5)   // time spent away is the point of the test
