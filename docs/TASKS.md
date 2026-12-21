@@ -911,7 +911,7 @@ acceptance:
 - DrivingKerbTests through-street count: already done under D-P19 (5)
 
 ## T-113 Splash credits "Continue" sometimes not hittable in UI tests (recurring gate flake)
-owner: platform-ui-engineer (screen) + qa-engineer (test) · status: todo
+owner: platform-ui-engineer (screen) + qa-engineer (test) · status: done
 paths: the splash credits view in Packages/GameUI (Credits*), UITests/CreditsUITests.swift, UITests/SliceFlowTests.swift, UITests/PauseUITests.swift (launch helper only)
 depends: -
 spec: docs/reports/T-042-*.md (earlier race fix)

@@ -17,7 +17,7 @@ T-098 RoadNetwork v2 → T-101 traffic on v2 → T-103 scoring depth/HUD → T-1
 Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 turns: brief them to report early. Clear ~/Library/Developer/Xcode/DerivedData if disk < 4 GB.
 
 ## Update 2026-12-21: T-113
-- T-113 code is committed at 826c706 on branch worktree-agent-a23be682cc49429e6. It adds a DEBUG `-holdSplash` flag and the `launchPastSplash` helper.
+- T-113: MERGED to main (done).
 - Still owed before merge:
   - 5 clean runs of the Credits/SliceFlow/Pause UI tests, plus the gate, on a quiet simulator, run after the T-100 gate has finished;
   - a splash screenshot;
