@@ -859,7 +859,7 @@ acceptance:
 - code-reviewer and security-compliance approve
 
 ## T-095 Vehicle dynamics: arcade-realistic single-track model (absorbs the T-094 spike)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Tuning/CoreTuning.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, docs/reports/T-095-*.md
 depends: T-093
 spec: docs/GDD.md §12 (M2 driving), docs/reports/T-090-game-designer.md §1-2, docs/reports/T-092-technical-architect.md §1
@@ -892,7 +892,7 @@ acceptance:
 - Close-up screenshot of Charlie Brown's with UI hidden, looked at and described in the report
 
 ## T-099 Handling tuning keys for constants in the new driving model
-owner: game-designer · status: doing
+owner: game-designer · status: done
 paths: data/tuning/cars.json, data/tuning/controls.json, docs/reports/T-099-game-designer.md
 depends: T-095 review
 acceptance:
