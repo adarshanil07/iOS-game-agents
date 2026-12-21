@@ -19,7 +19,10 @@ public enum WorldLook {
     /// Call once after the scene content exists. `root` is the entity that holds the world, vehicles and camera.
     @discardableResult
     public static func attach(to root: Entity) async -> Report {
-        attach(to: root, look: .london, environment: await environment(.london))
+        #if DEBUG
+        LookDebug.presentDriveIfRequested()
+        #endif
+        return attach(to: root, look: .london, environment: await environment(.london))
     }
 
     @discardableResult
