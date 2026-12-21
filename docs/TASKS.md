@@ -946,6 +946,7 @@ spec: docs/ART_STYLE.md
 acceptance:
 - The road no longer ends in a hard straight edge behind the start line: it runs on, or fades out, past the camera's view distance.
 - The grass tint is toned down to the muted UK verge green from ART_STYLE, and a before/after screenshot shows it.
+- From T-107: check in a device or simulator capture that streamed props (Run/PropStreamer.swift:47) and tiles get the sky IBL. Unity's wrapper docs suggest the receiver applies to descendants, but there is no Apple statement. If not, add ImageBasedLightReceiverComponent where they spawn (performance-engineer owns Run/).
 - Review shoulds from T-100: JunctionSurfaceMesher.swift:17/:33 asserts in DEBUG, or a test proves, that every island hole gets bridged. Callers throw away partial geometry when :64 is cancelled.
 
 ## T-098b Resolve the two GameCore tests T-098 regressed, and add the r1s1 cap probe

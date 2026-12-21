@@ -38,3 +38,9 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
   - T-117 sky HDRs + props (art-audio, own worktree).
 - T-117 needs a security-compliance review before merge; T-107 needs code review plus screenshots.
 - The old T-113 worktree agent-a23be682cc49429e6 may still hold a build-runner sleep. Remove it once idle.
+- ~05:00: the disk filled at about 04:30 (three gates at once). It was cleaned, and gates are now QUEUED one at a time by a background shell, in this order:
+  1. T-098+T-098b (review approved);
+  2. T-117 (security approved);
+  3. T-107 (fix round b410acc done; the must is fixed).
+  Logs go to the scratchpad as <worktree>-gate.log. When one passes, merge it with --no-ff and remove its worktree.
+- Bugs filed: T-118 (car pinned on the rt15 verge) and T-119 (merge hold).
