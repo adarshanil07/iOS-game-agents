@@ -1042,3 +1042,26 @@ spec: docs/reports/T-116-gameplay-engineer.md, docs/reports/T-107-gameplay-engin
 acceptance:
 - RunSession.swift:91 and WorldPreviewModel.swift:37 call geometryOrThrow and never mount partial geometry.
 - Streamed props (PropStreamer.swift:47) and tiles get the sky IBL. A screenshot shows a lit prop, or ImageBasedLightReceiverComponent is added where they spawn.
+
+## T-122 Contracts M2c: C8 events, C10 settings save, C11 render quality, C12 HUD
+owner: technical-architect · status: doing
+paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameWorld/Sources/GameWorld/Contracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md
+depends: T-095
+spec: docs/reports/T-092-technical-architect.md §4 (C8, C10, C11, C12)
+acceptance:
+- C8: GameEvent.kerbStrike, driftStarted/driftEnded(score data), Contact.Other.barrier(kind).
+- C10: PlayerSettings graphicsQuality, steeringPreset and assists, with a v→v+1 save migration and a test.
+- C11: RenderQuality plus setQuality(_:). RenderSpace gains pitch/roll.
+- C12: HUDSnapshot gear, rpmFraction and driftScore?.
+- All additive and source-compatible. Existing consumers compile unchanged, or the architect updates the call sites listed in the report.
+
+## T-123 Car models: 3 player cars + 7 traffic types (ART_STYLE M3-B1)
+owner: art-audio · status: doing
+paths: Assets/Source/cars/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Vehicles/**, Packages/WorldAssets/Sources/WorldAssets/Resources/manifest.json (Vehicles entry only), docs/CREDITS.md (rows for this task), docs/reports/T-123-art-audio.md, docs/reports/screens/T-123-*.png
+depends: T-117
+spec: docs/ART_STYLE.md §5 M3-B1, §4 budgets, palette
+acceptance:
+- Player cars (3) and traffic (hatch, saloon, estate, van, lorry, bus, cab) at 2k to 4k triangles each. Fictional designs with no real badges or grilles. Clear-coat palette.
+- Wheels are separate nodes named wheel_fl/fr/rl/rr. Lamps use emissive materials named lamp_*.
+- USDZ files are Y up, 1 m units, with the pivot at ground centre. Every licence is CC0 or own work.
+- WorldAssetsTests pass. A contact-sheet render is saved. security-compliance approves.
