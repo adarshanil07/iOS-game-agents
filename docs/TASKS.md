@@ -1078,7 +1078,7 @@ acceptance:
 - The HUD shows gear, an rpm bar and the drift score. A screenshot is saved.
 
 ## T-104 Settings: assists, steering preset, graphics quality; save v2 repair
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/Settings/**, Packages/GameServices/Sources/GameServices/Saves/**, Packages/GameServices/Tests/GameServicesTests/Save*
 depends: T-122
 spec: docs/reports/T-122-technical-architect.md (C10, C11), docs/GDD.md settings
@@ -1099,3 +1099,33 @@ acceptance:
 - MaterialMerge is skipped for the player and near cars.
 - Work on top of branch worktree-agent-a8de2a70e2052e813 (T-123). Its gate fails only on VehicleMergeTests.swift:55, where the expectedTriangles pin still holds the old box-car counts. Re-pin it to the new models' counts (a legitimate asset change), keep the bounds checks, and merge T-123 and T-124 together.
 - Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
+
+## T-126 Wire settings into the live game: save limits from controls.json, graphics quality, steering sensitivity
+owner: platform-ui-engineer · status: todo
+paths: App/**, Packages/GameUI/Sources/GameUI/Run*/**, Packages/GameUI/Sources/GameUI/RootView*.swift, Packages/GameServices/Sources/GameServices/Config/** (GameConfig.saveLimits)
+depends: T-104, T-114
+spec: docs/reports/T-104-platform-ui-engineer.md (NOTES: not wired)
+acceptance:
+- GameConfig.saveLimits() passes steeringSchemes and sensitivityOptions from controls.json.
+- QualityApplier.apply runs at run start and whenever the setting, the thermal tier or Reduce Motion changes.
+- The code that passes sensitivity into input clamps non-finite or ≤0 values. A test feeds it NaN.
+- A screenshot shows the effect of the Low and High settings.
+- T-104 review shoulds:
+  - a test pins the midpoint snap (SaveSupport.swift:112);
+  - pickers show a selection for off-list values, or load SteeringOptions from tuning (GameplaySettingsSection.swift:30);
+  - rename the test at SettingsGameplayTests.swift:53.
+- Security (T-104):
+  - with empty sensitivityOptions, clamp to 0.5...2.0, with a test;
+  - input code re-clamps sensitivity;
+  - never call Int() on unchecked floats;
+  - sensitivity stays out of ranked validity, or is recorded in RunSetup;
+  - a NaN/1e308 input test.
+
+## T-127 Make the traffic step-time perf tests robust to machine load
+owner: qa-engineer · status: doing
+paths: Packages/GameCore/Tests/TrafficAITests/TrafficFollowUpTests.swift, Packages/GameCore/Tests/TrafficAITests/TrafficDeterminismTests.swift, docs/reports/T-127-qa-engineer.md
+depends: -
+spec: D-A20 (timing tests), docs/LESSONS.md
+acceptance:
+- The stepTimeWithFortyVehicles* tests still fail if the code really gets slower (prove it with a deliberate 2x slowdown in a scratch run, not committed), but they pass while other builds run. Take the best of N repeats rather than the mean, keep the 0.5 ms bound, and document why.
+- They fail in 0 of 3 swift test runs while a parallel `swift build` runs.
