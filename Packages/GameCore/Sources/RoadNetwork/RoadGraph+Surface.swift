@@ -4,6 +4,8 @@ import CoreContracts
 extension RoadGraph {
     /// A query point matches a surface or barrier only if its height is within this many metres (stacked roads are told apart).
     static var levelToleranceMetres: Double { 3 }
+    /// Segments within this height of the closest one count as the same level when picking the surface under a point.
+    static var levelBandMetres: Double { 0.5 }
     /// Half the width of a painted line (a 100 mm line).
     static var lineHalfWidthMetres: Double { 0.05 }
 
@@ -84,23 +86,33 @@ extension RoadGraph {
     private func roadSurface(_ p: Vec3) -> SurfaceSample? {
         let x = p.x, z = p.z
         guard let r = roadGrid.cells(minX: x, minZ: z, maxX: x, maxZ: z) else { return nil }
-        var best: SurfaceSample?
-        var bestRank = Int.max
-        var bestDy = Double.infinity, bestD2 = Double.infinity
-        for row in r.r0...r.r1 {
-            for col in r.c0...r.c1 {
-                let cell = row * roadGrid.cols + col
-                var k = Int(roadGrid.starts[cell]); let end = Int(roadGrid.starts[cell + 1])
-                while k < end {
-                    let si = Int(roadGrid.items[k]); k += 1
-                    guard let (sample, dy, d2) = sample(segment: si, x, z, p.y) else { continue }
-                    let rk = rank(sample.kind)
-                    // Same level (within half a metre): the segment nearest the point decides, so the inside of a bend, where two
-                    // pieces overlap, reads the piece whose own lane lines pass through it. Otherwise the closer level wins.
-                    let closer = abs(dy - bestDy) > 0.5 ? dy < bestDy : d2 < bestD2
-                    if rk < bestRank || (rk == bestRank && closer) { best = sample; bestRank = rk; bestDy = dy; bestD2 = d2 }
+        // Order-independent (T-118): the lowest rank wins; among that rank's segments, those within `levelBand` of the closest
+        // level are "the same level" and the one nearest the point decides (ties: lower segment index). The band is measured
+        // from the single minimum dy, so the rule does not depend on the order segments are visited (a chained pairwise
+        // tolerance is not transitive).
+        var bestRank = Int.max, minDy = Double.infinity
+        func forEachCandidate(_ body: (Int, SurfaceSample, Double, Double) -> Void) {
+            for row in r.r0...r.r1 {
+                for col in r.c0...r.c1 {
+                    let cell = row * roadGrid.cols + col
+                    var k = Int(roadGrid.starts[cell]); let end = Int(roadGrid.starts[cell + 1])
+                    while k < end {
+                        let si = Int(roadGrid.items[k]); k += 1
+                        guard let (sample, dy, d2) = sample(segment: si, x, z, p.y) else { continue }
+                        body(si, sample, dy, d2)
+                    }
                 }
             }
+        }
+        forEachCandidate { _, sample, dy, _ in
+            let rk = rank(sample.kind)
+            if rk < bestRank { bestRank = rk; minDy = dy } else if rk == bestRank { minDy = Swift.min(minDy, dy) }
+        }
+        var best: SurfaceSample?
+        var bestD2 = Double.infinity, bestIndex = Int.max
+        forEachCandidate { si, sample, dy, d2 in
+            guard rank(sample.kind) == bestRank, dy <= minDy + Self.levelBandMetres else { return }
+            if d2 < bestD2 || (d2 == bestD2 && si < bestIndex) { best = sample; bestD2 = d2; bestIndex = si }
         }
         return best
     }

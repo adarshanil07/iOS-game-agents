@@ -63,3 +63,30 @@ import CoreContracts
         }
     }
 }
+
+@Suite struct RoadSurfaceLevelBandTests {
+    /// T-118: three parallel pieces 1 m wide-apart in plan whose levels step 0.45 m (each pair of neighbours is within the 0.5 m band,
+    /// the outer two are not). The answer must not depend on the order the roads (hence segments) are stored in.
+    @Test("T-118: three overlapping segments at stepped levels give the same surface in every storage order")
+    func levelChoiceIsOrderIndependent() throws {
+        func road(_ id: String, x: Double, y: Double) -> RoadData {
+            SyntheticRoute.road(id, role: .opposing, [Vec3(x, y, 0), Vec3(x, y, -100)], lanes: 2, width: 3.5, limits: [SyntheticRoute.limit(100, 30)])
+        }
+        let roads = [road("P", x: 1000, y: 0), road("Q", x: 1001, y: 0.45), road("R", x: 1002, y: 0.9)]
+        let orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+        var answers = Set<String>()
+        for order in orders {
+            var section = SyntheticRoute.section()
+            section.roads += order.map { roads[$0] }
+            let graph = try RoadGraph(sections: [section])
+            // At 1001, y 0.45: P (0.45 away in level, 1 m in plan), Q (0 level, on its axis), R (0.45 level, 1 m): all in the band of the
+            // closest level (Q, dy 0); Q is nearest in plan.
+            let s = try #require(graph.surface(at: Vec3(1001, 0.45, -50)))
+            answers.insert(s.road?.rawValue ?? "nil")
+            // At 1000.2, y 0.45: closest level is Q (0), band covers P and R too; P is nearest in plan.
+            let t = try #require(graph.surface(at: Vec3(1000.2, 0.45, -50)))
+            answers.insert("t" + (t.road?.rawValue ?? "nil"))
+        }
+        #expect(answers == ["Q", "tP"], "\(answers)")
+    }
+}
