@@ -46,6 +46,8 @@ struct RoadRecord: Sendable {
     var routeOffset: Double?
     var successors: [[LaneRef]]
     var stop: StopRef?
+    /// Format 2 edge profile (bands beyond the lanes, edge lines, barriers); nil for format 1 roads.
+    var edges: EdgeProfile?
 }
 
 /// A plan-view polygon with a height band: a building, or the slab of a flyover / bridge / underpass.
@@ -111,4 +113,29 @@ struct SpatialGrid: Sendable {
         if c1 < 0 || r1 < 0 || c0 >= cols || r0 >= rows { return nil }
         return (Swift.max(0, c0), Swift.min(cols - 1, c1), Swift.max(0, r0), Swift.min(rows - 1, r1))
     }
+}
+
+/// A junction's paved polygon (format 2) with its islands, as ranges into `RoadGraph.junctionPoints` / `junctionIslands`.
+struct JunctionArea: Sendable {
+    var junction: Int32
+    var pointStart: Int32, pointCount: Int32
+    var islandStart: Int32, islandCount: Int32
+    /// Mean surface height of the outline.
+    var y: Double
+    var kerbHeight: Double
+}
+
+struct IslandArea: Sendable {
+    var pointStart: Int32, pointCount: Int32
+    var raised: Bool
+}
+
+/// One straight piece of a barrier line (plan view with base height).
+struct BarrierSeg: Sendable {
+    var ax: Double, az: Double, ay: Double
+    var bx: Double, bz: Double, by: Double
+    var kind: BarrierKind
+    var height: Double
+    /// Plan unit normal of the face that points away from the solid side (islands: out of the island; others: left of travel).
+    var nx: Double, nz: Double
 }

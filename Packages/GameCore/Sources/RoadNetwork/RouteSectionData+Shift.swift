@@ -22,6 +22,14 @@ extension RouteSectionData {
         }
         for i in s.buildings.indices { s.buildings[i].footprint = s.buildings[i].footprint.map { $0 + o2 } }
         for i in s.coverZones.indices { s.coverZones[i].outline = s.coverZones[i].outline.map { $0 + o2 } }
+        for i in s.junctions.indices {
+            guard let surface = s.junctions[i].surface else { continue }
+            let islands = surface.islands.map { JunctionSurface.Island(outline: $0.outline.map { $0 + o }, raised: $0.raised) }
+            s.junctions[i].surface = JunctionSurface(outline: surface.outline.map { $0 + o }, islands: islands,
+                                                     kerbHeightMetres: surface.kerbHeightMetres) ?? surface
+        }
+        for i in s.barriers.indices { s.barriers[i].line = s.barriers[i].line.map { $0 + o } }
+        for i in s.structures.walls.indices { s.structures.walls[i].line = s.structures.walls[i].line.map { $0 + o } }
         return s
     }
 }

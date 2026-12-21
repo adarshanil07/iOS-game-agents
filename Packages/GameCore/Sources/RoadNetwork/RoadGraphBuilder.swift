@@ -17,6 +17,12 @@ struct BuiltGraph {
     var solidPoints: ContiguousArray<Vec2>
     var solidGrid: SpatialGrid
     var opposing: [RoadID: [RoadID]]
+    var junctionAreas: ContiguousArray<JunctionArea>
+    var junctionPoints: ContiguousArray<Vec2>
+    var junctionIslands: ContiguousArray<IslandArea>
+    var junctionGrid: SpatialGrid
+    var barrierSegs: ContiguousArray<BarrierSeg>
+    var barrierGrid: SpatialGrid
 }
 
 struct RoadGraphBuilder {
@@ -31,6 +37,10 @@ struct RoadGraphBuilder {
     private var junctions: [JunctionData] = []
     private var routeLength = 0.0
     private var startPose: Pose?
+    var junctionAreas = ContiguousArray<JunctionArea>()
+    var junctionPoints = ContiguousArray<Vec2>()
+    var junctionIslands = ContiguousArray<IslandArea>()
+    var barrierSegs = ContiguousArray<BarrierSeg>()
     private var pendingLinks: [(JunctionID, LaneLink)] = []
 
     mutating func add(_ original: RouteSectionData) throws {
@@ -61,6 +71,8 @@ struct RoadGraphBuilder {
         for j in s.junctions { for l in j.links { pendingLinks.append((j.id, l)) } }
         junctions += s.junctions; signals += s.signals; cameras += s.cameras
         addSolids(s)
+        addJunctionAreas(s.junctions, firstIndex: junctions.count - s.junctions.count)
+        addBarriers(s)
     }
 
     private mutating func addRoad(_ road: RoadData, stop: StopRef?) throws {
@@ -105,7 +117,7 @@ struct RoadGraphBuilder {
         records.append(RoadRecord(id: road.id, role: road.role, firstSegment: firstSeg, segmentCount: pieces.count, length: cum,
                                   drivableLength: drivable, lanes: road.lanes.map { LaneInfo(kind: $0.kind, widthMetres: $0.widthMetres) },
                                   laneOffsets: offsets, limits: road.speedLimits.sorted { $0.fromMetres < $1.fromMetres },
-                                  routeOffset: nil, successors: Array(repeating: [], count: road.lanes.count), stop: stop))
+                                  routeOffset: nil, successors: Array(repeating: [], count: road.lanes.count), stop: stop, edges: road.edges))
     }
 
     private static func firstStopPerRoad(_ signals: [SignalData]) -> [RoadID: StopRef] {
@@ -145,6 +157,7 @@ struct RoadGraphBuilder {
         let driveBoxes: [Box?] = segments.map { s in
             if records[Int(s.road)].role == .scenery { return nil }
             var h = Swift.max(abs(s.leftEdge), abs(s.rightEdge))
+            if let e = records[Int(s.road)].edges { h = Swift.max(abs(s.leftEdge) + e.left.totalWidthMetres, abs(s.rightEdge) + e.right.totalWidthMetres) }
             if let t = s.taper { h += Swift.max(t.leftMetres, t.rightMetres) }
             return Box(minX: Swift.min(s.ax, s.bx) - h, minZ: Swift.min(s.az, s.bz) - h, maxX: Swift.max(s.ax, s.bx) + h, maxZ: Swift.max(s.az, s.bz) + h)
         }
@@ -153,7 +166,10 @@ struct RoadGraphBuilder {
                           records: records, roadIndex: roadIndex, segments: segments, laneOffsets: laneOffsets,
                           roadGrid: SpatialGrid(boxes: driveBoxes, cell: 40),
                           solids: solids, solidPoints: solidPoints, solidGrid: SpatialGrid(boxes: solidBoxes, cell: 64),
-                          opposing: findOpposing())
+                          opposing: findOpposing(),
+                          junctionAreas: junctionAreas, junctionPoints: junctionPoints, junctionIslands: junctionIslands,
+                          junctionGrid: SpatialGrid(boxes: junctionBoxes(), cell: 40),
+                          barrierSegs: barrierSegs, barrierGrid: SpatialGrid(boxes: barrierBoxes(), cell: 40))
     }
 
     /// Route roads and `.opposing` roads that run alongside each other in the opposite direction.
