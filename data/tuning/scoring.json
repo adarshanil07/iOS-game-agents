@@ -77,6 +77,24 @@
     "extraAccelMps2": 0.6,
     "pointsPerSecond": 15
   },
+  "driftM2": {
+    "_scope": "M2",
+    "_rule": "GDD 12.5.1 (T-125, resolves the D-53 deferral). A drift runs while cars.json handling.drift isDrifting is on. Points per tick = pointsPerSecond x clamp(|rear slip| / referenceAngleDeg, angleFactorMin, angleFactorMax) x min(speed / referenceSpeedMps, speedFactorMax) x max(1, chain multiplier) x dt. Banked when the slide ends cleanly or the run ends at the finish or time cap; a drift shorter than minSeconds banks 0. Lost (0) on any contact, a reset, or |rear slip| > spinLimitDeg. Anti-wiggle: minSeconds plus the 10/6 deg enter/exit hysteresis means a flick cannot score, and a weave earns about 11 points/s while bleeding speed.",
+    "pointsPerSecond": 30,
+    "referenceAngleDeg": 20,
+    "angleFactorMin": 0.5,
+    "angleFactorMax": 2.0,
+    "referenceSpeedMps": 25,
+    "speedFactorMax": 1.5,
+    "minSeconds": 0.8,
+    "spinLimitDeg": 60
+  },
+  "surfacePenaltiesM2": {
+    "_scope": "M2",
+    "_rule": "GDD 12.5.1. kerbStrikePoints per wheel that newly reaches a kerb (a full kerb crossing is at most 4 x). offRoadPointsPerSecond while any wheel is on verge or gravel. Either also resets the clean stretch. Score never below 0; the chain and chain pot are not touched.",
+    "kerbStrikePoints": 15,
+    "offRoadPointsPerSecond": 20
+  },
   "penalties": {
     "_m2Note": "T-090 (D-46): crash 3 -> 5 s, wreck 5 -> 8 s, ticket 5 -> 10 s. Time Trial now rewards pace, so the van must be worth slowing for (slowing costs about 3 s, a ticket 10 s) and a rear-end must cost more than lifting.",
     "crashTimePenaltySeconds": 5.0,

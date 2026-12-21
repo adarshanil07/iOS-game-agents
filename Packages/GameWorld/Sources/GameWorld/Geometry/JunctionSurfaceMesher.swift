@@ -5,7 +5,10 @@ import simd
 /// Ear clipping for a polygon with holes: each hole is joined to the outer ring by a bridge (two coincident edges).
 enum HoleTriangulator {
     /// Triangles as triples of positions (plan x, z in `.x`, `.y`; height from the Vec3s).
-    static func triangles(outer: [Vec3], holes: [[Vec3]]) -> [(Vec3, Vec3, Vec3)] {
+    static func triangles(outer: [Vec3], holes: [[Vec3]]) -> [(Vec3, Vec3, Vec3)] { triangulate(outer: outer, holes: holes).triangles }
+
+    /// As `triangles`, and the number of holes that found no clear bridge (left unbridged, so the ring is not cut there).
+    static func triangulate(outer: [Vec3], holes: [[Vec3]]) -> (triangles: [(Vec3, Vec3, Vec3)], unbridged: Int) {
         func plan(_ p: Vec3) -> Vec2 { Vec2(p.x, p.z) }
         var ring = outer
         if PolygonTriangulator.signedArea(ring.map(plan)) < 0 { ring.reverse() }
@@ -13,15 +16,17 @@ enum HoleTriangulator {
         let ordered = holes.map { h in PolygonTriangulator.signedArea(h.map(plan)) > 0 ? Array(h.reversed()) : h }
             .sorted { ($0.map(\.x).max() ?? 0) > ($1.map(\.x).max() ?? 0) }
         var placed: [[Vec3]] = []
+        var unbridged = 0
         for hole in ordered where hole.count >= 3 {
-            guard let (ri, hi) = bridge(ring: ring, hole: hole, others: placed) else { continue }
+            guard let (ri, hi) = bridge(ring: ring, hole: hole, others: placed) else { unbridged += 1; continue }
             let rotated = Array(hole[hi...] + hole[..<hi])
             ring = Array(ring[...ri]) + rotated + [rotated[0], ring[ri]] + Array(ring[(ri + 1)...])
             placed.append(hole)
         }
         let flat = ring.map(plan)
         let idx = PolygonTriangulator.triangulate(flat)
-        return stride(from: 0, to: idx.count, by: 3).map { (ring[idx[$0]], ring[idx[$0 + 1]], ring[idx[$0 + 2]]) }
+        let tris = stride(from: 0, to: idx.count, by: 3).map { (ring[idx[$0]], ring[idx[$0 + 1]], ring[idx[$0 + 2]]) }
+        return (tris, unbridged)
     }
 
     /// The closest (ring vertex, hole vertex) pair whose joining segment crosses no ring or hole edge.
@@ -61,13 +66,13 @@ extension RouteGeometry {
     mutating func addJunctionSurfaces(_ route: RouteSectionData) {
         for junction in route.junctions {
             guard let s = junction.surface else { continue }
-            if Task.isCancelled { return }
+            if Task.isCancelled { isComplete = false; return }
             let drop = Vec3(0, -Self.junctionSurfaceDrop, 0)
             let outline = s.outline.map { $0 + drop }
             let holes = s.islands.map { $0.outline.map { $0 + drop } }
-            for (a, b, c) in HoleTriangulator.triangles(outer: outline, holes: holes) {
-                sink.triangle(.asphalt, a, b, c, facing: Self.up)
-            }
+            let result = HoleTriangulator.triangulate(outer: outline, holes: holes)
+            for (a, b, c) in result.triangles { sink.triangle(.asphalt, a, b, c, facing: Self.up) }
+            unbridgedIslands += result.unbridged
             addOutlineKerb(outline, height: s.kerbHeightMetres)
             for island in s.islands where island.raised { addRaisedIsland(island.outline.map { $0 + drop }, height: max(s.kerbHeightMetres, Self.islandKerbMinimum)) }
         }

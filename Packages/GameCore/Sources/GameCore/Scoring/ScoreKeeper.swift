@@ -19,6 +19,12 @@ struct ScoreKeeper: Sendable {
     var previousMetres: Double?
     var speedBonusActive = false
     var passes: [VehicleID: Pass] = [:]
+    /// The drift in progress, unrounded (T-103). `ScoreState.drift` shows its floor.
+    var drift: DriftTrack?
+    /// Seconds left before a new drift may start after a lost one.
+    var driftLockoutSeconds = 0.0
+    /// Wheels that were on a kerb last tick (bit per `KerbStrike.Wheel` case order), to spot the tick of a strike.
+    var kerbWheelMask: UInt8 = 0
 
     mutating func rebase(to metres: Double) {
         previousMetres = metres
