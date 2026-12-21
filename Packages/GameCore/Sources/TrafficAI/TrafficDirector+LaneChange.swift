@@ -100,7 +100,9 @@ extension TrafficDirector {
                 pose.position.x += side * DMath.cos(pose.yaw)
                 pose.position.z -= side * DMath.sin(pose.yaw)
             }
+            let before = pose
             pose = Self.limitedSideways(from: cars[i].state.pose, to: pose, maxStep: Self.maxSidewaysStep(lane: here, world, lc: lc, dt: dt))
+            if pose.position != before.position { SidewaysCapProbe.current?.record() }
             cars[i].state.pose = pose
             cars[i].state.lane = laneRef
             vehicles.append(cars[i].state)
@@ -115,12 +117,17 @@ extension TrafficDirector {
         return 1.2 * 1.5 * width / max(lc.durationSeconds, 1e-3) * dt
     }
 
-    /// Road geometry can have a corner (two straight pieces meeting at an angle) where the offset lane lines gap or overlap, which would
-    /// move a car sideways in one tick. The sideways part of the move is capped at `maxStep` (the along-road part is kept); what is left
-    /// is paid off on the following ticks. A move over a metre is a placement (spawn), not a step, and is left alone.
+    /// A move this long or longer in one tick is a placement (a spawn or a hand-over), not a step, and is left alone: 10 m. A real step
+    /// is at most a few centimetres, so anything from a couple of metres (a lane jumped at a bad corner) up to this is still capped.
+    static let placementMetres = 10.0
+
+    /// Road geometry can have a corner (two straight pieces meeting at an angle) where lane lines gap or overlap; RoadNetwork mitres
+    /// them (T-098) so this should never fire on the shipped route, and stays as a safety net. The sideways part of the move is capped
+    /// at `maxStep` (the along-road part is kept); what is left is paid off on the following ticks. A move of `placementMetres` or more
+    /// is a placement, not a step, and is left alone.
     static func limitedSideways(from old: Pose, to new: Pose, maxStep: Double) -> Pose {
         let dx = new.position.x - old.position.x, dz = new.position.z - old.position.z
-        guard dx * dx + dz * dz < 1e4 else { return new }
+        guard dx * dx + dz * dz < placementMetres * placementMetres else { return new }
         let yaw = (old.yaw + new.yaw) / 2
         let c = DMath.cos(yaw), s = DMath.sin(yaw)
         let side = dx * c - dz * s
@@ -131,4 +138,16 @@ extension TrafficDirector {
         out.position.z += excess * s
         return out
     }
+}
+
+/// Counts the ticks on which the sideways cap changed a car's pose. Tests install one with `SidewaysCapProbe.$current.withValue`;
+/// outside a test it is nil and costs one task-local read per car per tick. It never feeds back into the simulation.
+public final class SidewaysCapProbe: @unchecked Sendable {     // Sendable: the count is only touched under `lock`
+    @TaskLocal public static var current: SidewaysCapProbe?
+    private let lock = NSLock()
+    private var value = 0
+    public init() {}
+    func record() { lock.lock(); value += 1; lock.unlock() }
+    /// Number of capped poses recorded so far.
+    public var count: Int { lock.lock(); defer { lock.unlock() }; return value }
 }
