@@ -117,6 +117,17 @@ struct PlayerDriver: Sendable {
             car.pose.position = before.position
             car.speedMps *= stats.handling.barrierScrub
             dynamics.scrub(stats.handling.barrierScrub)
+            // T-118: the wheel may free the nose, never turn the car INTO the wall. A car wedged in a gap (the verge between
+            // a road edge and a side road's block) that rotated there would sit overlapping the wall, and every later
+            // move, even backing out, is rejected because the new pose is off the road: pinned for good.
+            if car.pose.yaw != before.yaw, RoadEdges.offRoadPoint(car, road: road) != nil {
+                var turned = car
+                turned.pose.yaw = before.yaw
+                if RoadEdges.offRoadPoint(turned, road: road) == nil {
+                    car.pose.yaw = before.yaw
+                    dynamics.guideAlong(&car)
+                }
+            }
         }
         if into > 0 {
             var closing = into

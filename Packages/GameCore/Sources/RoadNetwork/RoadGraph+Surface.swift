@@ -28,7 +28,7 @@ extension RoadGraph {
                 while k < end {
                     let i = Int(junctionGrid.items[k]); k += 1
                     let area = junctionAreas[i]
-                    let dy = abs(position.y - area.y)
+                    let dy = abs(position.y - area.height(x, z))
                     guard dy <= Self.levelToleranceMetres, dy < bestDy,
                           contains(x, z, start: Int(area.pointStart), count: Int(area.pointCount)) else { continue }
                     best = i; bestDy = dy
@@ -60,14 +60,15 @@ extension RoadGraph {
     private func junctionSurface(_ i: Int, _ p: Vec3) -> SurfaceSample {
         let area = junctionAreas[i]
         var kind = RoadSurfaceKind.asphalt
-        var height = area.y
+        var height = area.height(p.x, p.z)
         for k in Int(area.islandStart)..<Int(area.islandStart + area.islandCount) {
             let island = junctionIslands[k]
             guard contains(p.x, p.z, start: Int(island.pointStart), count: Int(island.pointCount)) else { continue }
             if island.raised { kind = .kerb; height += area.kerbHeight } else { kind = .line }
             break
         }
-        return SurfaceSample(kind: kind, height: height, normal: Vec3(0, 1, 0), road: nil)
+        let norm = (area.gx * area.gx + area.gz * area.gz + 1).squareRoot()
+        return SurfaceSample(kind: kind, height: height, normal: Vec3(-area.gx / norm, 1 / norm, -area.gz / norm), road: nil)
     }
 
     /// Lower rank wins when two roads cover the same point (a verge of one carriageway never hides the lanes of another).
@@ -85,16 +86,19 @@ extension RoadGraph {
         guard let r = roadGrid.cells(minX: x, minZ: z, maxX: x, maxZ: z) else { return nil }
         var best: SurfaceSample?
         var bestRank = Int.max
-        var bestDy = Double.infinity
+        var bestDy = Double.infinity, bestD2 = Double.infinity
         for row in r.r0...r.r1 {
             for col in r.c0...r.c1 {
                 let cell = row * roadGrid.cols + col
                 var k = Int(roadGrid.starts[cell]); let end = Int(roadGrid.starts[cell + 1])
                 while k < end {
                     let si = Int(roadGrid.items[k]); k += 1
-                    guard let (sample, dy) = sample(segment: si, x, z, p.y) else { continue }
+                    guard let (sample, dy, d2) = sample(segment: si, x, z, p.y) else { continue }
                     let rk = rank(sample.kind)
-                    if rk < bestRank || (rk == bestRank && dy < bestDy) { best = sample; bestRank = rk; bestDy = dy }
+                    // Same level (within half a metre): the segment nearest the point decides, so the inside of a bend, where two
+                    // pieces overlap, reads the piece whose own lane lines pass through it. Otherwise the closer level wins.
+                    let closer = abs(dy - bestDy) > 0.5 ? dy < bestDy : d2 < bestD2
+                    if rk < bestRank || (rk == bestRank && closer) { best = sample; bestRank = rk; bestDy = dy; bestD2 = d2 }
                 }
             }
         }
@@ -102,7 +106,7 @@ extension RoadGraph {
     }
 
     /// What lies under (x, z) according to one segment's road, and the height difference to `y`; nil if the segment does not cover it.
-    private func sample(segment si: Int, _ x: Double, _ z: Double, _ y: Double) -> (SurfaceSample, Double)? {
+    private func sample(segment si: Int, _ x: Double, _ z: Double, _ y: Double) -> (SurfaceSample, Double, Double)? {
         let seg = segments[si]
         let record = records[Int(seg.road)]
         let px = x - seg.ax, pz = z - seg.az
@@ -124,8 +128,10 @@ extension RoadGraph {
         let slope = seg.len > 0 ? (seg.by - seg.ay) / seg.len : 0
         let norm = (slope * slope + 1).squareRoot()
         let normal = Vec3(-slope * seg.dx / norm, 1 / norm, -slope * seg.dz / norm)
-        func make(_ kind: RoadSurfaceKind, _ h: Double) -> (SurfaceSample, Double) {
-            (SurfaceSample(kind: kind, height: h, normal: normal, road: record.id), dy)
+        let ex = px - seg.dx * u, ez = pz - seg.dz * u
+        let d2 = ex * ex + ez * ez
+        func make(_ kind: RoadSurfaceKind, _ h: Double) -> (SurfaceSample, Double, Double) {
+            (SurfaceSample(kind: kind, height: h, normal: normal, road: record.id), dy, d2)
         }
         if s >= laneLeft, s <= laneRight {
             if isOnLine(record, seg, s, laneLeft, laneRight) { return make(.line, base) }
