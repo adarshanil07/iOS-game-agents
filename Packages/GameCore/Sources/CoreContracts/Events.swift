@@ -18,6 +18,11 @@ public enum GameEvent: Hashable, Codable, Sendable {
     case playerReset(ResetReason)
     case wrongWayPrompt
     case resetOffered
+    /// A wheel of the player's car crossed onto a kerb this tick (T-122 C8). One event per wheel that struck, in
+    /// wheel order front-left, front-right, rear-left, rear-right. Feel only (bump haptic, suspension kick);
+    /// any kerb penalty is GameCore scoring and arrives as its own scoring/penalty event. Emitted on the same
+    /// tick `VehicleDynamicsState.kerbStrike` is true.
+    case kerbStrike(KerbStrike)
 
     // Scoring (GDD 4.4, 4.5)
     case nearMiss(NearMiss)
@@ -27,6 +32,12 @@ public enum GameEvent: Hashable, Codable, Sendable {
     case speedBonusEnded
     case boostStarted
     case boostEnded
+    /// The player's car started a scoring drift (T-122 C8). Continuous slip stays in `VehicleDynamicsState`; the
+    /// running score is `ScoreState.drift`. Always followed by exactly one `driftEnded` (at the latest on the
+    /// run's final tick, before `ended`).
+    case driftStarted
+    /// The drift that `driftStarted` opened is over: banked (points added to `ScoreState.points`) or lost.
+    case driftEnded(DriftEnd)
 
     // Enforcement (GDD 4.6)
     case cameraWarning(CameraWarning)
@@ -62,9 +73,47 @@ public enum GameEvent: Hashable, Codable, Sendable {
         public var other: Other
         public var relativeSpeedMps: Double
         public var position: Vec3
-        public init(severity: Severity, other: Other, relativeSpeedMps: Double, position: Vec3) {
+        /// What kind of barrier was hit when `other == .barrier` (T-122 C8, from `BarrierHit.kind`); nil for
+        /// vehicles and roadblocks, and for barrier contacts from code written before C8. Kept as a field next
+        /// to `.barrier` instead of an associated value so `other == .barrier` checks and old encodings stay
+        /// valid (D-A27). Omitted from the JSON when nil.
+        public var barrierKind: BarrierKind?
+        public init(severity: Severity, other: Other, relativeSpeedMps: Double, position: Vec3,
+                    barrierKind: BarrierKind? = nil) {
             self.severity = severity; self.other = other; self.relativeSpeedMps = relativeSpeedMps; self.position = position
+            self.barrierKind = barrierKind
         }
+    }
+
+    /// One wheel striking a kerb (`kerbStrike`).
+    public struct KerbStrike: Hashable, Codable, Sendable {
+        public enum Wheel: String, Hashable, Codable, Sendable, CaseIterable {
+            case frontLeft, frontRight, rearLeft, rearRight
+        }
+        public var wheel: Wheel
+        /// Car speed over the ground when the wheel struck, m/s (scales the haptic).
+        public var speedMps: Double
+        /// Upward body velocity the kerb gave, m/s (`VehicleDynamicsState.verticalMps` on that tick), >= 0.
+        public var verticalKickMps: Double
+        /// World position of the wheel's contact point.
+        public var position: Vec3
+        public init(wheel: Wheel, speedMps: Double, verticalKickMps: Double, position: Vec3) {
+            self.wheel = wheel; self.speedMps = speedMps; self.verticalKickMps = verticalKickMps; self.position = position
+        }
+    }
+
+    /// How a drift ended and what it scored (`driftEnded`).
+    public struct DriftEnd: Hashable, Codable, Sendable {
+        public enum Outcome: String, Hashable, Codable, Sendable {
+            /// Ended cleanly (slip fell below the threshold, or the run ended): `score.points` were added.
+            case banked
+            /// Ended by a contact, a spin past the limit or a reset: nothing was added.
+            case lost
+        }
+        public var outcome: Outcome
+        /// The drift's final tally. `score.points` is what the drift was worth, whether banked or lost.
+        public var score: DriftScore
+        public init(outcome: Outcome, score: DriftScore) { self.outcome = outcome; self.score = score }
     }
 
     public struct NearMiss: Hashable, Codable, Sendable {
@@ -108,6 +157,23 @@ public struct RunResult: Hashable, Codable, Sendable {
 
     /// Leaderboard value in milliseconds for Time Trial boards (lower is better).
     public var finalMilliseconds: Int64 { Int64((finalSeconds * 1000).rounded()) }
+}
+
+/// Running tally of one drift (T-122 C8, C12). Lives in `ScoreState.drift` while the drift lasts and in
+/// `GameEvent.DriftEnd` when it ends. Rules and thresholds are GameCore scoring and tuning.
+public struct DriftScore: Hashable, Codable, Sendable {
+    /// Points the drift is worth so far, with every multiplier already applied (what the HUD shows).
+    public var points: Int
+    public var seconds: Double
+    /// Distance travelled while drifting, m.
+    public var distanceMetres: Double
+    /// Largest body slip angle reached, radians, >= 0.
+    public var peakAngleRadians: Double
+    public init(points: Int, seconds: Double, distanceMetres: Double, peakAngleRadians: Double) {
+        self.points = points; self.seconds = seconds; self.distanceMetres = distanceMetres
+        self.peakAngleRadians = peakAngleRadians
+    }
+    public static let zero = DriftScore(points: 0, seconds: 0, distanceMetres: 0, peakAngleRadians: 0)
 }
 
 public enum Medal: String, Hashable, Codable, Sendable, Comparable, CaseIterable {

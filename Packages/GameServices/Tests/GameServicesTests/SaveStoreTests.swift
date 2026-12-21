@@ -182,7 +182,8 @@ final class FakeKeys: SaveKeyStoring, @unchecked Sendable { // @unchecked: all a
             return try JSONSerialization.data(withJSONObject: json)
         }
         let migrator = SaveMigrator(targetVersion: 2, steps: [1: step])
-        let old = try JSONEncoder().encode(sample())
+        var v1 = sample(); v1.version = 1   // T-122: sample() is now v2 (SaveGame.currentVersion)
+        let old = try JSONEncoder().encode(v1)
         let migrated = try migrator.migrate(old)
         let decoded = try JSONDecoder().decode(SaveGame.self, from: migrated)
         #expect(decoded.version == 2)

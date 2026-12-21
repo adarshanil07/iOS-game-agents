@@ -87,7 +87,7 @@ public struct SaveMigrator: Sendable {
     private let steps: [Int: Step]
 
     public init(targetVersion: Int, steps: [Int: Step]) { self.targetVersion = targetVersion; self.steps = steps }
-    public static let standard = SaveMigrator(targetVersion: SaveGame.currentVersion, steps: [:])
+    public static let standard = SaveMigrator(targetVersion: SaveGame.currentVersion, steps: SaveGame.migrationSteps)
 
     enum Failure: Error { case newer, noStep, stuck }
 
