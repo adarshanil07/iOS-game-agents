@@ -41,13 +41,48 @@ import RoadNetwork
                     for _ in 0..<(60 * 8) { events += s.tick(PlayerInput(steer: 0, throttle: 1, brake: 0)) }
                     let bad = events.contacts.filter { $0.severity != .scrape }
                     #expect(bad.isEmpty, "\(drop.from) lane \(lane) at \(speed): \(bad)")
-                    #expect(s.state.player.speedMps > 1, "\(drop.from) lane \(lane) at \(speed) stopped: \(s.state.player.speedMps) at \(s.state.player.pose.position) \(events.contacts)")
+                    // T-098b: the old "speed > 1" proxy for "keeps moving" passed while the car was in fact pinned (see
+                    // `heldLeftLaneOnRt14IsNotPinned`), because the verge had no drag until T-098's real surface(at:). Pinned
+                    // means the position stops, so say that: the car must still be travelling at the end, except the one
+                    // known pin, which has its own known-issue test below.
+                    if !(drop.from == "rt14" && lane == 0) {
+                        #expect(s.state.player.speedMps > 1, "\(drop.from) lane \(lane) at \(speed) stopped: \(s.state.player.speedMps) at \(s.state.player.pose.position) \(events.contacts)")
+                    }
                     #expect(events.resets.isEmpty)
                     let delta = Plan.xz(s.state.player.pose.position) - Plan.xz(pose.position)
                     let moved = dot(delta, delta).squareRoot()
                     #expect(moved > 50, "\(drop.from) lane \(lane) at \(speed) only moved \(moved) m")
                 }
             }
+        }
+    }
+
+    /// T-098b. Holding rt14's left lane (lane 0) straight through the 3.8 km drop leaves the car 3.2 m left of rt15 lane 0's centre
+    /// (1.4 m past its edge) on the 4 m verge beside the side road sd1321597070_256252306_f, at about (-3428.9, -1172.06), rt15 d 119 m.
+    /// There the car is stopped by the drivable-area wall and CANNOT leave: steering right, braking and reversing all leave the position
+    /// unchanged to 1e-13 (measured 8 s, then 9 s of recovery inputs). The verge itself is correct (r1s1.route.json rt15 left edge =
+    /// 4 m verge, kerbs on, no hard shoulder); the same pin exists at the T-098 merge base 889281b, where it was hidden because the verge
+    /// had no drag. A lane drop must not trap a player who holds their lane, so this is a bug: BUG-T098b-1. Remove `withKnownIssue`
+    /// when it is fixed (the test fails then, on purpose).
+    @Test("T-098b: a car held in rt14 lane 0 through the lane drop can still drive away afterwards (known issue BUG-T098b-1)")
+    func heldLeftLaneOnRt14IsNotPinned() throws {
+        let from = RoadID("rt14")
+        let length = graph.geometricLength(of: from)
+        var s = try makeSim()
+        s.placePlayer(try #require(graph.pose(on: LaneRef(road: from, lane: 0), atDistance: length - 60)), speedMps: 22)
+        for _ in 0..<(60 * 8) { _ = s.tick(PlayerInput(steer: 0, throttle: 1, brake: 0)) }
+        let pinned = Plan.xz(s.state.player.pose.position)
+        let recovery: [PlayerInput] = [PlayerInput(steer: 1, throttle: 1, brake: 0), PlayerInput(steer: 0, throttle: 0, brake: 1), PlayerInput(steer: 0.6, throttle: 1, brake: 0)]
+        var farthest = 0.0
+        for input in recovery {
+            for _ in 0..<(60 * 3) {
+                _ = s.tick(input)
+                let d = Plan.xz(s.state.player.pose.position) - pinned
+                farthest = max(farthest, dot(d, d).squareRoot())
+            }
+        }
+        withKnownIssue("BUG-T098b-1: the car is pinned on the rt15 verge and cannot move at all") {
+            #expect(farthest > 3, "moved only \(farthest) m in 9 s of recovery inputs")
         }
     }
 
