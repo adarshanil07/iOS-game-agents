@@ -43,8 +43,8 @@ import RoadNetwork
                     #expect(bad.isEmpty, "\(drop.from) lane \(lane) at \(speed): \(bad)")
                     // T-098b: the old "speed > 1" proxy for "keeps moving" passed while the car was in fact pinned (see
                     // `heldLeftLaneOnRt14IsNotPinned`), because the verge had no drag until T-098's real surface(at:). Pinned
-                    // means the position stops, so say that: the car must still be travelling at the end, except the one
-                    // known pin, which has its own known-issue test below.
+                    // means the position stops, so say that: the car must still be travelling at the end, except rt14 lane 0,
+                    // which ends crawling on the verge (drag, not a pin: `heldLeftLaneOnRt14IsNotPinned` proves it can leave).
                     if !(drop.from == "rt14" && lane == 0) {
                         #expect(s.state.player.speedMps > 1, "\(drop.from) lane \(lane) at \(speed) stopped: \(s.state.player.speedMps) at \(s.state.player.pose.position) \(events.contacts)")
                     }
@@ -57,14 +57,12 @@ import RoadNetwork
         }
     }
 
-    /// T-098b. Holding rt14's left lane (lane 0) straight through the 3.8 km drop leaves the car 3.2 m left of rt15 lane 0's centre
-    /// (1.4 m past its edge) on the 4 m verge beside the side road sd1321597070_256252306_f, at about (-3428.9, -1172.06), rt15 d 119 m.
-    /// There the car is stopped by the drivable-area wall and CANNOT leave: steering right, braking and reversing all leave the position
-    /// unchanged to 1e-13 (measured 8 s, then 9 s of recovery inputs). The verge itself is correct (r1s1.route.json rt15 left edge =
-    /// 4 m verge, kerbs on, no hard shoulder); the same pin exists at the T-098 merge base 889281b, where it was hidden because the verge
-    /// had no drag. A lane drop must not trap a player who holds their lane, so this is a bug: BUG-T098b-1. Remove `withKnownIssue`
-    /// when it is fixed (the test fails then, on purpose).
-    @Test("T-098b: a car held in rt14 lane 0 through the lane drop can still drive away afterwards (known issue BUG-T098b-1)")
+    /// T-098b / T-118. Holding rt14's left lane (lane 0) straight through the 3.8 km drop leaves the car 3.2 m left of rt15 lane 0's centre
+    /// (1.4 m past its edge) on the verge beside the side road sd1321597070_256252306_f, at about (-3428.9, -1172.06), rt15 d 119 m, wedged
+    /// in a gap exactly as wide as the car. The cause: a held wheel turned the car on the spot INTO the wall, the turned pose overlapped
+    /// the wall, and every later move (even backing out) was rejected because the new pose was off the road. The wheel may no longer turn
+    /// the car into a wall.
+    @Test("T-098b: a car held in rt14 lane 0 through the lane drop can still drive away afterwards")
     func heldLeftLaneOnRt14IsNotPinned() throws {
         let from = RoadID("rt14")
         let length = graph.geometricLength(of: from)
@@ -81,8 +79,33 @@ import RoadNetwork
                 farthest = max(farthest, dot(d, d).squareRoot())
             }
         }
-        withKnownIssue("BUG-T098b-1: the car is pinned on the rt15 verge and cannot move at all") {
-            #expect(farthest > 3, "moved only \(farthest) m in 9 s of recovery inputs")
+        #expect(farthest > 3, "moved only \(farthest) m in 9 s of recovery inputs")
+    }
+
+    /// T-118: at the pinned spot, each of steering, braking and reversing alone moves the car within one second.
+    @Test("T-118: at the rt15 verge spot steering, braking and reversing each move the car within 1 s")
+    func eachRecoveryInputMovesTheCarAtTheVergeSpot() throws {
+        let from = RoadID("rt14")
+        let length = graph.geometricLength(of: from)
+        let inputs: [(String, PlayerInput)] = [("steer right", PlayerInput(steer: 1, throttle: 1, brake: 0)),
+                                               ("steer left", PlayerInput(steer: -1, throttle: 1, brake: 0)),
+                                               ("brake", PlayerInput(steer: 0, throttle: 0, brake: 1)),
+                                               ("reverse and steer", PlayerInput(steer: 0.5, throttle: 0, brake: 1))]
+        for (name, input) in inputs {
+            var s = try makeSim()
+            s.placePlayer(try #require(graph.pose(on: LaneRef(road: from, lane: 0), atDistance: length - 60)), speedMps: 22)
+            for _ in 0..<(60 * 8) { _ = s.tick(PlayerInput(steer: 0, throttle: 1, brake: 0)) }
+            let start = s.state.player
+            var moved = 0.0, turned = 0.0
+            for _ in 0..<60 {
+                _ = s.tick(input)
+                let d = Plan.xz(s.state.player.pose.position) - Plan.xz(start.pose.position)
+                moved = max(moved, dot(d, d).squareRoot())
+                turned = max(turned, abs(s.state.player.pose.yaw - start.pose.yaw))
+            }
+            // Steering into the wall may only turn the car (never pin it); reversing and braking must move it clear.
+            if name.hasPrefix("steer") { #expect(moved > 0.05 || turned > 0.01 || s.state.player.speedMps > 0.1, "\(name): nothing happened in 1 s") }
+            else { #expect(moved > 0.3, "\(name): moved only \(moved) m in 1 s") }
         }
     }
 

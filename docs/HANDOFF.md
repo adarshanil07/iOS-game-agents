@@ -44,3 +44,16 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
   3. T-107 (fix round b410acc done; the must is fixed).
   Logs go to the scratchpad as <worktree>-gate.log. When one passes, merge it with --no-ff and remove its worktree.
 - Bugs filed: T-118 (car pinned on the rt15 verge) and T-119 (merge hold).
+- ~05:35: MERGED T-098 + T-098b (gate PASS; GameCore 158/160, where the 2 are known issues T-118/T-119) and T-117 (gate PASS, security approved). Pushed.
+- RUNNING:
+  - T-107 gate (queued shell, iPhone 17);
+  - T-118 pinned car;
+  - T-101 traffic v2;
+  - T-116 visual fixes.
+  Each of the three tasks is a gameplay-engineer in its own worktree, told NOT to run gate.sh. The producer gates each one in turn.
+- ~07:00: MERGED T-107 (lighting). Gate queue (background shells, one at a time, logs in the scratchpad as <T>-gate.log):
+  T-116 → T-118 → T-101 → T-122 → T-123.
+  All of them have review/security approval:
+  - T-122: security re-approved after the f44e4ef save-decode fix;
+  - T-123: security approved.
+  Merge each with --no-ff as it passes. Then T-124 (car wiring), T-103 (scoring/HUD), T-104 (settings), T-120, T-121. Then a combined gate on main, then QA, then the archive for the user.

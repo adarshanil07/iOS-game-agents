@@ -18,10 +18,26 @@ extension RoadGraphBuilder {
                     addLoop(island.outline, kind: .island, height: surface.kerbHeightMetres, outwardOfPolygon: true)
                 }
             }
+            let plane = Self.fitPlane(surface.outline)
             junctionAreas.append(JunctionArea(junction: Int32(firstIndex + k), pointStart: pointStart, pointCount: Int32(surface.outline.count),
                                               islandStart: islandStart, islandCount: Int32(surface.islands.count), y: meanY,
-                                              kerbHeight: surface.kerbHeightMetres))
+                                              cx: plane.cx, cz: plane.cz, gx: plane.gx, gz: plane.gz, kerbHeight: surface.kerbHeightMetres))
         }
+    }
+
+    /// Least-squares plane y = mean + gx (x - cx) + gz (z - cz) through the outline; flat if the points do not span a plane.
+    static func fitPlane(_ pts: [Vec3]) -> (cx: Double, cz: Double, gx: Double, gz: Double) {
+        let n = Double(pts.count)
+        guard n >= 3 else { return (0, 0, 0, 0) }
+        let cx = pts.reduce(0) { $0 + $1.x } / n, cz = pts.reduce(0) { $0 + $1.z } / n, cy = pts.reduce(0) { $0 + $1.y } / n
+        var sxx = 0.0, sxz = 0.0, szz = 0.0, sxy = 0.0, szy = 0.0
+        for p in pts {
+            let dx = p.x - cx, dz = p.z - cz, dy = p.y - cy
+            sxx += dx * dx; sxz += dx * dz; szz += dz * dz; sxy += dx * dy; szy += dz * dy
+        }
+        let det = sxx * szz - sxz * sxz
+        guard abs(det) > 1e-9 * max(1, sxx * szz) else { return (cx, cz, 0, 0) }
+        return (cx, cz, (sxy * szz - szy * sxz) / det, (szy * sxx - sxy * sxz) / det)
     }
 
     /// Barrier lines from the section: `BarrierData`, structure walls and the barriers of each road's edge profile.
