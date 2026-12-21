@@ -989,7 +989,7 @@ acceptance:
 - Screenshots T-107-start.png and T-107-midroute.png have no HUD.
 
 ## T-118 BUG-T098b-1: player car pinned on the rt15 left verge beside the side road (high)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/RoadNetwork/** (edge/side-road block only), Packages/GameCore/Tests/GameCoreTests/Driving*
 depends: T-098
 spec: docs/reports/T-098b-qa-engineer.md §1
