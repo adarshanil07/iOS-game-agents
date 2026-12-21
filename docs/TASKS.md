@@ -909,3 +909,12 @@ acceptance:
 - Offset lane lines are mitred/arc-filled at corners: a test asserts the max step between consecutive samples of every offset lane on r1s1 stays under a bound (the rt06 d=256.6 11.8° kink no longer jumps 0.7 m); TrafficAI's limitedSideways cap never fires on r1s1 in a 5-minute sim (count it)
 - limitedSideways threshold comment/constant agree (100 m vs "over a metre"), with a 2-5 m move test (T-095 review shoulds)
 - DrivingKerbTests through-street count updated with the designer's call for the v2 ring
+
+## T-113 Splash credits "Continue" sometimes not hittable in UI tests (recurring gate flake)
+owner: platform-ui-engineer (screen) + qa-engineer (test) · status: todo
+paths: the splash credits view in Packages/GameUI (Credits*), UITests/CreditsUITests.swift, UITests/SliceFlowTests.swift, UITests/PauseUITests.swift (launch helper only)
+depends: -
+spec: docs/reports/T-042-*.md (earlier race fix)
+acceptance:
+- Root cause found ("Activation point invalid": button off-screen/behind scroll view or mid-animation); fixed in the view and/or a shared launch helper that waits for hittable
+- CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running
