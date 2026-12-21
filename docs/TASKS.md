@@ -1110,3 +1110,7 @@ acceptance:
 - QualityApplier.apply runs at run start and whenever the setting, the thermal tier or Reduce Motion changes.
 - The code that passes sensitivity into input clamps non-finite or ≤0 values. A test feeds it NaN.
 - A screenshot shows the effect of the Low and High settings.
+- T-104 review shoulds:
+  - a test pins the midpoint snap (SaveSupport.swift:112);
+  - pickers show a selection for off-list values, or load SteeringOptions from tuning (GameplaySettingsSection.swift:30);
+  - rename the test at SettingsGameplayTests.swift:53.
