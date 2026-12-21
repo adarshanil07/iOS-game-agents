@@ -16,6 +16,23 @@ extension XCUIElement {
     }
 }
 
+extension XCUIApplication {
+    /// Shared launch (T-113): holds the splash (debug flag, no 5 s auto-dismiss racing the tap), waits until
+    /// Continue is hittable, taps it and waits for the splash to go. The button is outside the scroll view, so it
+    /// is hittable as soon as the credits load.
+    @MainActor
+    func launchPastSplash(_ extraArguments: [String] = [], file: StaticString = #filePath, line: UInt = #line) {
+        launchArguments = extraArguments + ["-holdSplash", "YES"]
+        launch()
+        let cont = buttons["creditsContinue"]
+        XCTAssertTrue(cont.waitForExistence(timeout: 30), "splash Continue missing", file: file, line: line)
+        cont.waitUntilHittable("creditsContinue")
+        cont.tap()
+        XCTAssertTrue(otherElements["creditsSplash"].waitForNonExistence(timeout: 10),
+                      "splash did not close after Continue", file: file, line: line)
+    }
+}
+
 final class PauseUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -23,10 +40,7 @@ final class PauseUITests: XCTestCase {
     @MainActor
     func testPauseAndResumeTwentyTimes() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiFreshSave", "YES", "-autopilot", "YES"]
-        app.launch()
-        let cont = app.buttons["creditsContinue"]
-        if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+        app.launchPastSplash(["-uiFreshSave", "YES", "-autopilot", "YES"])
         let pause = app.buttons["Pause"], resume = app.buttons["Resume"]
         XCTAssertTrue(pause.waitForExistence(timeout: 120), "first launch did not reach the run")
         var slowest = 0.0
