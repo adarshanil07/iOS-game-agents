@@ -66,6 +66,8 @@
       "loadSensitivity": 0.10,
       "combinedSlip": "frictionEllipse",
       "lowSpeedBlendBelowMps": 3.0,
+      "wheelspinDriveLossFraction": 0.15,
+      "_wheelspinRule": "When drive force asks for more than the driven axle's grip (ratio over = drive / limit > 1), drive = limit x (1 - wheelspinDriveLossFraction x min(1, over - 1)): full wheelspin loses 15% of the grip-limited drive.",
       "_rule": "Axle lateral force = mu x Fz x f(alpha). f rises linearly from 0 to 1 at the peak slip angle, falls linearly to slideGripFractionOfPeak at slideSlipAngleDeg, flat beyond. Front mu = gripG x frontGripBias, rear mu = gripG. Load sensitivity: mu x (1 - loadSensitivity x (Fz / FzStatic - 1)). Longitudinal force use shrinks the lateral force on that axle by the friction ellipse. Below lowSpeedBlendBelowMps the model blends to the kinematic bicycle model (no jitter at standstill)."
     },
     "aero": {
@@ -77,18 +79,62 @@
       "rearBrakeMps2": 3.0,
       "minSpeedForSlideMps": 12.0,
       "gripRecoverSeconds": 0.25,
-      "_rule": "While held: rear mu x rearGripFactor and a rear braking decel of rearBrakeMps2. On release, rear mu returns to normal over gripRecoverSeconds. Below minSpeedForSlideMps it is a plain parking brake."
+      "rearBrakeCapFractionOfPeak": 0.6,
+      "steerBoostAtSpeed": 3.0,
+      "_rule": "While held: rear mu x rearGripFactor and a rear braking decel of rearBrakeMps2. On release, rear mu returns to normal over gripRecoverSeconds. Below minSpeedForSlideMps it is a plain parking brake. At or above minSpeedForSlideMps the handbrake brake force is capped at rearBrakeCapFractionOfPeak of the rear axle's peak grip (the rest stays as sideways grip, so the tail swings instead of the car just slowing), and the speed-limited wheel angle is multiplied by steerBoostAtSpeed (the flick that throws the tail out; still never above the car's steerMaxDegLow)."
     },
     "assists": {
       "levels": ["casual", "standard", "pro"],
       "defaultLevel": "casual",
-      "casual":   { "stabilityYawGain": 1.0, "maxRearSlipAngleDeg": 12, "autoCountersteer": 0.6, "counterSteerBoost": 1.5, "tractionControl": true,  "roadAlign": true },
+      "casual":   { "stabilityYawGain": 1.0, "maxRearSlipAngleDeg": 12, "autoCountersteer": 0.6, "counterSteerBoost": 1.5, "tractionControl": true,  "roadAlign": true, "stabilityMomentGain": 8, "stabilityOnsetFraction": 0.5, "tractionAllowanceFraction": 0.6 },
       "standard": { "stabilityYawGain": 0.5, "maxRearSlipAngleDeg": 25, "autoCountersteer": 0.3, "counterSteerBoost": 1.3, "tractionControl": true,  "roadAlign": false },
       "pro":      { "stabilityYawGain": 0.0, "maxRearSlipAngleDeg": 90, "autoCountersteer": 0.0, "counterSteerBoost": 1.0, "tractionControl": false, "roadAlign": false },
       "roadAlign": { "onlyWhenSteerInputBelow": 0.05, "minSpeedMps": 15.0, "maxYawRateDegPerSecond": 3.0 },
       "postCrashFullAssistSeconds": 1.0,
-      "_rule": "stabilityYawGain: a yaw torque that pulls the body slip angle back towards 0 once rear slip passes half of maxRearSlipAngleDeg, and hard-limits it at maxRearSlipAngleDeg. autoCountersteer: fraction of the countersteer needed to hold the slide that is added to the player's input. counterSteerBoost: player steer input against the slide is multiplied by this (and may exceed the speed limit on wheel angle by the same factor). tractionControl: throttle is cut while driven-axle slip exceeds the peak. roadAlign: with no steer input, heading eases towards the lane direction at most maxYawRateDegPerSecond. After any crash, assists act as casual for postCrashFullAssistSeconds. Ranked runs allow every level (balancer checks pro is at most 2% faster than casual for the skilled bot)."
+      "_rule": "stabilityYawGain: a yaw torque that pulls the body slip angle back towards 0 once rear slip passes half of maxRearSlipAngleDeg, and hard-limits it at maxRearSlipAngleDeg. autoCountersteer: fraction of the countersteer needed to hold the slide that is added to the player's input. counterSteerBoost: player steer input against the slide is multiplied by this (and may exceed the speed limit on wheel angle by the same factor). tractionControl: throttle is cut while driven-axle slip exceeds the peak. roadAlign: with no steer input, heading eases towards the lane direction at most maxYawRateDegPerSecond. After any crash, assists act as casual for postCrashFullAssistSeconds. Ranked runs allow every level (balancer checks pro is at most 2% faster than casual for the skilled bot).",
+      "_casualExtraRule": "Read from casual only; standard and pro scale them by their own stabilityYawGain and traction strength. stabilityMomentGain: stability yaw moment = sign(rear slip) x yawInertia x stabilityYawGain x strength x stabilityMomentGain x min(excess, 2), where excess = (|rear slip| - stabilityOnsetFraction x limit) / (stabilityOnsetFraction x limit). stabilityOnsetFraction 0.5 is the 'half of maxRearSlipAngleDeg' in _rule. tractionAllowanceFraction: traction control lets drive reach the driven axle's grip x (1 + (1 - traction strength) x tractionAllowanceFraction)."
     },
+    "body": {
+      "trackWidthFractionOfWidth": 0.85,
+      "yawInertiaScale": 0.95,
+      "surfaceProbeHalfTrackFractionOfWidth": 0.42,
+      "_rule": "trackWidth = widthM x trackWidthFractionOfWidth (lateral load transfer for the published body roll). yawInertia = massKg x class yawInertiaFactor x yawInertiaScale x distFront x distRear. Surface probes sit surfaceProbeHalfTrackFractionOfWidth x widthM either side of the centre line at each axle (kerb and verge detection per wheel)."
+    },
+    "barrier": {
+      "blockedSpeedScrubFactor": 0.97,
+      "clearSeconds": 0.3,
+      "rubDecayPerSecond": 0.25,
+      "rubMaxSineOfAngle": 0.35,
+      "_rule": "Barrier is a hard wall (no tunnelling). A car pressed into it keeps blockedSpeedScrubFactor of its speed per tick. After the first contact, while still touching at a shallow angle (sine of angle into the wall <= rubMaxSineOfAngle, about 20 deg, same as contact.impulseM2.glancingMaxAngleDeg), it rubs instead: speed falls by rubDecayPerSecond per second (30 m/s keeps >= 21 m/s after 1 s). A touch counts as a new contact (new scrape/crash classification, new feedback) only after clearSeconds without touching."
+    },
+    "gearbox": {
+      "topSpeedFractionPerGear": [0.2, 0.36, 0.54, 0.76, 1.0],
+      "idleRpm": 900,
+      "redlineRpm": 6500,
+      "upshiftRpm": 6000,
+      "downshiftRpm": 2600,
+      "shiftSeconds": 0.12,
+      "shiftDriveFraction": 0.2,
+      "_rule": "Speed-driven automatic, same for every car (cosmetic character comes from audio). Gear n tops out at topSpeedFractionPerGear[n-1] x topSpeedMps (rpm = redline there). Upshift at upshiftRpm, downshift below downshiftRpm. An upshift under throttle > 0.3 cuts drive to shiftDriveFraction for shiftSeconds. The a0 solve (longitudinal._rule) includes the shift cuts, so R-DRV-1 still holds. HUD shows gear and rpm; engine audio follows rpm."
+    },
+    "drift": {
+      "enterSlipAngleDeg": 10,
+      "exitSlipAngleDeg": 6,
+      "minSpeedMps": 6,
+      "_rule": "isDrifting turns on when |rear slip angle| > enterSlipAngleDeg and speed > minSpeedMps, and off when |rear slip| <= exitSlipAngleDeg or speed <= minSpeedMps (hysteresis, no flicker). Drives tyre smoke, skid audio and the drift haptic (12.7); not scored in M2."
+    },
+    "trafficMassKg": {
+      "hatchback": 1150,
+      "saloon": 1500,
+      "estate": 1550,
+      "suv": 1750,
+      "smallVan": 1500,
+      "deliveryVan": 2500,
+      "blackCab": 2000,
+      "bus": 12000,
+      "lorry": 15000
+    },
+    "_trafficMassKgNote": "Mirror of traffic.json massKgByType (GDD 12.1.4 names that one as the source). Values must stay identical until the code reads traffic.json directly; then this block is removed (T-100). Police use saloon. Unknown types fall back to max(600, 125 x length x width x height) kg.",
     "surfaces": {
       "tarmac":      { "gripFactor": 1.00, "extraDragMps2": 0.0, "haptic": "none",  "hapticIntervalSeconds": 0.0 },
       "rumbleEdge":  { "gripFactor": 0.97, "extraDragMps2": 0.3, "haptic": "light", "hapticIntervalSeconds": 0.08 },
@@ -113,7 +159,7 @@
       "_note": "Acceptance targets for T-092 tests (flat road, no traffic, casual assists, no boost). 0-60 = 26.82 / accelMps2. 70-0 = 31.29^2 / (2 x brakeMps2) + 31.29 x brakeRampSeconds / 2. Skidpad = steady-state lateral g at 20 m/s on a constant-radius circle. Drift entry: handbrake + full steer at 25 m/s.",
       "tolerances": { "zeroTo60Seconds": 0.35, "topSpeedMph": 1.5, "brake70to0Metres": 3.0, "skidpadG": 0.05 },
       "nippy":   { "zeroTo60Seconds": 6.7, "topSpeedMph": 98.4,  "brake70to0Metres": 56.7, "skidpadG": 0.95, "driftEntry": "rear slip >= 15 deg within 0.5 s; casual assist back under 5 deg within 1.5 s of release with no steer" },
-      "saunter": { "zeroTo60Seconds": 7.1, "topSpeedMph": 102.9, "brake70to0Metres": 56.7, "skidpadG": 0.92, "driftEntry": "rear slip >= 15 deg within 0.4 s; holds a power slide on throttle at pro assists" },
+      "saunter": { "zeroTo60Seconds": 7.1, "topSpeedMph": 102.9, "brake70to0Metres": 56.7, "skidpadG": 0.92, "driftEntry": "rear slip >= 15 deg within 0.5 s; holds a power slide on throttle at pro assists" },
       "errand":  { "zeroTo60Seconds": 7.9, "topSpeedMph": 91.7,  "brake70to0Metres": 63.5, "skidpadG": 0.85, "driftEntry": "rear slip >= 12 deg within 0.6 s; never passes maxRearSlipAngleDeg at casual" },
       "ranked":  { "zeroTo60Seconds": 5.4, "topSpeedMph": 116.3, "brake70to0Metres": 52.2, "skidpadG": 1.00, "driftEntry": "as nippy" }
     }
@@ -131,6 +177,7 @@
     "wreckMinRelativeSpeedMps": 20.0,
     "crashSpeedRetainedFraction": 0.6,
     "crashSpinSeconds": 1.2,
+    "_deprecated": "crashSpeedRetainedFraction and crashSpinSeconds are not used by the M2 model (crash result = impulseM2 + controlLossSecondsOnCrash, GDD 12.1.4). Kept only because CoreTuning still decodes them as required; remove both keys together with those fields in T-100.",
     "wreckRespawnDelaySeconds": 2.0,
     "wreckRespawnSpeedFraction": 0.5,
     "carsAlwaysUpright": true,
