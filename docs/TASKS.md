@@ -1078,7 +1078,7 @@ acceptance:
 - The HUD shows gear, an rpm bar and the drift score. A screenshot is saved.
 
 ## T-104 Settings: assists, steering preset, graphics quality; save v2 repair
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 paths: Packages/GameUI/Sources/GameUI/Settings/**, Packages/GameServices/Sources/GameServices/Saves/**, Packages/GameServices/Tests/GameServicesTests/Save*
 depends: T-122
 spec: docs/reports/T-122-technical-architect.md (C10, C11), docs/GDD.md settings
