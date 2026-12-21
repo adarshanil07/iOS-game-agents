@@ -946,6 +946,7 @@ spec: docs/ART_STYLE.md
 acceptance:
 - The road no longer ends in a hard straight edge behind the start line: it runs on, or fades out, past the camera's view distance.
 - The grass tint is toned down to the muted UK verge green from ART_STYLE, and a before/after screenshot shows it.
+- From T-107: check in a device or simulator capture that streamed props (Run/PropStreamer.swift:47) and tiles get the sky IBL. Unity's wrapper docs suggest the receiver applies to descendants, but there is no Apple statement. If not, add ImageBasedLightReceiverComponent where they spawn (performance-engineer owns Run/).
 - Review shoulds from T-100: JunctionSurfaceMesher.swift:17/:33 asserts in DEBUG, or a test proves, that every island hole gets bridged. Callers throw away partial geometry when :64 is cancelled.
 
 ## T-098b Resolve the two GameCore tests T-098 regressed, and add the r1s1 cap probe
@@ -985,3 +986,24 @@ acceptance:
 - Draw calls stay ≤150 at the Start, Charlie Brown's and Flyovers presets. The frame-time cost is measured on the simulator and noted.
 - Look values are proposed in docs/reports/T-107-look-proposal.json for the designer to move to data/tuning/look.json.
 - Screenshots T-107-start.png and T-107-midroute.png have no HUD.
+
+## T-118 BUG-T098b-1: player car pinned on the rt15 left verge beside the side road (high)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/RoadNetwork/** (edge/side-road block only), Packages/GameCore/Tests/GameCoreTests/Driving*
+depends: T-098
+spec: docs/reports/T-098b-qa-engineer.md §1
+acceptance:
+- At (-3428.9, -1172.06) on rt15 at d≈119 m, steering, braking and reversing all move the car within 1 s.
+- The withKnownIssue in `heldLeftLaneOnRt14IsNotPinned` is removed and the test passes.
+- A sweep test drives along each r1s1 left and right edge and finds no other pins.
+- T-098 review shoulds: surface(at:) line bands use the mitred offset (RoadGraph+Surface.swift:114,148); junction height/normal checked for sloped junctions (:60-70); test for the barrier normal when the car is exactly on the line (RoadGraphBuilder+V2.swift:70-72).
+
+## T-119 BUG-T098b-2: ending-lane driver held up to 5.6 s at the 3.8 km lane drop (medium)
+owner: game-designer (ruling) then gameplay-engineer (TrafficAI) · status: todo
+paths: docs/GDD.md (ruling), Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/GameCoreTests/TrafficFairMerge*
+depends: T-098, T-101
+spec: docs/reports/T-098b-qa-engineer.md §2
+acceptance:
+- The designer sets the maximum fair hold for a merging player.
+- TrafficAI lets the player merge within that hold on all tested seeds.
+- The withKnownIssue in `carefulDriverInTheEndingLaneMerges` is removed.
