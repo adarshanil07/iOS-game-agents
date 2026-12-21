@@ -15,37 +15,74 @@ public enum WorldLook {
         public var usedSkyHDR = false
     }
 
-    /// Replaces the session's placeholder sun, adds the sky light and shadows, repaints the sky dome and applies haze.
-    /// Call once after the scene content exists. `root` is the entity that holds the world, vehicles and camera.
+    /// Synchronous part of the look: sun and shadows, sky dome paint and haze. Safe to call more than once.
+    /// Call right after the scene content exists, so the first frame already has the sun; then call `attachEnvironment`.
     @discardableResult
-    public static func attach(to root: Entity) async -> Report {
+    public static func attachLook(to root: Entity) -> Report {
         #if DEBUG
         LookDebug.presentDriveIfRequested()
         #endif
-        return attach(to: root, look: .london, environment: await environment(.london))
+        return attachLook(to: root, look: .london)
+    }
+
+    /// Adds the sky light (HDR when bundled, else the gradient). Replaces any earlier sky light. Does nothing once cancelled.
+    @discardableResult
+    public static func attachEnvironment(to root: Entity) async -> Report {
+        let look = LookTuning.london
+        let env = await environment(look)
+        var report = Report()
+        guard !Task.isCancelled else { return report }
+        report.usedSkyHDR = applyEnvironment(env, to: root, look: look)
+        return report
+    }
+
+    /// Both steps in one call.
+    @discardableResult
+    public static func attach(to root: Entity) async -> Report {
+        var report = attachLook(to: root)
+        report.usedSkyHDR = await attachEnvironment(to: root).usedSkyHDR
+        return report
     }
 
     @discardableResult
     static func attach(to root: Entity, look: LookTuning, environment: (resource: EnvironmentResource?, fromHDR: Bool)) -> Report {
-        var report = Report()
-        // The placeholder sun the session adds, and any sky dome made by `WorldView.makeSky`.
-        for child in Array(root.children) where child is DirectionalLight { child.removeFromParent() }
-        root.addChild(makeSun(look))
+        var report = attachLook(to: root, look: look)
+        report.usedSkyHDR = applyEnvironment(environment, to: root, look: look)
+        return report
+    }
 
-        if let resource = environment.resource {
-            let ibl = Entity()
-            ibl.name = "lookIBL"
-            ibl.components.set(ImageBasedLightComponent(source: .single(resource), intensityExponent: look.iblIntensityExponent))
-            root.addChild(ibl)
-            root.components.set(ImageBasedLightReceiverComponent(imageBasedLight: ibl))
-            report.usedSkyHDR = environment.fromHDR
+    /// Rebuilt by every `attachLook`. The sky light (`lookIBL`) is replaced by `applyEnvironment` instead, so it survives until the swap.
+    static let ownedNames: Set<String> = ["lookSun", "lookHaze"]
+
+    static func attachLook(to root: Entity, look: LookTuning) -> Report {
+        var report = Report()
+        // Our own earlier entities and the placeholder sun the session adds.
+        for child in Array(root.children) where child is DirectionalLight || ownedNames.contains(child.name) {
+            child.removeFromParent()
         }
+        root.addChild(makeSun(look))
         if let sky = root.findEntity(named: "sky") as? ModelEntity { paint(sky, look) }
         if let camera = Self.firstCamera(in: root) {
             root.addChild(HazeShells.make(look: look, follow: camera))
             report.hazeShells = HazeShells.shells(look).count
         }
         return report
+    }
+
+    /// Swaps in the sky light. Returns true when it came from the bundled HDR.
+    static func applyEnvironment(_ environment: (resource: EnvironmentResource?, fromHDR: Bool), to root: Entity, look: LookTuning) -> Bool {
+        for child in Array(root.children) where child.name == "lookIBL" { child.removeFromParent() }
+        guard let resource = environment.resource else {
+            root.components.remove(ImageBasedLightReceiverComponent.self)
+            return false
+        }
+        let ibl = Entity()
+        ibl.name = "lookIBL"
+        ibl.components.set(ImageBasedLightComponent(source: .single(resource), intensityExponent: look.iblIntensityExponent))
+        root.addChild(ibl)
+        // Set on the root; whether RealityKit applies it to descendants (including props streamed in later) is in the T-107 report.
+        root.components.set(ImageBasedLightReceiverComponent(imageBasedLight: ibl))
+        return environment.fromHDR
     }
 
     private static func firstCamera(in root: Entity) -> Entity? {

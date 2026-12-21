@@ -24,10 +24,15 @@ struct HazeFollowSystem: System {
 
     func update(context: SceneUpdateContext) {
         for entity in context.entities(matching: Self.query, updatingSystemWhen: .rendering) {
-            guard let target = entity.components[HazeFollowComponent.self]?.target else { continue }
-            let p = target.position(relativeTo: nil)
-            entity.setPosition([p.x, 0, p.z], relativeTo: nil)
+            Self.follow(entity)
         }
+    }
+
+    /// Moves the shell to the camera's x and z at ground level.
+    static func follow(_ entity: Entity) {
+        guard let target = entity.components[HazeFollowComponent.self]?.target else { return }
+        let p = target.position(relativeTo: nil)
+        entity.setPosition([p.x, 0, p.z], relativeTo: nil)
     }
 }
 
@@ -70,7 +75,7 @@ enum HazeShells {
             var material = UnlitMaterial(color: .init(red: CGFloat(look.skyHorizon.x), green: CGFloat(look.skyHorizon.y),
                                                       blue: CGFloat(look.skyHorizon.z), alpha: 1))
             material.blending = .transparent(opacity: .init(scale: shell.opacity, texture: .init(fade)))
-            material.faceCulling = .none
+            material.faceCulling = .front // camera is inside every shell: draw the far wall only, half the fill cost of .none
             let model = ModelEntity(mesh: mesh, materials: [material])
             model.name = "hazeShell"
             model.scale = [shell.radius, 1, shell.radius]
@@ -100,8 +105,7 @@ enum HazeShells {
     }
 
     /// Opacity by height (single channel): 1 up to 4 m above ground, easing to 0 at 140 m. Row 0 is the top (v = 1 flipped).
-    static func fadeTexture() -> TextureResource? {
-        let rows = 64
+    static func fadeBytes(rows: Int = 64) -> [UInt8] {
         let bottom: Float = -30, top: Float = 170
         var bytes = [UInt8](repeating: 0, count: rows)
         for r in 0..<rows {
@@ -110,6 +114,12 @@ enum HazeShells {
             let s = 1 - t * t * (3 - 2 * t)
             bytes[r] = UInt8((s * 255).rounded())
         }
+        return bytes
+    }
+
+    static func fadeTexture() -> TextureResource? {
+        let rows = 64
+        let bytes = fadeBytes(rows: rows)
         guard let provider = CGDataProvider(data: Data(bytes) as CFData),
               let image = CGImage(width: 1, height: rows, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: 1,
                                   space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0),
