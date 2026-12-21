@@ -1068,7 +1068,7 @@ acceptance:
 - WorldAssetsTests pass. A contact-sheet render is saved. security-compliance approves.
 
 ## T-103 Gameplay depth: drift and near-miss scoring, kerb/surface penalties, HUD gear/rpm/drift
-owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: todo
+owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: doing
 paths: Packages/GameCore/Sources/GameCore/Scoring/**, Packages/GameCore/Tests/GameCoreTests/Scoring*, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (redlineRpm pass-through only, agreed with performance-engineer), then Packages/GameUI/Sources/GameUI/HUD/**
 depends: T-122
 spec: docs/GDD.md §12 (M2 scoring), docs/reports/T-122-technical-architect.md (C8, C12)
@@ -1078,7 +1078,7 @@ acceptance:
 - The HUD shows gear, an rpm bar and the drift score. A screenshot is saved.
 
 ## T-104 Settings: assists, steering preset, graphics quality; save v2 repair
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 paths: Packages/GameUI/Sources/GameUI/Settings/**, Packages/GameServices/Sources/GameServices/Saves/**, Packages/GameServices/Tests/GameServicesTests/Save*
 depends: T-122
 spec: docs/reports/T-122-technical-architect.md (C10, C11), docs/GDD.md settings
@@ -1097,4 +1097,5 @@ acceptance:
 - The 4 new models are mapped: estate→traffic_estate, blackCab→traffic_cab, and CarID saunter/errand to their models.
 - Wheel nodes spin with speed and the front wheels steer. Brake lights and lamps light up. The body pitches and rolls via BodyAttitude.
 - MaterialMerge is skipped for the player and near cars.
+- Work on top of branch worktree-agent-a8de2a70e2052e813 (T-123). Its gate fails only on VehicleMergeTests.swift:55, where the expectedTriangles pin still holds the old box-car counts. Re-pin it to the new models' counts (a legitimate asset change), keep the bounds checks, and merge T-123 and T-124 together.
 - Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
