@@ -957,3 +957,31 @@ acceptance:
 - DrivingLaneDropTests: the verge classification at the rt14 3.8 km drop is checked against the data. The test keeps its intent (no soft-lock for a lane-holder) with a meaningful bound.
 - TrafficFairMergeTests: the cause of seed 31337 and seed 555 is found. A bound is re-pinned only if the run is still fair; otherwise a source fix goes back to the engineer.
 - The r1s1 limitedSideways probe counts 0 firings over 300 s on seeds 1-3.
+
+## T-117 Sky HDRs + street furniture props (ART_STYLE M3-A2 + the sky half of M3-A3)
+owner: art-audio · status: doing
+paths: Assets/Source/sky/**, Assets/Source/props/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Sky/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Props/**, docs/CREDITS.md (rows for this task only), docs/reports/T-117-art-audio.md
+depends: T-106
+spec: docs/ART_STYLE.md §Lighting, §5 M3-A2, palette
+acceptance:
+- Sky, delivered FIRST and committed on its own. Files: Resources/Sky/sky_overcast.hdr (kloofendal_overcast_puresky, 1k) and Resources/Sky/sky_clear.hdr (kloofendal_48d_partly_cloudy_puresky, 1k). CC0, with checksums recorded and CREDITS rows.
+- Props:
+  - lighting column, W-beam barrier piece, concrete barrier piece, direction-sign pole, camera pole, 4 trees, 3 hedges or shrubs, bin, bollard;
+  - USDZ, Y up, 1 unit = 1 m, pivot at the base, one material each, within the ART_STYLE §4 triangle caps;
+  - every licence is CC0 or written by our own scripts. Nothing is bought.
+- Assets: Resources/Props/props_manifest.json lists each prop's file, triangle count, licence and source. Renders are saved to docs/reports/screens/T-117-props.png.
+- security-compliance approves the licences.
+
+## T-107 Lighting, sky, haze (ART_STYLE M3-A3)
+owner: gameplay-engineer · status: doing
+paths: Packages/GameWorld/Sources/GameWorld/Look/** (new), Packages/GameWorld/Tests/GameWorldTests/Look*, Packages/GameWorld/Sources/GameWorld/Run/RunWorldView.swift (one call site that attaches Look), docs/reports/T-107-gameplay-engineer.md, docs/reports/T-107-look-proposal.json
+depends: T-100, T-106, T-117 (sky files; until they land, use a procedural gradient fallback)
+spec: docs/ART_STYLE.md §Lighting, §Fog and distance, §palette
+acceptance:
+- One sun, a DirectionalLight at about 40° elevation in warm white. Shadows reach about 60 m around the player, for the player car and nearby buildings only.
+- IBL comes from the sky HDR when it is present, with a fallback otherwise. The visible sky shows zenith #8FB4DC fading to horizon haze #D5DCE2.
+- Distance haze on the shared road, ground and building materials: it starts at about 250 m and is full at 700 m, unless RealityKit cannot do it, in which case the report says so with the reason.
+- The road reads mid-grey and the grass is muted (#6F8A55 verge). Nothing looks toy-bright.
+- Draw calls stay ≤150 at the Start, Charlie Brown's and Flyovers presets. The frame-time cost is measured on the simulator and noted.
+- Look values are proposed in docs/reports/T-107-look-proposal.json for the designer to move to data/tuning/look.json.
+- Screenshots T-107-start.png and T-107-midroute.png have no HUD.
