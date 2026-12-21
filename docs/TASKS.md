@@ -947,3 +947,13 @@ acceptance:
 - The road no longer ends in a hard straight edge behind the start line: it runs on, or fades out, past the camera's view distance.
 - The grass tint is toned down to the muted UK verge green from ART_STYLE, and a before/after screenshot shows it.
 - Review shoulds from T-100: JunctionSurfaceMesher.swift:17/:33 asserts in DEBUG, or a test proves, that every island hole gets bridged. Callers throw away partial geometry when :64 is cancelled.
+
+## T-098b Resolve the two GameCore tests T-098 regressed, and add the r1s1 cap probe
+owner: qa-engineer · status: doing
+paths: Packages/GameCore/Tests/GameCoreTests/**, docs/reports/T-098b-qa-engineer.md (on branch worktree-agent-af0b01421bfb70c47)
+depends: T-098
+spec: docs/reports/T-098-gameplay-engineer.md; docs/GDD.md (lane drop, fair merge)
+acceptance:
+- DrivingLaneDropTests: the verge classification at the rt14 3.8 km drop is checked against the data. The test keeps its intent (no soft-lock for a lane-holder) with a meaningful bound.
+- TrafficFairMergeTests: the cause of seed 31337 and seed 555 is found. A bound is re-pinned only if the run is still fair; otherwise a source fix goes back to the engineer.
+- The r1s1 limitedSideways probe counts 0 firings over 300 s on seeds 1-3.

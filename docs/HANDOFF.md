@@ -31,3 +31,4 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
   - T-113 proof: build-runner doing 5 runs plus the gate on iPhone Air, in worktree agent-a23be682cc49429e6.
 - If a run is lost, restart it from the T-098 spec in TASKS.md. The T-113 proof steps: 5 runs of Credits/SliceFlow/Pause, then the gate, then the splash screenshot.
 - NEXT: T-101 traffic on v2 (after T-098), T-103, T-104, T-115, T-116, T-114, T-112, QA, then the archive for the user.
+- T-098 code is committed at 2adc473 on branch worktree-agent-af0b01421bfb70c47. Two GameCore tests regressed. T-098b (qa-engineer) is resolving them in the same worktree, then gating, then review, then merge.
