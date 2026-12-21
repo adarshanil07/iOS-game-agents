@@ -871,7 +871,7 @@ acceptance:
 - A debug overlay (DEBUG only) shows slip angles, assists firing and speed
 
 ## T-097 Map pipeline v2: whole junctions, scenery roads, edges, structures
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: tools/MapPipeline/** (not sanitiser files), data/routes/**, docs/reports/T-097-*.md
 depends: T-093
 spec: docs/reports/T-092-technical-architect.md §2; docs/GDD.md §12 roads; RouteDataV2 contracts
@@ -881,7 +881,7 @@ acceptance:
 - A route render check: the pipeline writes a top-down PNG of r1s1 to docs/reports/screens/T-097-r1s1-topdown.png
 
 ## T-100 Road mesher v2 (junction surfaces, edge bands, structures, terrain) within the draw budget
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Tests/GameWorldTests/{RouteGeometry,JunctionSurface}*, docs/reports/T-100-*.md, docs/reports/screens/T-100-*
 depends: T-097 (branch t100-mesher starts from it)
 spec: docs/reports/T-092-technical-architect.md §2-3; GDD §12 roads; docs/ART_STYLE.md; Resources/Materials manifest (T-106)
