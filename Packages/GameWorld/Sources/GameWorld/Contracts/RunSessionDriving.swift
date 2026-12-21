@@ -31,11 +31,17 @@ public protocol RunSessionDriving: AnyObject, Observable {
     /// Observers are held weakly and called on the main actor after a frame's ticks, only when there were
     /// events. Per-frame work (engine sound) belongs in GameUI's frame loop, not in an observer.
     func addObserver(_ observer: any GameEventObserver)
+    /// Applies a render quality from the next frame (T-122 C11). Safe mid-run: rendering only, the simulation
+    /// and its replay are unaffected. GameUI calls it at session start and whenever the setting, the thermal
+    /// tier or Reduce Motion changes.
+    func setQuality(_ quality: RenderQuality)
 }
 
 extension RunSessionDriving {
     /// For sessions whose `restart()` cannot fail (scripted previews and fakes).
     public var restartError: (any Error)? { nil }
+    /// For sessions that draw nothing (scripted previews and fakes): ignores the quality.
+    public func setQuality(_ quality: RenderQuality) {}
 }
 
 /// Reacts to simulation events: haptics/audio (GameServices via GameUI), tutorial, effects.
