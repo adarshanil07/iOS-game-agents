@@ -1,5 +1,8 @@
 import CoreContracts
 import Foundation
+import GameCore
+import RealityKit
+import RoadNetwork
 import simd
 import Testing
 @testable import GameWorld
@@ -36,7 +39,7 @@ private func loadRoute() throws -> RouteSectionData {
         let hole = [Vec3(4, 0, 4), Vec3(6, 0, 4), Vec3(6, 0, 6), Vec3(4, 0, 6)]
         let r = HoleTriangulator.triangulate(outer: outer, holes: [hole])
         #expect(r.unbridged == 0)
-        #expect(r.triangles.count == 8 + 2) // a square with a square hole and a two-edge bridge: 10 triangles
+        #expect(r.triangles.count == 8)
     }
 
     @MainActor
