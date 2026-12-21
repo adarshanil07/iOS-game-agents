@@ -6,7 +6,12 @@ extension Simulation {
     /// Scores the tick that `stepRunning` just simulated. `events` are that tick's events (contacts, resets,
     /// tickets); returns the scoring events and may end the run.
     mutating func stepScoring(events tickEvents: [GameEvent]) -> [GameEvent] {
-        guard case .running = state.phase else { return [] }
+        guard case .running = state.phase else {
+            // The run ended inside `stepRunning` (an offence): a drift still open is banked, after `ended` (see T-103 report).
+            var closing: [GameEvent] = []
+            closeDrift(.banked, events: &closing)
+            return closing
+        }
         let rules = tuning.scoringRules
         let dt = tickRate.dt
         var events: [GameEvent] = []
@@ -39,6 +44,10 @@ extension Simulation {
             if state.score.chainSecondsLeft <= 0 { breakChain(&events) }
         }
 
+        stepDrift(lostThisTick: contacted || reset, events: &events)
+        let surfaceFoul = stepSurfaces(events: &events)
+        if surfaceFoul { state.score.cleanStretchMetres = 0 }
+
         scoreNearMisses(contactEvents: tickEvents, rules: rules, events: &events)
 
         // Distance along the route direction: nothing for reversing, side roads or ground already paid for.
@@ -52,7 +61,7 @@ extension Simulation {
         }
 
         // Clean stretch (a contact this tick already reset it to 0).
-        if onRoute, !contacted, !reset, forward > 0 {
+        if onRoute, !contacted, !reset, !surfaceFoul, forward > 0 {
             state.score.cleanStretchMetres += forward
             let length = rules.cleanStretch.lengthMetres
             while length > 0, state.score.cleanStretchMetres >= length {
@@ -75,6 +84,7 @@ extension Simulation {
         if state.setup.mode == .cleanLicence { scorer.total += Double(legalPasses * rules.cleanLicence.cameraPassedLegallyPoints) }
 
         updatePoints()
+        if pendingOutcome != nil { closeDrift(.banked, events: &events) }     // before `ended`, as the contract says
         events += checkRunEnd()
         return events
     }
@@ -135,16 +145,22 @@ extension Simulation {
 
     /// Finish line (front bumper reaches the route end) and the Time Trial cap.
     private mutating func checkRunEnd() -> [GameEvent] {
-        let mode = state.setup.mode
-        if mode != .freeRoam, !state.route.onSideRoad, state.route.distanceAlongMetres + state.player.size.x / 2 >= state.route.totalMetres {
+        guard let outcome = pendingOutcome else { return [] }
+        if outcome == .finished || outcome == .madeIt {
             scorer.total += Double(tuning.scoringRules.sectionFinishPoints)
             updatePoints()
-            return end(mode == .shakeTheTail ? .madeIt : .finished)
         }
-        if mode == .timeTrial, let cap = medalThresholds?.timeCap, finalSeconds >= cap {
-            return end(.outOfTime)
+        return end(outcome)
+    }
+
+    /// How the run ends this tick, if it does: the finish line or the Time Trial cap.
+    private var pendingOutcome: RunOutcome? {
+        let mode = state.setup.mode
+        if mode != .freeRoam, !state.route.onSideRoad, state.route.distanceAlongMetres + state.player.size.x / 2 >= state.route.totalMetres {
+            return mode == .shakeTheTail ? .madeIt : .finished
         }
-        return []
+        if mode == .timeTrial, let cap = medalThresholds?.timeCap, finalSeconds >= cap { return .outOfTime }
+        return nil
     }
 
     mutating func end(_ outcome: RunOutcome) -> [GameEvent] {

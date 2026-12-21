@@ -42,4 +42,10 @@ public struct ScoringRules: TuningFile {
     public var cleanStretch: CleanStretchRules
     public var sectionFinishPoints: Int
     public var cleanLicence: CleanLicenceRules
+    /// T-103: not yet in `scoring.json` (proposed in docs/reports/T-103-gameplay-engineer.md); nil = `.standard`.
+    public var driftM2: DriftRules?
+    public var surfacePenaltiesM2: SurfacePenaltyRules?
+
+    var drift: DriftRules { driftM2 ?? .standard }
+    var surfacePenalties: SurfacePenaltyRules { surfacePenaltiesM2 ?? .standard }
 }
