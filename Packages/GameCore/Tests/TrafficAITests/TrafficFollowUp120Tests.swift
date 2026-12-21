@@ -21,7 +21,11 @@ import CoreTestSupport
         var rejecting = try Harness(tuning: tuning, viewRange: 100_000, viewHalfAngle: .pi)
         for _ in 0..<steps { rejecting.step() }
         #expect(rejecting.director.vehicles.isEmpty)
+        // The accepting run's last step also lets the new car draw one lane-change chance (decideLaneChanges runs after spawn in the
+        // same step; it still draws when the chance is 0). Take that one draw out and the two streams must be at the same place,
+        // so an accepted and a rejected attempt cost the same number of draws.
         var a = accepting.rng, b = rejecting.rng
+        _ = b.nextUnitDouble()
         #expect(a == b)
         #expect(a.next() == b.next())
     }
