@@ -1120,3 +1120,12 @@ acceptance:
   - never call Int() on unchecked floats;
   - sensitivity stays out of ranked validity, or is recorded in RunSetup;
   - a NaN/1e308 input test.
+
+## T-127 Make the traffic step-time perf tests robust to machine load
+owner: qa-engineer · status: doing
+paths: Packages/GameCore/Tests/TrafficAITests/TrafficFollowUpTests.swift, Packages/GameCore/Tests/TrafficAITests/TrafficDeterminismTests.swift, docs/reports/T-127-qa-engineer.md
+depends: -
+spec: D-A20 (timing tests), docs/LESSONS.md
+acceptance:
+- The stepTimeWithFortyVehicles* tests still fail if the code really gets slower (prove it with a deliberate 2x slowdown in a scratch run, not committed), but they pass while other builds run. Take the best of N repeats rather than the mean, keep the 0.5 ms bound, and document why.
+- They fail in 0 of 3 swift test runs while a parallel `swift build` runs.
