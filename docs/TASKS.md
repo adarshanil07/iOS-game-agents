@@ -920,13 +920,14 @@ acceptance:
 - CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running
 
 ## T-114 Remaining UI tests launch past the splash
-owner: qa-engineer · status: todo
+owner: platform-ui-engineer (screens) + UITests · status: doing
 paths: UITests/SliceQAUITests.swift, UITests/DeviceCheckQAUITests.swift, UITests/LaunchSmokeTests.swift, UITests/UITestHelpers.swift (move helpers out of PauseUITests.swift; folder-synced group, check that no xcodeproj edit is needed)
 depends: T-113
 spec: docs/reports/T-113-platform-ui-engineer.md
 acceptance:
 - Every UI test that needs the menu launches through `launchPastSplash`, or has a written reason why it is race-safe
 - The `-holdSplash` flag is documented in the list of launch arguments
+- NEW: SliceFlowTests.swift:33 "pause menu did not open" failed in 2 of the last 4 gates (T-107 first gate, T-116). Find the root cause (a tap lost under load or during the countdown? main thread starved by the heavier world?) and fix it in GameUI if it is a real bug: a player's pause tap must never be lost.
 - The UI tests pass 3 times in a row on a quiet simulator
 
 ## T-115 Screenshot camera for any spot on the route (DEBUG)
