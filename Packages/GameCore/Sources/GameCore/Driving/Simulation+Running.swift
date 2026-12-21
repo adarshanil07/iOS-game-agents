@@ -76,6 +76,8 @@ extension Simulation {
         stats.metresDriven += abs(player.speedMps) * tickRate.dt
         stats.topSpeedMps = max(stats.topSpeedMps, player.speedMps)
         if runEnds {
+            // A drift still open is banked first, so `result.points` equals `state.score.points` (T-103 review).
+            closeDrift(.banked, events: &events)
             state.phase = .ended(.offence)
             events.append(.ended(makeResult(.offence)))
         }

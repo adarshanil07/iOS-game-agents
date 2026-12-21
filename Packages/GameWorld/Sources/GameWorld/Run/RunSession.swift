@@ -138,7 +138,8 @@ public final class RunSession: RunSessionDriving {
         self.props = PropStreamer(models: models, slots: Self.propSlots(loaded.geometry.placements, activeVans: vans))
         self.rig = ChaseCameraRig(tuning: loaded.chase, reduceMotion: reduceMotion)
         self.reduceMotion = reduceMotion
-        self.hud = HUDSnapshot(state: simulation.state, mphPerMps: 1 / loaded.tuning.world.mphToMps)
+        self.hud = HUDSnapshot(state: simulation.state, mphPerMps: 1 / loaded.tuning.world.mphToMps,
+                                 redlineRpm: loaded.tuning.redlineRpm)
         self.inputLog = InputLog(setup: setup, tickRate: simulation.tickRate, dataFingerprint: loaded.fingerprint)
 
         root.name = "runSession"
@@ -214,7 +215,7 @@ public final class RunSession: RunSessionDriving {
         sync.record(fresh.state)
         rig.reset()
         flash.reset()
-        hud = HUDSnapshot(state: fresh.state, mphPerMps: mphPerMps)
+        hud = HUDSnapshot(state: fresh.state, mphPerMps: mphPerMps, redlineRpm: tuning.redlineRpm)
         applyScene(alpha: 1, dt: 0)
         props.update(player: RenderSpace.position(fresh.state.player.pose.position))
     }
@@ -254,7 +255,7 @@ public final class RunSession: RunSessionDriving {
     }
 
     private func deliver(_ events: [GameEvent]) {
-        let snapshot = HUDSnapshot(state: simulation.state, mphPerMps: mphPerMps)
+        let snapshot = HUDSnapshot(state: simulation.state, mphPerMps: mphPerMps, redlineRpm: tuning.redlineRpm)
         if snapshot != hud { hud = snapshot }
         guard !events.isEmpty else { return }
         for event in events {
