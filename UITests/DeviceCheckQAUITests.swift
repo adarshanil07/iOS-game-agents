@@ -16,7 +16,7 @@ final class DeviceCheckQAUITests: XCTestCase {
 
     @MainActor private func launch(_ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiFreshSave", "YES"] + extra
+        app.launchArguments = ["-uiFreshSave", "YES", "-holdSplash", "YES"] + extra
         if ProcessInfo.processInfo.environment["QA_PORTRAIT"] != "1" { XCUIDevice.shared.orientation = .landscapeLeft }
         app.launch()
         return app
@@ -25,7 +25,7 @@ final class DeviceCheckQAUITests: XCTestCase {
     @MainActor private func toMenu(_ app: XCUIApplication, shotName: String? = nil) {
         if let n = shotName { Thread.sleep(forTimeInterval: 1.5); shot(n) }
         let cont = app.buttons["creditsContinue"]
-        if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+        if cont.waitForExistence(timeout: 20) { cont.waitUntilHittable("creditsContinue"); cont.tap() }
         Thread.sleep(forTimeInterval: 1)
     }
 
@@ -79,7 +79,7 @@ final class DeviceCheckQAUITests: XCTestCase {
         for withShots in [false, true, false] {
             let app = launch(["-uiScenario", "finishBanner"])
             let cont = app.buttons["creditsContinue"]
-            if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+            if cont.waitForExistence(timeout: 20) { cont.waitUntilHittable("creditsContinue"); cont.tap() }
             let banner = app.descendants(matching: .any)["finishBanner"]
             var tShown: Date?; var tGone: Date?
             let end = Date().addingTimeInterval(60)
@@ -100,12 +100,12 @@ final class DeviceCheckQAUITests: XCTestCase {
     @MainActor func testC4_installedBuildStartsARun() throws {
         try XCTSkipUnless(enabled, "QA_C=1")
         let app = XCUIApplication(bundleIdentifier: "com.adarshanil.londondrive")
-        app.launchArguments = ["-uiFreshSave", "YES", "-autopilot", "YES", "-uiScenario", "results", "-uiHoldMessage", "YES"]
+        app.launchArguments = ["-uiFreshSave", "YES", "-autopilot", "YES", "-uiScenario", "results", "-uiHoldMessage", "YES", "-holdSplash", "YES"]
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
         shot("c4-launch")
         let cont = app.buttons["creditsContinue"]
-        if cont.waitForExistence(timeout: 20), cont.isHittable { cont.tap() }
+        if cont.waitForExistence(timeout: 20) { cont.waitUntilHittable("creditsContinue"); cont.tap() }
         _ = app.descendants(matching: .any)["countdown"].waitForExistence(timeout: 120); shot("c4-countdown")
         let pause = app.buttons["Pause"]
         XCTAssertTrue(pause.waitForExistence(timeout: 60), "no run HUD")

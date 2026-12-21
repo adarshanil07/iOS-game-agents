@@ -191,6 +191,21 @@ extension TrafficDirector {
     }
 
     /// Integrates speed, steps spin and lane-change timers, hops to the next road at a road end.
+    /// True while the player's body is within a metre of this car's body and on the side it is easing towards, whichever road or side road it is on. A car easing out a joint
+    /// offset waits for the player to pass instead of sliding sideways into it (T-101: at the rt14 joint a lorry eased 1.2 m sideways into a
+    /// player turning off onto a side road beside it, leaving 2.25 m between the two centre lines).
+    static func playerBeside(_ car: TrafficCar, _ player: VehicleState) -> Bool {
+        let yaw = car.state.pose.yaw
+        let dx = player.pose.position.x - car.state.pose.position.x, dz = player.pose.position.z - car.state.pose.position.z
+        let along = -dx * DMath.sin(yaw) - dz * DMath.cos(yaw)
+        let side = dx * DMath.cos(yaw) - dz * DMath.sin(yaw)
+        // The player's own extent along the car's axes (it may be angled), as the larger of its length and width.
+        let reach = max(player.size.x, player.size.y) / 2
+        // Only a player on the side the car is easing towards (`joinOffset` is to the right, so the car moves left, and the other way round).
+        guard side * car.joinOffset < 0 else { return false }
+        return abs(along) < (car.length + player.size.x) / 2 + 1 && abs(side) < car.state.size.y / 2 + reach + 1
+    }
+
     mutating func move(_ world: WorldTick, config: Config, dt: Double) {
         let lc = config.tuning.laneChange
         for i in cars.indices {
@@ -201,7 +216,7 @@ extension TrafficDirector {
             cars[i].state.lights = v < old - 1e-9 ? [.brake] : []
             cars[i].heldSeconds = cars[i].laneEnds && v < Self.heldBelowMps ? cars[i].heldSeconds + dt : 0
             cars[i].waitedLong = cars[i].heldSeconds >= lc.indicatorBeforeSeconds + lc.durationSeconds
-            if cars[i].isEasing {
+            if cars[i].isEasing, !Self.playerBeside(cars[i], world.player) {
                 cars[i].joinProgress = min(1, cars[i].joinProgress + dt / cars[i].joinSeconds)
                 if !cars[i].isEasing { cars[i].joinOffset = 0 }
             }
