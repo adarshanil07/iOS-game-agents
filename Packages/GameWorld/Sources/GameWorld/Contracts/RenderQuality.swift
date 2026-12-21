@@ -15,6 +15,8 @@ public struct RenderQuality: Hashable, Sendable {
 
         public static func < (a: Tier, b: Tier) -> Bool { a == .low && b == .high }
         /// One tier down (thermal pressure); `low` stays `low`.
+        /// Assumes exactly two tiers: it always returns `.low`. Adding a tier (for example `medium`) must rewrite
+        /// this (and `<`) to step down one tier at a time.
         public var lowered: Tier { .low }
     }
 

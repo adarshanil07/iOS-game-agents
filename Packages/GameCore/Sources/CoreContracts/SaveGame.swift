@@ -116,6 +116,11 @@ public struct PlayerSettings: Hashable, Codable, Sendable {
         case graphicsQuality, steeringPreset, assists
     }
 
+    /// The v2 keys are lenient: a missing, malformed or unknown value (for example `"graphicsQuality":"ultra"`, or an
+    /// assist level `"max"` from a newer build) decodes to that field's default instead of throwing. A throw here
+    /// would make the whole `SaveGame` unreadable, the player would get a fresh save, and the next save would wipe
+    /// their Coins, cars and bests (T-122 security fix, D-A30). A bad nested value inside `assists` resets the
+    /// whole `assists` field to `defaultAssists`, not one level.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(reduceMotion: try c.decode(Bool.self, forKey: .reduceMotion),
@@ -124,9 +129,9 @@ public struct PlayerSettings: Hashable, Codable, Sendable {
                   controlScale: try c.decode(Double.self, forKey: .controlScale),
                   musicVolume: try c.decode(Double.self, forKey: .musicVolume),
                   effectsVolume: try c.decode(Double.self, forKey: .effectsVolume),
-                  graphicsQuality: try c.decodeIfPresent(GraphicsQuality.self, forKey: .graphicsQuality) ?? .automatic,
-                  steeringPreset: try c.decodeIfPresent(SteeringPreset.self, forKey: .steeringPreset) ?? .standard,
-                  assists: try c.decodeIfPresent(DrivingAssists.self, forKey: .assists) ?? Self.defaultAssists)
+                  graphicsQuality: (try? c.decodeIfPresent(GraphicsQuality.self, forKey: .graphicsQuality)) ?? .automatic,
+                  steeringPreset: (try? c.decodeIfPresent(SteeringPreset.self, forKey: .steeringPreset)) ?? .standard,
+                  assists: (try? c.decodeIfPresent(DrivingAssists.self, forKey: .assists)) ?? Self.defaultAssists)
     }
 
     public func encode(to encoder: any Encoder) throws {

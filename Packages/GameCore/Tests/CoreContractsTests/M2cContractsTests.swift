@@ -105,6 +105,46 @@ private func json<T: Encodable>(_ value: T) throws -> String {
         custom.abs = .off
         #expect(custom.preset == nil)
     }
+
+    // Security fix (D-A30): an unknown or malformed v2 settings value resets only that field; the save and the
+    // player's Coins, cars and bests survive.
+    static let v2WithBest = """
+    {"bests":[{"bestFinalSeconds":61.5,"mode":"timeTrial","ranked":true,"section":"s1"}],"coins":1200,\
+    "ownedCars":["nippy"],"selectedCar":"nippy","settings":{"colourBlindMode":"off","controlScale":1.2,\
+    "effectsVolume":1,"hapticsEnabled":false,"musicVolume":0.5,"reduceMotion":true__EXTRA__},\
+    "tutorialCompleted":true,"version":2,"xp":340}
+    """
+
+    static let badSettingsValues: [String] = [
+        #","graphicsQuality":"ultra""#,
+        #","graphicsQuality":7"#,
+        #","steeringPreset":"tilt""#,
+        #","steeringPreset":{"scheme":"tilt"}"#,
+        #","assists":{"abs":"max","counterSteer":"high","stability":"high","steering":"high","traction":"high"}"#,
+        #","assists":"casual""#,
+    ]
+
+    @Test(arguments: badSettingsValues)
+    func badSettingsValueDecodesToItsDefaultAndKeepsProgress(_ extra: String) throws {
+        let text = Self.v2WithBest.replacingOccurrences(of: "__EXTRA__", with: extra)
+        let save = try JSONDecoder().decode(SaveGame.self, from: Data(text.utf8))
+        #expect(save.coins == 1200 && save.xp == 340 && save.ownedCars == ["nippy"] && save.tutorialCompleted)
+        #expect(save.bests.count == 1 && save.bests.first?.bestFinalSeconds == 61.5)
+        #expect(save.settings.reduceMotion && save.settings.controlScale == 1.2)
+        #expect(save.settings.graphicsQuality == .automatic)
+        #expect(save.settings.steeringPreset == .standard)
+        #expect(save.settings.assists == PlayerSettings.defaultAssists)
+    }
+
+    @Test func oneBadSettingDoesNotResetTheOthers() throws {
+        let extra = #","assists":{"abs":"max"},"graphicsQuality":"high","steeringPreset":{"scheme":"tilt","sensitivity":1.25}"#
+        let text = Self.v2WithBest.replacingOccurrences(of: "__EXTRA__", with: extra)
+        let save = try JSONDecoder().decode(SaveGame.self, from: Data(text.utf8))
+        #expect(save.coins == 1200 && save.bests.count == 1)
+        #expect(save.settings.graphicsQuality == .high)
+        #expect(save.settings.steeringPreset == SteeringPreset(scheme: "tilt", sensitivity: 1.25))
+        #expect(save.settings.assists == PlayerSettings.defaultAssists)
+    }
 }
 
 // MARK: - C12 HUD

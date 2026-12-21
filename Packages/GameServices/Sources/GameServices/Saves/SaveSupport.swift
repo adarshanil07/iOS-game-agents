@@ -79,8 +79,9 @@ enum SaveRepair {
 
 // MARK: Migration
 
-/// Chain of `vN -> vN+1` steps over the payload JSON bytes. Version 1 is current, so the chain is empty in
-/// the slice; each future format change adds one step and one test.
+/// Chain of `vN -> vN+1` steps over the payload JSON bytes. `standard` targets `SaveGame.currentVersion` with
+/// `SaveGame.migrationSteps` (v2 since T-122 C10: one step, 1 -> 2); each future format change adds one step and
+/// one test.
 public struct SaveMigrator: Sendable {
     public typealias Step = @Sendable (Data) throws -> Data
     public let targetVersion: Int

@@ -73,8 +73,9 @@ public enum GameEvent: Hashable, Codable, Sendable {
         public var other: Other
         public var relativeSpeedMps: Double
         public var position: Vec3
-        /// What kind of barrier was hit when `other == .barrier` (T-122 C8, from `BarrierHit.kind`); nil for
-        /// vehicles and roadblocks, and for barrier contacts from code written before C8. Kept as a field next
+        /// What kind of barrier was hit (T-122 C8, from `BarrierHit.kind`). Set only when `other == .barrier`:
+        /// GameCore never sets it for `.vehicle` or `.roadblock`, and readers must ignore it unless
+        /// `other == .barrier`. Also nil for barrier contacts from code written before C8. Kept as a field next
         /// to `.barrier` instead of an associated value so `other == .barrier` checks and old encodings stay
         /// valid (D-A27). Omitted from the JSON when nil.
         public var barrierKind: BarrierKind?
