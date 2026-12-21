@@ -13,6 +13,9 @@ struct Segment: Sendable {
     /// Distance along the road at the segment start.
     var cum: Double
     var yaw: Double
+    /// Mitre vectors (offset of a lane line per metre of lateral offset, right of travel) at the segment start and end. They are shared
+    /// with the neighbouring segments, so offset lane lines have no gap or overlap at a corner (RoadOffset).
+    var mitreAx: Double, mitreAz: Double, mitreBx: Double, mitreBz: Double
     var road: Int32
     var isRoute: Bool
     /// Road edges as offsets from the centre line, positive = right of travel.

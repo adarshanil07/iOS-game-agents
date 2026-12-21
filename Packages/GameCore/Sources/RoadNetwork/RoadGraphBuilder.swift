@@ -84,7 +84,7 @@ struct RoadGraphBuilder {
                 let len = (dx * dx + dz * dz).squareRoot()
                 if len < 1e-6 { continue }
                 pieces.append(Segment(ax: a.x, az: a.z, ay: a.y, bx: b.x, bz: b.z, by: b.y, dx: dx / len, dz: dz / len,
-                                      len: len, usable: len, cum: cum, yaw: DMath.atan2(-dx, -dz), road: Int32(index),
+                                      len: len, usable: len, cum: cum, yaw: DMath.atan2(-dx, -dz), mitreAx: -dz / len, mitreAz: dx / len, mitreBx: -dz / len, mitreBz: dx / len, road: Int32(index),
                                       isRoute: road.role == .route, leftEdge: left, rightEdge: left + width,
                                       laneStart: Int32(firstLane), laneCount: Int32(offsets.count),
                                       taper: cum < (road.startTaper?.lengthMetres ?? 0) ? road.startTaper : nil))
@@ -92,6 +92,12 @@ struct RoadGraphBuilder {
             }
         }
         guard !pieces.isEmpty else { throw RoadGraphError.degenerateRoad(road.id) }
+        // Mitre the corners: one vector per vertex, shared by the two segments that meet there.
+        let mitres = RoadOffset.mitres(pieces.map { (x: $0.ax, z: $0.az) } + [(x: pieces[pieces.count - 1].bx, z: pieces[pieces.count - 1].bz)])
+        for k in pieces.indices {
+            pieces[k].mitreAx = mitres[k].x; pieces[k].mitreAz = mitres[k].z
+            pieces[k].mitreBx = mitres[k + 1].x; pieces[k].mitreBz = mitres[k + 1].z
+        }
         let drivable = Swift.min(cum, road.drivableLengthMetres ?? cum)
         for var p in pieces { p.usable = Swift.max(0, Swift.min(p.len, drivable - p.cum)); segments.append(p) }
         laneOffsets.append(contentsOf: offsets)
