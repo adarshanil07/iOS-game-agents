@@ -859,7 +859,7 @@ acceptance:
 - code-reviewer and security-compliance approve
 
 ## T-095 Vehicle dynamics: arcade-realistic single-track model (absorbs the T-094 spike)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/GameCore/Tuning/CoreTuning.swift, Packages/GameCore/Tests/GameCoreTests/Driving*, docs/reports/T-095-*.md
 depends: T-093
 spec: docs/GDD.md §12 (M2 driving), docs/reports/T-090-game-designer.md §1-2, docs/reports/T-092-technical-architect.md §1
@@ -892,9 +892,29 @@ acceptance:
 - Close-up screenshot of Charlie Brown's with UI hidden, looked at and described in the report
 
 ## T-099 Handling tuning keys for constants in the new driving model
-owner: game-designer · status: doing
+owner: game-designer · status: done
 paths: data/tuning/cars.json, data/tuning/controls.json, docs/reports/T-099-game-designer.md
 depends: T-095 review
 acceptance:
 - Keys exist for every constant listed in the T-095 review item 7 plus gearbox, drift, steerBoostAtSpeed, trafficMassKg, with values equal to today's code defaults unless the GDD says otherwise
 - Dead keys crashSpeedRetainedFraction and crashSpinSeconds removed or marked; drift-entry target window decided (sign off or change)
+
+## T-098 RoadNetwork v2: edges, junction surfaces, surface/barrier queries; lane offsets at corners
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, docs/reports/T-098-*.md
+depends: T-095, T-097, T-100
+spec: docs/reports/T-092-technical-architect.md §2, §5 (T-098); CoreContracts RouteDataV2, Subsystems surface(at:)/barrier(near:)
+acceptance:
+- RoadNetwork reads v2 edges and junction polygons; implements surface(at:) and barrier(near:) (incl. BarrierKind.island); graph routes through junction polygons
+- Offset lane lines are mitred/arc-filled at corners: a test asserts the max step between consecutive samples of every offset lane on r1s1 stays under a bound (the rt06 d=256.6 11.8° kink no longer jumps 0.7 m); TrafficAI's limitedSideways cap never fires on r1s1 in a 5-minute sim (count it)
+- limitedSideways threshold comment/constant agree (100 m vs "over a metre"), with a 2-5 m move test (T-095 review shoulds)
+- DrivingKerbTests through-street count updated with the designer's call for the v2 ring
+
+## T-113 Splash credits "Continue" sometimes not hittable in UI tests (recurring gate flake)
+owner: platform-ui-engineer (screen) + qa-engineer (test) · status: todo
+paths: the splash credits view in Packages/GameUI (Credits*), UITests/CreditsUITests.swift, UITests/SliceFlowTests.swift, UITests/PauseUITests.swift (launch helper only)
+depends: -
+spec: docs/reports/T-042-*.md (earlier race fix)
+acceptance:
+- Root cause found ("Activation point invalid": button off-screen/behind scroll view or mid-animation); fixed in the view and/or a shared launch helper that waits for hittable
+- CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running

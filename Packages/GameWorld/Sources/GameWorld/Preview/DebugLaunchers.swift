@@ -39,6 +39,7 @@ struct DriveDebugView: View {
                 VStack(alignment: .leading) {
                     if !DebugLaunch.defaults.bool(forKey: "worldPreviewHideUI") {
                         Text(session.debugStats).font(.caption.monospaced())
+                        DynamicsOverlay(dynamics: session.state.player.dynamics)
                         Text("\(session.hud.speedMph) mph  \(Int(session.hud.routeFraction * 100))%").font(.caption.monospaced())
                     }
                 }

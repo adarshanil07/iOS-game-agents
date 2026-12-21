@@ -113,5 +113,6 @@ extension Simulation {
     mutating func placePlayer(_ pose: Pose, speedMps: Double = 0) {
         state.player.pose = pose
         state.player.speedMps = speedMps
+        driver.settleDynamics()
     }
 }

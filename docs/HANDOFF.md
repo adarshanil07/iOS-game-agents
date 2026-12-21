@@ -1,17 +1,15 @@
-# Handoff (producer) · 2026-12-20 late · usage limit reached
-Resume: "Read docs/HANDOFF.md, TASKS.md, DECISIONS.md (D-P18), LESSONS.md and continue M2 as producer."
-M1 build 509168 is on internal TestFlight (user uploaded via Xcode Organizer; signing option (a)).
+# Handoff (producer) · updated 2026-12-21 00:40
+Resume: read this, docs/TASKS.md, docs/DECISIONS.md (D-P18 = user's direction and defaults), docs/LESSONS.md; continue M2 as producer.
+M1 build 509168 is on internal TestFlight. Nothing may be uploaded, bought or published; the user uploads builds from Xcode Organizer.
 
-## Merged on main (M2 so far)
-T-090 design + tuning (pace Time Trial, penalties 10/5/8 s, medals), T-091 art style, T-092 audit, T-093 contracts (route v2, DMath), T-106 PBR materials.
+## On main
+T-090 tuning, T-091 art style, T-092 audit, T-093 contracts, T-106 materials. T-098 planned.
 
-## Branches waiting (worktrees in .claude/worktrees/)
-- **T-095 physics** `worktree-agent-a30cf27b7842b18cd`: model done, review = physics correct. Open: T-095 part 3 agent was retuning the app autopilot (GameWorld Run/**) + DEBUG overlay — check its commit/report. Then fix round for review shoulds 3-8 (docs: see review summary in T-095 report or re-review), architect bumps SimulationVersion to 2 (Replay.swift) and signs off C9, DrivingKerbTests 5-vs-4 through streets once T-097 merges.
-- **T-097 map v2** `worktree-agent-a73e0183c4d75fa0d` (+ T-097b test updates 49095b5): full Charlie Brown's ring, edges, structures; MapPipeline 65/65. Blocked on draw budget (164-186 vs 150) → needs T-100.
-- **T-100 mesher** worktree `t100-mesher` (branch from T-097) created, NOT started. Brief = TASKS "T-100".
-- **T-099 handling keys** worktree `t099-handling` created, NOT started (designer, no shell: producer commits).
-Merge order: T-095 → (T-097 + T-100 together) → T-098 RoadNetwork v2 → T-101 traffic → T-103 scoring depth → QA → TestFlight build (user uploads).
-
-## Notes
-- 8 GB M2: max 2 gates at once; deciding gate alone (LESSONS). Agents stop at 80 turns: brief them to report early.
-- T-112 (audit scans image metadata only) must land before the next TestFlight verify.
+## In flight (check each worktree's `git log -3` and `git status` first; commit leftovers)
+1. T-095 physics + T-099 keys: MERGED to main.
+2. (done)
+3. **T-100 mesher** `.claude/worktrees/t100-mesher` (branch from T-097 map v2 + T-097b tests): engineer running. Needs draw estimate ≤150 at all presets. When done: code review, look at docs/reports/screens/T-100-charlie-browns.png, then merge T-097 branch + T-100 together after T-095 is on main (DrivingKerbTests 5-vs-4 through streets needs a decision; see T-098).
+## Next
+T-098 RoadNetwork v2 → T-101 traffic on v2 → T-103 scoring depth/HUD → T-104 settings → T-112 audit → QA (T-032-style) → release-manager archive for the user to upload.
+## Rules of thumb
+Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 turns: brief them to report early. Clear ~/Library/Developer/Xcode/DerivedData if disk < 4 GB.

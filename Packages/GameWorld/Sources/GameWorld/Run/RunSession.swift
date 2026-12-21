@@ -314,6 +314,19 @@ public final class RunSession: RunSessionDriving {
         debugFrameTimes.removeAll(keepingCapacity: true)
     }
 
+    /// Slowest speed the bends ahead allow (0.55 g laterally), reachable with 5 m/s^2 of braking, looking 120 m ahead.
+    private func autopilotBendLimit(lane: LaneRef, progress: Double) -> Double {
+        var limit = Double.infinity
+        for d in stride(from: 20.0, through: 120.0, by: 20) {
+            guard let a = road.pose(on: lane, atDistance: progress + d - 20),
+                  let b = road.pose(on: lane, atDistance: progress + d) else { break }
+            let curvature = max(abs(ChaseCameraRig.wrap(b.yaw - a.yaw)) / 20, 1e-4)
+            let corner = max(7, (0.55 * 9.80665 / curvature).squareRoot())
+            limit = min(limit, (corner * corner + 2 * 5 * (d - 20)).squareRoot())
+        }
+        return limit
+    }
+
     /// Follows the route carriageway road by road (never a slip road), keeps under the posted limit, and holds for
     /// traffic ahead and for signals that are not green.
     private func autopilotInput() -> PlayerInput {
@@ -350,11 +363,13 @@ public final class RunSession: RunSessionDriving {
         guard let target = road.pose(on: lane, atDistance: best + 8) else { return PlayerInput(steer: 0, throttle: 0, brake: 1) }
         let desired = atan2(-(target.position.x - p.x), -(target.position.z - p.z))
         let error = ChaseCameraRig.wrap(desired - player.pose.yaw)
-        let steer = max(-1, min(1, -error * 2))
+        // The steering response is |u|^1.625, so the bot inverts it (same as the GameCore route bot).
+        let root = (abs(error) * 3).squareRoot()
+        let steer = (error > 0 ? -1.0 : 1.0) * min(1, root * root.squareRoot().squareRoot())
         // Speed: 90 percent of the tightest limit over the next 40 m, never above 22 m/s.
         let limitMph = min(road.speedLimitMph(on: roadID, atDistance: best),
                            road.speedLimitMph(on: roadID, atDistance: best + 40))
-        let cruise = min(22, Double(limitMph) / mphPerMps * 0.9)
+        let cruise = min(22, Double(limitMph) / mphPerMps * 0.9, autopilotBendLimit(lane: lane, progress: best))
         var input = PlayerInput(steer: steer, throttle: player.speedMps < cruise ? 0.7 : 0, brake: 0)
         if player.speedMps > cruise + 1 { input.throttleQ = 0; input.brakeQ = 128 }
         let stopping = player.speedMps * player.speedMps / 12
