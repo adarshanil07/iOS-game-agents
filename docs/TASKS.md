@@ -1032,3 +1032,12 @@ acceptance:
   - the merge test passes without relying on the maxSidewaysStep change.
 - A 5-minute r1s1 overlap and stall test in GameCoreTests (snippet in the T-101 report): 0 overlaps, 0 stalls over 10 s, seeds 1-6.
 - The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
+
+## T-121 Run wiring: callers use geometryOrThrow; IBL reaches streamed props and tiles
+owner: performance-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Run/**, Packages/GameWorld/Sources/GameWorld/Preview/WorldPreviewModel.swift
+depends: T-107, T-116
+spec: docs/reports/T-116-gameplay-engineer.md, docs/reports/T-107-gameplay-engineer.md
+acceptance:
+- RunSession.swift:91 and WorldPreviewModel.swift:37 call geometryOrThrow and never mount partial geometry.
+- Streamed props (PropStreamer.swift:47) and tiles get the sky IBL. A screenshot shows a lit prop, or ImageBasedLightReceiverComponent is added where they spawn.
