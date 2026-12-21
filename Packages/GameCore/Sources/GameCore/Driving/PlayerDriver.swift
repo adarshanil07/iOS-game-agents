@@ -108,7 +108,7 @@ struct PlayerDriver: Sendable {
         // Slide along the barrier if that is clear, otherwise stay where the car was.
         var moved = car
         moved.pose.position = Vec3(before.position.x + slide.x * dt, car.pose.position.y, before.position.z + slide.y * dt)
-        if RoadEdges.offRoadPoint(moved, road: road) == nil {
+        if RoadEdges.offRoadPoint(moved, road: road) == nil || escapesOverlap(moved, from: car, before: before, road: road) {
             car.pose.position = moved.pose.position
         } else if taperN != nil, retrySlide(&moved, n: n, road: road) {
             car.pose.position = moved.pose.position
@@ -117,6 +117,17 @@ struct PlayerDriver: Sendable {
             car.pose.position = before.position
             car.speedMps *= stats.handling.barrierScrub
             dynamics.scrub(stats.handling.barrierScrub)
+            // T-118: the wheel may free the nose, never turn the car INTO the wall. A car wedged in a gap (the verge between
+            // a road edge and a side road's block) that rotated there would sit overlapping the wall, and every later
+            // move, even backing out, is rejected because the new pose is off the road: pinned for good.
+            if car.pose.yaw != before.yaw, RoadEdges.offRoadPoint(car, road: road) != nil {
+                var turned = car
+                turned.pose.yaw = before.yaw
+                if RoadEdges.offRoadPoint(turned, road: road) == nil {
+                    car.pose.yaw = before.yaw
+                    dynamics.guideAlong(&car)
+                }
+            }
         }
         if into > 0 {
             var closing = into
@@ -143,6 +154,19 @@ struct PlayerDriver: Sendable {
             }
         }
         barrierTouching = true
+    }
+
+    /// T-118: a car that starts a tick already overlapping a wall (placed or spawned there, or squeezed by a tapering kerb) would
+    /// otherwise never move again, since every pose it can reach is also off the road. Its slide along the wall (the part of its
+    /// velocity that goes into the wall is already removed) is accepted so it can leave.
+    /// A car that already overlapped a wall may still move, but only to a pose whose overlap is no deeper: a slide
+    /// at a corner or gate end must not carry it across a second wall (T-118).
+    private func escapesOverlap(_ moved: VehicleState, from car: VehicleState, before: Pose, road: any RoadQuerying) -> Bool {
+        var previous = car
+        previous.pose = before
+        let was = RoadEdges.overlapDepth(previous, road: road)
+        guard was > 0 else { return false }
+        return RoadEdges.overlapDepth(moved, road: road) <= was
     }
 
     /// The finish is judged after the car has moved, and a fast car's nose can be past the road end (plus kerb
