@@ -920,7 +920,7 @@ acceptance:
 - CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running
 
 ## T-114 Remaining UI tests launch past the splash
-owner: platform-ui-engineer (screens) + UITests · status: doing
+owner: platform-ui-engineer (screens) + UITests · status: done
 paths: UITests/SliceQAUITests.swift, UITests/DeviceCheckQAUITests.swift, UITests/LaunchSmokeTests.swift, UITests/UITestHelpers.swift (move helpers out of PauseUITests.swift; folder-synced group, check that no xcodeproj edit is needed)
 depends: T-113
 spec: docs/reports/T-113-platform-ui-engineer.md
