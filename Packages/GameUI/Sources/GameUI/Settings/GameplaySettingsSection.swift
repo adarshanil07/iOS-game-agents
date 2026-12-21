@@ -22,7 +22,7 @@ struct GameplaySettingsSections: View {
             Text("Ranked runs ignore this and use the same assists for everyone.")
         }
         Section("Steering") {
-            Picker("Steering style", selection: $settings.values.steeringPreset.scheme) {
+            Picker("Steering style", selection: schemeBinding) {
                 ForEach(schemeChoices, id: \.self) { Text(SteeringOptions.schemeName($0)).tag($0) }
             }
             .accessibilityLabel("Steering style")
@@ -46,7 +46,12 @@ struct GameplaySettingsSections: View {
 
     /// The tuning list, plus the saved value when it is not on it, so a Picker always has a matching row.
     private var schemeChoices: [String] {
-        Self.choices(options.schemes, including: settings.values.steeringPreset.scheme)
+        options.schemes.filter(SteeringOptions.supportedSchemes.contains)
+    }
+    /// Shows what the controls really use (a saved "tilt" reads as drag steering); only a change writes the save.
+    private var schemeBinding: Binding<String> {
+        Binding(get: { SteeringOptions.effectiveScheme(settings.values.steeringPreset.scheme) },
+                set: { settings.values.steeringPreset.scheme = $0 })
     }
     private var sensitivityChoices: [Double] {
         Self.choices(options.sensitivities, including: settings.values.steeringPreset.sensitivity)

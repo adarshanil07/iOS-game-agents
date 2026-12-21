@@ -13,31 +13,44 @@ struct ControlsView: View {
         let reduceMotion = model.settings.reduceMotion(system: systemReduceMotion)
         GeometryReader { geo in
             ZStack(alignment: .bottomTrailing) {
-                // Steer zone: the whole left half, behind the HUD.
-                HStack(spacing: 0) {
-                    Color.clear
-                        .frame(width: geo.size.width / 2)
-                        .contentShape(.rect)
-                        .overlay { if highlight == "steerZone" { SteerHint(reduceMotion: reduceMotion) } }
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { model.drag($0.translation.width) }
-                                .onEnded { _ in model.endDrag() }
-                        )
-                        .accessibilityElement()
-                        .accessibilityLabel("Steering area")
-                        .accessibilityHint("Swipe up or down to steer right or left. Centre releases the wheel.")
-                        .accessibilityValue(["Left", "Centre", "Right"][model.accessibilitySteer + 1])
-                        .accessibilityAdjustableAction { direction in
-                            switch direction {
-                            case .increment: model.stepAccessibilitySteer(by: 1)
-                            case .decrement: model.stepAccessibilitySteer(by: -1)
-                            @unknown default: break
+                if model.usesSteerButtons {
+                    HStack(spacing: 16) {
+                        SteerButton(title: "LEFT", icon: "arrow.left.circle.fill", direction: -1,
+                                    diameter: max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints),
+                                    isPaused: model.isPaused, id: "steerLeft") { model.steerButton($0) }
+                        SteerButton(title: "RIGHT", icon: "arrow.right.circle.fill", direction: 1,
+                                    diameter: max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints),
+                                    isPaused: model.isPaused, id: "steerRight") { model.steerButton($0) }
+                    }
+                    .padding(.leading, inset)
+                    .padding(.bottom, inset / 2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                } else {
+                    HStack(spacing: 0) {
+                        Color.clear
+                            .frame(width: geo.size.width / 2)
+                            .contentShape(.rect)
+                            .overlay { if highlight == "steerZone" { SteerHint(reduceMotion: reduceMotion) } }
+                            .gesture(
+                                DragGesture(minimumDistance: 0)
+                                    .onChanged { model.drag($0.translation.width) }
+                                    .onEnded { _ in model.endDrag() }
+                            )
+                            .accessibilityElement()
+                            .accessibilityLabel("Steering area")
+                            .accessibilityHint("Swipe up or down to steer right or left. Centre releases the wheel.")
+                            .accessibilityValue(["Left", "Centre", "Right"][model.accessibilitySteer + 1])
+                            .accessibilityAdjustableAction { direction in
+                                switch direction {
+                                case .increment: model.stepAccessibilitySteer(by: 1)
+                                case .decrement: model.stepAccessibilitySteer(by: -1)
+                                @unknown default: break
+                                }
                             }
-                        }
-                        .accessibilityAction(named: "Centre") { model.setAccessibilitySteer(0) }
-                        .accessibilityIdentifier("steerZone")
-                    Spacer(minLength: 0)
+                            .accessibilityAction(named: "Centre") { model.setAccessibilitySteer(0) }
+                            .accessibilityIdentifier("steerZone")
+                        Spacer(minLength: 0)
+                    }
                 }
                 HStack(alignment: .bottom, spacing: 16) {
                     Pedal(title: "BRAKE", icon: "chevron.down.circle.fill",
@@ -84,6 +97,51 @@ struct PedalHold: Equatable {
     }
     /// VoiceOver / Switch Control activation: flips the hold.
     mutating func toggle() -> Bool? { set(!held) }
+}
+
+/// A held steering button (button scheme). Releases when the run pauses.
+struct SteerButton: View {
+    var title: String
+    var icon: String
+    var direction: Int
+    var diameter: Double
+    var isPaused = false
+    var id: String
+    var onSteer: (Int) -> Void
+    @State private var hold = PedalHold()
+    @ScaledMetric(relativeTo: .title) private var textScale: CGFloat = 1
+
+    private func setHeld(_ now: Bool) {
+        if let changed = hold.set(now) { onSteer(changed ? direction : 0) }
+    }
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color.blue.opacity(hold.held ? 1 : 0.7))
+            Circle().stroke(.white.opacity(0.9), lineWidth: 3)
+            VStack(spacing: 0) {
+                Image(systemName: icon).font(.system(size: diameter * 0.32, weight: .bold))
+                Text(title).font(.system(size: max(17, diameter * 0.15) * min(textScale, 1.3), weight: .heavy, design: .rounded))
+            }
+            .foregroundStyle(.white)
+        }
+        .frame(width: diameter, height: diameter)
+        .scaleEffect(hold.held ? 0.94 : 1)
+        .contentShape(.circle)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in setHeld(true) }
+                .onEnded { _ in setHeld(false) }
+        )
+        .accessibilityElement()
+        .accessibilityLabel(direction < 0 ? "Steer left" : "Steer right")
+        .accessibilityHint("Hold to steer \(direction < 0 ? "left" : "right")")
+        .accessibilityValue(hold.held ? "Held" : "Released")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if let changed = hold.toggle() { onSteer(changed ? direction : 0) } }
+        .accessibilityIdentifier(id)
+        .onChange(of: isPaused) { _, paused in if paused { _ = hold.set(false) } }
+    }
 }
 
 struct Pedal: View {

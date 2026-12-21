@@ -17,6 +17,11 @@ public struct SteeringOptions: TuningFile, Hashable {
     }
 
     /// Mirrors controls.json today (a test pins it); used when the file was not loaded.
+    /// Schemes the run controls implement. "tilt" is in the tuning and the save but has no controls yet
+    /// (needs CoreMotion), so Settings does not offer it and a saved "tilt" plays as drag steering.
+    public static let supportedSchemes: [String] = ["dragSteer", "buttonSteer"]
+    public static func effectiveScheme(_ saved: String) -> String { supportedSchemes.contains(saved) ? saved : "dragSteer" }
+
     public static let fallback = SteeringOptions(schemes: ["dragSteer", "buttonSteer", "tilt"], sensitivities: [0.8, 1.0, 1.25])
 
     public static func schemeName(_ id: String) -> String {

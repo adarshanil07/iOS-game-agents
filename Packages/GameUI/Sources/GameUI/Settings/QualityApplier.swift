@@ -3,7 +3,7 @@ import CoreContracts
 import Foundation
 import GameWorld
 
-/// Call `apply` at session start and whenever the setting, thermal state or Reduce Motion changes.
+/// `RunViewModel.refreshQuality` calls `quality(for:...)` at run start and whenever the setting, thermal state or Reduce Motion changes.
 /// Rendering only; the simulation never sees it.
 @MainActor
 public enum QualityApplier {
@@ -17,14 +17,5 @@ public enum QualityApplier {
     /// the A15 baseline phones have 4-6 GB, the A17 Pro class has 8 GB or more.
     public static func detectDeviceTier(physicalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory) -> RenderQuality.Tier {
         physicalMemoryBytes >= 7 * 1024 * 1024 * 1024 ? .high : .low
-    }
-
-    @discardableResult
-    public static func apply(_ settings: PlayerSettings, to session: any RunSessionDriving, deviceTier: RenderQuality.Tier,
-                             thermalDowngrade: Bool = false, systemReduceMotion: Bool = false) -> RenderQuality {
-        let q = quality(for: settings, deviceTier: deviceTier, thermalDowngrade: thermalDowngrade,
-                        systemReduceMotion: systemReduceMotion)
-        session.setQuality(q)
-        return q
     }
 }

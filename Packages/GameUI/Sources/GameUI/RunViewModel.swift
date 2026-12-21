@@ -174,6 +174,11 @@ public final class RunViewModel: GameEventObserver {
 
     // MARK: Touch input (called by the controls view)
 
+    /// The scheme the controls actually use: the saved one when it works, otherwise drag steering.
+    public var steeringScheme: String { SteeringOptions.effectiveScheme(settings.values.steeringPreset.scheme) }
+    public var usesSteerButtons: Bool { steeringScheme == "buttonSteer" }
+    /// A steering button is held (-1 left, 1 right) or let go (0).
+    public func steerButton(_ direction: Int) { processor.setSteerButton(direction) }
     public func drag(_ points: Double) { processor.drag(offsetPoints: points) }
     public func endDrag() { processor.endDrag() }
     public func gas(_ held: Bool) { processor.setGas(held) }
