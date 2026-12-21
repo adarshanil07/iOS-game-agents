@@ -180,6 +180,7 @@ enum RoadRules {
         if let b = w.tags["bridge"], b != "no" { return .bridge }
         if let t = w.tags["tunnel"], t != "no" { return .tunnel }
         if w.layer < 0 { return .underpass }
+        if w.layer > 0, !w.roundabout { return .bridge }   // raised without a bridge tag: a flyover deck
         return .ground
     }
 

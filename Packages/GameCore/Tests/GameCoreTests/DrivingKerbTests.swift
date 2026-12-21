@@ -101,6 +101,7 @@ import RoadNetwork
             if abs(drivable - limit) < 1e-9 { at200 += 1 }
         }
         #expect(at200 >= 20)
-        #expect(throughStreets.count <= 4, "through streets: \(throughStreets)")
+        // D-P19: 5 through streets is correct (complete v2 ring per OSM).
+        #expect(throughStreets.count <= 5,"through streets: \(throughStreets)")
     }
 }

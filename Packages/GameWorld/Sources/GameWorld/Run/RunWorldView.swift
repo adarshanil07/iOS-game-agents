@@ -26,5 +26,8 @@ public struct RunWorldView: View {
         .ignoresSafeArea()
         .onChange(of: reduceMotion || reduceMotionOverride, initial: true) { _, value in session.reduceMotion = value }
         .accessibilityIdentifier("gameWorld")
+        #if DEBUG
+        .onAppear { DebugLaunch.presentPreviewIfRequested() }
+        #endif
     }
 }

@@ -10,6 +10,8 @@ struct SideRoadChain: Sendable {
     var firstWay: Int64
     var wayIDs: [Int64]
     var points: [Vec3]
+    /// OSM node ids of `points`, same order (scenery selection needs to know which nodes a road already covers).
+    var nodes: [Int64] = []
     var drivable: Double
     /// True when the cut is at a junction or a natural end rather than at the full 200 m.
     var shortCut: Bool
@@ -43,6 +45,7 @@ enum SideRoads {
         let limit = tuning.drivableLengthMetres, minLen = tuning.minDrivableLengthMetres
         var wid = startWay, idx = startIdx, step = startStep
         var pts = [model.point(wid, idx)]
+        var nodeIDs: [Int64] = [model.ways[wid]?.nodes[idx] ?? 0]
         var ways = [wid]
         var d = 0.0
         var cut: Double?
@@ -71,6 +74,7 @@ enum SideRoads {
             pts.append(to)
             idx = next
             let node = cw.nodes[idx]
+            nodeIDs.append(node)
             if cut == nil {
                 if d >= limit { cut = limit; end = limit + tuning.sceneryBeyondBlockMetres }
                 else if d >= minLen, model.isJunction(node) {
@@ -84,9 +88,12 @@ enum SideRoads {
         let drivable = cut ?? line.total
         if cut == nil { short = true }
         let finalEnd = min(end, line.total)
-        let trimmed = Polyline(line.slice(from: 0, to: finalEnd))
+        // End on the first node at or past the cut (not mid-segment) so the scenery road that continues starts on a node.
+        var keep = pts.count
+        for i in pts.indices where line.cum[i] >= finalEnd - 1e-6 { keep = i + 1; break }
+        let trimmed = Polyline(Array(pts[..<keep]))
         return SideRoadChain(id: "sd\(startWay)_\(seed)_\(startStep > 0 ? "f" : "b")", seedNode: seed, firstWay: startWay, wayIDs: ways,
-                             points: trimmed.pts, drivable: min(drivable, trimmed.total), shortCut: short)
+                             points: trimmed.pts, nodes: Array(nodeIDs[..<keep]), drivable: min(drivable, trimmed.total), shortCut: short)
     }
 
     /// The candidate way leaving `node` with the smallest turn from the way we arrive on.
