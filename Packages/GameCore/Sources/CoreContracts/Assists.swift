@@ -44,6 +44,33 @@ public struct DrivingAssists: Hashable, Codable, Sendable {
     public static let off = DrivingAssists(steering: .off, stability: .off, traction: .off, abs: .off, counterSteer: .off)
 }
 
+extension DrivingAssists {
+    /// The three choices Settings offers (GDD 12 "Driving assists: Full / Some / Off", T-122 C10). Raw values are
+    /// the names in `controls.json: assistsSetting.options`. A preset is only a name for a set of levels; what a
+    /// level does is `AssistTuning`.
+    public enum Preset: String, Hashable, Codable, Sendable, CaseIterable {
+        /// "Full": every assist high.
+        case casual
+        /// "Some": `DrivingAssists.standard`.
+        case standard
+        /// "Off": `DrivingAssists.off`.
+        case pro
+
+        public var assists: DrivingAssists {
+            switch self {
+            case .casual: DrivingAssists(steering: .high, stability: .high, traction: .high, abs: .high, counterSteer: .high)
+            case .standard: .standard
+            case .pro: .off
+            }
+        }
+    }
+
+    public init(preset: Preset) { self = preset.assists }
+
+    /// The preset these levels equal, or nil for a custom mix (Settings shows "Custom").
+    public var preset: Preset? { Preset.allCases.first { $0.assists == self } }
+}
+
 /// Strength of each assist level, 0 = no effect, 1 = full effect. GameCore reads it from tuning (key `assists` in
 /// `controls.json`, game-designer); every key is optional and falls back to `defaultStrengths`.
 ///

@@ -144,11 +144,14 @@ public struct ScoreState: Hashable, Codable, Sendable {
     /// Metres into the current clean stretch.
     public var cleanStretchMetres: Double
     public var boostMeter: Double
+    /// The drift in progress (between `GameEvent.driftStarted` and `driftEnded`), nil otherwise (T-122 C8/C12).
+    /// Omitted from the JSON when nil, so digests of runs without drifts are unchanged (D-A25).
+    public var drift: DriftScore?
     public init(points: Int, chain: Int, chainMultiplier: Double, chainSecondsLeft: Double, nearMisses: Int,
-                cleanStretchMetres: Double, boostMeter: Double) {
+                cleanStretchMetres: Double, boostMeter: Double, drift: DriftScore? = nil) {
         self.points = points; self.chain = chain; self.chainMultiplier = chainMultiplier
         self.chainSecondsLeft = chainSecondsLeft; self.nearMisses = nearMisses
-        self.cleanStretchMetres = cleanStretchMetres; self.boostMeter = boostMeter
+        self.cleanStretchMetres = cleanStretchMetres; self.boostMeter = boostMeter; self.drift = drift
     }
     public static let zero = ScoreState(points: 0, chain: 0, chainMultiplier: 1, chainSecondsLeft: 0,
                                         nearMisses: 0, cleanStretchMetres: 0, boostMeter: 0)

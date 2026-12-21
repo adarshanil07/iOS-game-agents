@@ -920,13 +920,14 @@ acceptance:
 - CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running
 
 ## T-114 Remaining UI tests launch past the splash
-owner: qa-engineer · status: todo
+owner: platform-ui-engineer (screens) + UITests · status: doing
 paths: UITests/SliceQAUITests.swift, UITests/DeviceCheckQAUITests.swift, UITests/LaunchSmokeTests.swift, UITests/UITestHelpers.swift (move helpers out of PauseUITests.swift; folder-synced group, check that no xcodeproj edit is needed)
 depends: T-113
 spec: docs/reports/T-113-platform-ui-engineer.md
 acceptance:
 - Every UI test that needs the menu launches through `launchPastSplash`, or has a written reason why it is race-safe
 - The `-holdSplash` flag is documented in the list of launch arguments
+- NEW: SliceFlowTests.swift:33 "pause menu did not open" failed in 2 of the last 4 gates (T-107 first gate, T-116). Find the root cause (a tap lost under load or during the countdown? main thread starved by the heavier world?) and fix it in GameUI if it is a real bug: a player's pause tap must never be lost.
 - The UI tests pass 3 times in a row on a quiet simulator
 
 ## T-115 Screenshot camera for any spot on the route (DEBUG)
@@ -988,7 +989,7 @@ acceptance:
 - Screenshots T-107-start.png and T-107-midroute.png have no HUD.
 
 ## T-118 BUG-T098b-1: player car pinned on the rt15 left verge beside the side road (high)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/RoadNetwork/** (edge/side-road block only), Packages/GameCore/Tests/GameCoreTests/Driving*
 depends: T-098
 spec: docs/reports/T-098b-qa-engineer.md §1
@@ -1044,7 +1045,7 @@ acceptance:
 - Streamed props (PropStreamer.swift:47) and tiles get the sky IBL. A screenshot shows a lit prop, or ImageBasedLightReceiverComponent is added where they spawn.
 
 ## T-122 Contracts M2c: C8 events, C10 settings save, C11 render quality, C12 HUD
-owner: technical-architect · status: doing
+owner: technical-architect · status: done
 paths: Packages/GameCore/Sources/CoreContracts/**, Packages/GameWorld/Sources/GameWorld/Contracts/**, Packages/GameCore/Tests/CoreContractsTests/**, docs/ARCHITECTURE.md, docs/DECISIONS.md
 depends: T-095
 spec: docs/reports/T-092-technical-architect.md §4 (C8, C10, C11, C12)
@@ -1065,3 +1066,36 @@ acceptance:
 - Wheels are separate nodes named wheel_fl/fr/rl/rr. Lamps use emissive materials named lamp_*.
 - USDZ files are Y up, 1 m units, with the pivot at ground centre. Every licence is CC0 or own work.
 - WorldAssetsTests pass. A contact-sheet render is saved. security-compliance approves.
+
+## T-103 Gameplay depth: drift and near-miss scoring, kerb/surface penalties, HUD gear/rpm/drift
+owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: doing
+paths: Packages/GameCore/Sources/GameCore/Scoring/**, Packages/GameCore/Tests/GameCoreTests/Scoring*, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (redlineRpm pass-through only, agreed with performance-engineer), then Packages/GameUI/Sources/GameUI/HUD/**
+depends: T-122
+spec: docs/GDD.md §12 (M2 scoring), docs/reports/T-122-technical-architect.md (C8, C12)
+acceptance:
+- Drift: driftStarted and driftEnded are emitted, and a banked or lost score follows the GDD and tuning values. Near-miss scoring is in place. Kerb strikes and surface use apply the GDD penalties.
+- A golden-digest test proves the run digest is unchanged when there is no drift.
+- The HUD shows gear, an rpm bar and the drift score. A screenshot is saved.
+
+## T-104 Settings: assists, steering preset, graphics quality; save v2 repair
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameUI/Sources/GameUI/Settings/**, Packages/GameServices/Sources/GameServices/Saves/**, Packages/GameServices/Tests/GameServicesTests/Save*
+depends: T-122
+spec: docs/reports/T-122-technical-architect.md (C10, C11), docs/GDD.md settings
+acceptance:
+- The settings screen shows an assists preset (casual/standard/pro), a steering preset and graphics quality. Each change persists, and graphics quality calls setQuality.
+- SaveRepair clamps or repairs unknown steeringPreset, sensitivity and assist values. Tampered saves cannot crash the game or enable a forbidden assist. Tests cover both.
+- T-104 must merge before, or together with, any task that passes steering sensitivity into input. That code clamps non-finite or ≤0 values too (security, T-122: Int(nan) traps).
+- A screenshot is saved.
+
+## T-124 Wire the new car models: vehicle map, wheel spin and steer, lamps, body pitch/roll (T-109 scope)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Vehicles/** (new; VehicleSync moves here with performance-engineer's agreement), Packages/GameWorld/Sources/GameWorld/**/SceneModels.swift, Packages/GameWorld/Tests/GameWorldTests/Vehicle*
+depends: T-123, T-122
+spec: docs/reports/T-123-art-audio.md (wiring), docs/reports/T-092-technical-architect.md T-109, C11 BodyAttitude
+acceptance:
+- The 4 new models are mapped: estate→traffic_estate, blackCab→traffic_cab, and CarID saunter/errand to their models.
+- Wheel nodes spin with speed and the front wheels steer. Brake lights and lamps light up. The body pitches and rolls via BodyAttitude.
+- MaterialMerge is skipped for the player and near cars.
+- Work on top of branch worktree-agent-a8de2a70e2052e813 (T-123). Its gate fails only on VehicleMergeTests.swift:55, where the expectedTriangles pin still holds the old box-car counts. Re-pin it to the new models' counts (a legitimate asset change), keep the bounds checks, and merge T-123 and T-124 together.
+- Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
