@@ -42,7 +42,14 @@ struct BuiltWorld {
 
 enum RouteWorldBuilder {
     /// Pure geometry step; safe to run off the main actor.
-    static func geometry(for route: RouteSectionData) -> RouteGeometry { RouteGeometry(route: route) }
+    static func geometry(for route: RouteSectionData) -> RouteGeometry { RouteGeometry(route: RouteRunOn.extended(route)) }
+
+    /// As `geometry(for:)`, but a cancelled build throws instead of returning partial geometry.
+    static func geometryOrThrow(for route: RouteSectionData) throws -> RouteGeometry {
+        let g = geometry(for: route)
+        guard g.isComplete, !Task.isCancelled else { throw CancellationError() }
+        return g
+    }
 
     @MainActor
     static func build(_ geometry: RouteGeometry, materials: [SurfaceKind: any Material] = SurfaceMaterials.flat()) throws -> BuiltWorld {
@@ -138,7 +145,7 @@ enum SurfaceMaterials {
         let kerb = try await pbr("mat_kerb", repeatMetres: kerbRepeatMetres)
         materials[.kerb] = kerb
         materials[.concrete] = try await pbr("mat_concrete", repeatMetres: kerbRepeatMetres)
-        materials[.ground] = try await pbr("mat_verge_grass", repeatMetres: grassRepeatMetres, tint: [0.62, 0.9, 0.5])
+        materials[.ground] = try await pbr("mat_verge_grass", repeatMetres: grassRepeatMetres, tint: [0.79, 1.0, 0.86])
         materials[.paint] = try await paletteMaterial()
         return materials
     }

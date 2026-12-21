@@ -17,10 +17,21 @@ public struct SaveLimits: Sendable, Hashable {
     public var minimumSecondsBySection: [SectionID: Double]
     public var controlScale: ClosedRange<Double>
     public var colourBlindModes: Set<String>
+    /// `controls.json: schemes`. A saved steering scheme outside this set is reset (T-104).
+    public var steeringSchemes: Set<String>
+    /// `controls.json: steeringM2.sensitivityOptions`. A saved sensitivity is snapped to one of these (T-104).
+    public var sensitivityOptions: [Double]
+    /// Defaults for the two steering fields equal `controls.json` so a caller that predates T-104 stays safe;
+    /// the App target should pass the real tuning values (a test pins these defaults to the file).
+    public static let defaultSteeringSchemes: Set<String> = ["dragSteer", "buttonSteer", "tilt"]
+    public static let defaultSensitivityOptions: [Double] = [0.8, 1.0, 1.25]
     public init(maxCoins: Int, maxXP: Int, knownCars: Set<CarID>, minimumSecondsBySection: [SectionID: Double],
-                controlScale: ClosedRange<Double>, colourBlindModes: Set<String>) {
+                controlScale: ClosedRange<Double>, colourBlindModes: Set<String>,
+                steeringSchemes: Set<String> = SaveLimits.defaultSteeringSchemes,
+                sensitivityOptions: [Double] = SaveLimits.defaultSensitivityOptions) {
         self.maxCoins = maxCoins; self.maxXP = maxXP; self.knownCars = knownCars
         self.minimumSecondsBySection = minimumSecondsBySection; self.controlScale = controlScale; self.colourBlindModes = colourBlindModes
+        self.steeringSchemes = steeringSchemes; self.sensitivityOptions = sensitivityOptions
     }
 }
 
@@ -73,21 +84,49 @@ enum SaveRepair {
         if !limits.colourBlindModes.contains(save.settings.colourBlindMode) {
             save.settings.colourBlindMode = defaults.colourBlindMode; fixed.append("settings.colourBlindMode")
         }
+        repairSteering(&save.settings.steeringPreset, limits: limits, fixed: &fixed)
         return (save, fixed)
+    }
+}
+
+extension SaveRepair {
+    /// Unknown scheme -> the default scheme. Sensitivity that is not finite or is <= 0 -> the default; a finite
+    /// positive value that is not an option -> the nearest option (clamps a hand-edited 1000 to the largest).
+    /// Input code can then divide by it and convert it without a trap (Int(nan) crashes; T-122 security).
+    static func repairSteering(_ preset: inout SteeringPreset, limits: SaveLimits, fixed: inout [String]) {
+        let standard = SteeringPreset.standard
+        if !limits.steeringSchemes.contains(preset.scheme) {
+            // Fail closed: if tuning lists no scheme at all, keep the contract default.
+            preset.scheme = limits.steeringSchemes.contains(standard.scheme) ? standard.scheme
+                : (limits.steeringSchemes.sorted().first ?? standard.scheme)
+            fixed.append("settings.steeringPreset.scheme")
+        }
+        let options = limits.sensitivityOptions.filter { $0.isFinite && $0 > 0 }
+        let fallback = options.contains(standard.sensitivity) ? standard.sensitivity : (options.first ?? standard.sensitivity)
+        let s = preset.sensitivity
+        if !s.isFinite || s <= 0 {
+            preset.sensitivity = fallback; fixed.append("settings.steeringPreset.sensitivity")
+        } else if !options.isEmpty, !options.contains(s) {
+            // Clamp first: at 1e308 every option is equally far away in floating point.
+            let clamped = min(max(s, options.min() ?? s), options.max() ?? s)
+            preset.sensitivity = options.min { abs($0 - clamped) < abs($1 - clamped) } ?? fallback
+            fixed.append("settings.steeringPreset.sensitivity")
+        }
     }
 }
 
 // MARK: Migration
 
-/// Chain of `vN -> vN+1` steps over the payload JSON bytes. Version 1 is current, so the chain is empty in
-/// the slice; each future format change adds one step and one test.
+/// Chain of `vN -> vN+1` steps over the payload JSON bytes. `standard` targets `SaveGame.currentVersion` with
+/// `SaveGame.migrationSteps` (v2 since T-122 C10: one step, 1 -> 2); each future format change adds one step and
+/// one test.
 public struct SaveMigrator: Sendable {
     public typealias Step = @Sendable (Data) throws -> Data
     public let targetVersion: Int
     private let steps: [Int: Step]
 
     public init(targetVersion: Int, steps: [Int: Step]) { self.targetVersion = targetVersion; self.steps = steps }
-    public static let standard = SaveMigrator(targetVersion: SaveGame.currentVersion, steps: [:])
+    public static let standard = SaveMigrator(targetVersion: SaveGame.currentVersion, steps: SaveGame.migrationSteps)
 
     enum Failure: Error { case newer, noStep, stuck }
 
