@@ -900,7 +900,7 @@ acceptance:
 - Dead keys crashSpeedRetainedFraction and crashSpinSeconds removed or marked; drift-entry target window decided (sign off or change)
 
 ## T-098 RoadNetwork v2: edges, junction surfaces, surface/barrier queries; lane offsets at corners
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/RoadNetwork/**, Packages/GameCore/Tests/RoadNetworkTests/**, Packages/GameCore/Sources/TrafficAI/TrafficDirector+LaneChange.swift, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-098-*.md
 depends: T-095, T-097, T-100
 spec: docs/reports/T-092-technical-architect.md §2, §5 (T-098); CoreContracts RouteDataV2, Subsystems surface(at:)/barrier(near:)
@@ -939,17 +939,18 @@ acceptance:
 - Two launches with different presets give two different poses. Screenshots of Start, Charlie Brown's and Flyovers are saved to docs/reports/screens/T-115-*.png.
 
 ## T-116 Visual fixes seen in the T-100 shots
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Materials/materials_manifest.json (tint only; art-audio confirms)
 depends: T-100
 spec: docs/ART_STYLE.md
 acceptance:
 - The road no longer ends in a hard straight edge behind the start line: it runs on, or fades out, past the camera's view distance.
 - The grass tint is toned down to the muted UK verge green from ART_STYLE, and a before/after screenshot shows it.
+- From T-107: check in a device or simulator capture that streamed props (Run/PropStreamer.swift:47) and tiles get the sky IBL. Unity's wrapper docs suggest the receiver applies to descendants, but there is no Apple statement. If not, add ImageBasedLightReceiverComponent where they spawn (performance-engineer owns Run/).
 - Review shoulds from T-100: JunctionSurfaceMesher.swift:17/:33 asserts in DEBUG, or a test proves, that every island hole gets bridged. Callers throw away partial geometry when :64 is cancelled.
 
 ## T-098b Resolve the two GameCore tests T-098 regressed, and add the r1s1 cap probe
-owner: qa-engineer · status: doing
+owner: qa-engineer · status: done
 paths: Packages/GameCore/Tests/GameCoreTests/**, docs/reports/T-098b-qa-engineer.md (on branch worktree-agent-af0b01421bfb70c47)
 depends: T-098
 spec: docs/reports/T-098-gameplay-engineer.md; docs/GDD.md (lane drop, fair merge)
@@ -959,7 +960,7 @@ acceptance:
 - The r1s1 limitedSideways probe counts 0 firings over 300 s on seeds 1-3.
 
 ## T-117 Sky HDRs + street furniture props (ART_STYLE M3-A2 + the sky half of M3-A3)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/sky/**, Assets/Source/props/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Sky/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Props/**, docs/CREDITS.md (rows for this task only), docs/reports/T-117-art-audio.md
 depends: T-106
 spec: docs/ART_STYLE.md §Lighting, §5 M3-A2, palette
@@ -987,7 +988,7 @@ acceptance:
 - Screenshots T-107-start.png and T-107-midroute.png have no HUD.
 
 ## T-118 BUG-T098b-1: player car pinned on the rt15 left verge beside the side road (high)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Sources/RoadNetwork/** (edge/side-road block only), Packages/GameCore/Tests/GameCoreTests/Driving*
 depends: T-098
 spec: docs/reports/T-098b-qa-engineer.md §1
@@ -1006,3 +1007,14 @@ acceptance:
 - The designer sets the maximum fair hold for a merging player.
 - TrafficAI lets the player merge within that hold on all tested seeds.
 - The withKnownIssue in `carefulDriverInTheEndingLaneMerges` is removed.
+
+## T-101 Traffic on v2 roads: junction polygons, roundabout entry/exit, merges on new lanes
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-101-gameplay-engineer.md
+depends: T-098
+spec: docs/reports/T-092-technical-architect.md §5 (T-101); docs/GDD.md traffic section
+acceptance:
+- Traffic routes through junction polygons via RoadGraph junction(at:), and through the Charlie Brown's roundabout with entry give-way and exit selection, with no overlaps or stalls. A seeded 5-minute r1s1 test shows 0 car-car overlaps and 0 stalls over 10 s.
+- Merges use the new lane data. Lane-ending traffic merges before the taper in a test.
+- The step-time budget test still passes: under 0.5 ms with 40 vehicles.
+- Do NOT touch GameCoreTests/TrafficFairMerge*: T-119 follows after this task.

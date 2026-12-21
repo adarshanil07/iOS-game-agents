@@ -124,7 +124,9 @@ extension RoadGraph {
         let u = Swift.min(d - seg.cum, seg.len)
         let t = u / seg.len
         let off = rec.laneOffsets[lane.lane]
-        return Pose(position: Vec3(seg.ax + seg.dx * u - seg.dz * off, seg.ay + (seg.by - seg.ay) * t, seg.az + seg.dz * u + seg.dx * off),
+        // The lane line is the mitred offset: the centre point plus the offset along the mitre vector blended between the segment ends.
+        let mx = seg.mitreAx + (seg.mitreBx - seg.mitreAx) * t, mz = seg.mitreAz + (seg.mitreBz - seg.mitreAz) * t
+        return Pose(position: Vec3(seg.ax + seg.dx * u + mx * off, seg.ay + (seg.by - seg.ay) * t, seg.az + seg.dz * u + mz * off),
                     yaw: seg.yaw)
     }
 
