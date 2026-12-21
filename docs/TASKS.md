@@ -946,3 +946,4 @@ spec: docs/ART_STYLE.md
 acceptance:
 - The road no longer ends in a hard straight edge behind the start line: it runs on, or fades out, past the camera's view distance.
 - The grass tint is toned down to the muted UK verge green from ART_STYLE, and a before/after screenshot shows it.
+- Review shoulds from T-100: JunctionSurfaceMesher.swift:17/:33 asserts in DEBUG, or a test proves, that every island hole gets bridged. Callers throw away partial geometry when :64 is cancelled.
