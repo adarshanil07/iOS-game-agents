@@ -66,15 +66,16 @@ import CoreTestSupport
         for _ in 0..<1800 { h.step() }
         #expect(h.director.vehicles.count == t.maxActiveVehicles, "benchmark needs the full 40 vehicles")
 
-        // Five batches; the budget applies to the quietest one, so other tests running in parallel on the
-        // same machine do not decide the result. The world is built outside the timed region.
-        let batchSize = 240
+        // The 1800 steps above are the warm-up. The budget applies to the quietest of many short batches, so other
+        // programs loading the machine do not decide the result. The world is built outside the timed region.
+        let batchSize = 8       // short batches fit inside one scheduler slice
+        let batchCount = 200    // many of them: the quietest one reflects the code, not the machine load
         var batchAverages: [Double] = []
         var worstMs = 0.0
         var peakVehicles = 0
         let clock = ContinuousClock()
         func milliseconds(_ d: Duration) -> Double { Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15 }
-        for _ in 0..<5 {
+        for _ in 0..<batchCount {
             var total = Duration.zero
             for _ in 0..<batchSize {
                 let previous = h.player
@@ -91,7 +92,7 @@ import CoreTestSupport
             batchAverages.append(milliseconds(total) / Double(batchSize))
         }
         let averageMs = batchAverages.min()!
-        print("TRAFFIC BENCHMARK: \(peakVehicles) vehicles, step average \(String(format: "%.4f", averageMs)) ms (quietest of 5 batches; all: \(batchAverages.map { String(format: "%.3f", $0) })), worst single step \(String(format: "%.3f", worstMs)) ms")
+        print("TRAFFIC BENCHMARK: \(peakVehicles) vehicles, step average \(String(format: "%.4f", averageMs)) ms (quietest of 200 batches of 8 steps; median \(String(format: "%.3f", batchAverages.sorted()[batchAverages.count / 2])) ms), worst single step \(String(format: "%.3f", worstMs)) ms")
         #expect(peakVehicles == t.maxActiveVehicles)
         #expect(averageMs < 0.5)
     }

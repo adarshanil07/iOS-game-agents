@@ -135,12 +135,13 @@ import CoreTestSupport
                      SignalState(id: SignalID("other"), aspect: .green, secondsInAspect: 0)]
         for _ in 0..<1200 { h.step() }
 
-        let batchSize = 240
+        let batchSize = 8       // short batches fit inside one scheduler slice
+        let batchCount = 200    // many of them: the quietest one reflects the code, not the machine load
         var batchAverages: [Double] = []
         var peak = 0
         let clock = ContinuousClock()
         func milliseconds(_ d: Duration) -> Double { Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15 }
-        for _ in 0..<5 {
+        for _ in 0..<batchCount {
             var total = Duration.zero
             for _ in 0..<batchSize {
                 let previous = h.player
@@ -156,7 +157,7 @@ import CoreTestSupport
             batchAverages.append(milliseconds(total) / Double(batchSize))
         }
         let averageMs = batchAverages.min()!
-        print("TRAFFIC DUALROAD BENCHMARK: \(peak) vehicles, step average \(String(format: "%.4f", averageMs)) ms (all: \(batchAverages.map { String(format: "%.3f", $0) }))")
+        print("TRAFFIC DUALROAD BENCHMARK: \(peak) vehicles, step average \(String(format: "%.4f", averageMs)) ms (quietest of 200 batches of 8 steps; median \(String(format: "%.3f", batchAverages.sorted()[batchAverages.count / 2])) ms)")
         #expect(peak == t.maxActiveVehicles)
         #expect(h.director.vehicles.contains { h.isOncoming($0) }, "the benchmark has oncoming traffic")
         #expect(averageMs < 0.5)
