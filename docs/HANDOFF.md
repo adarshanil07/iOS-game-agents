@@ -75,3 +75,12 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
   - T-121: geometryOrThrow plus IBL receivers (D-P23).
   - T-103b HUD has a must-fix pending: forward GameEvent.DriftEnd through RunViewModel. Start it after T-126 merges (shared file).
   - New tasks: T-128 tilt, T-129 tuning for the tier and sensitivity.
+- ~14:40 PAUSED: the user is using the Mac. Nothing is running; no gate is queued (the waiting chains are gone).
+  Merged today: T-103, T-125, T-114, T-101 (closes T-119), T-127, T-121, T-123/T-124.
+  To resume, in order:
+  1. T-120 (worktree agent-adbef3ec881de4d4c): gate FAIL on 1 test, TrafficFollowUp120Tests.swift:25-26 (rejected vs accepted spawn RNG state differs). Needs a fix round: the test's assumption or a real draw-order bug.
+     Sweep results: deadLaneSpawnFraction 0.25 gives max hold 2.85 s, 0.5 gives 3.33 s (seed 777), 0.75 gives 2.17 s, with no hard contacts at any value. Designer to consider 0.75.
+  2. T-126 (worktree agent-a265fbf08721a5ea5, head 9ade393, test compile errors fixed): re-gate.
+  3. T-112 (worktree agent-a0901f4cdad0a0f6c, b55c155; code review and security approve): run `swift test --package-path tools/MapPipeline` once, then merge.
+  4. T-103b (worktree agent-a9224adbbe004b7bc): must forward GameEvent.DriftEnd through RunViewModel after T-126 merges; review items are in the earlier notes.
+  5. Combined gate on main, QA pass with screenshots (including a lit prop for T-121), then the archive for the user's TestFlight upload.
