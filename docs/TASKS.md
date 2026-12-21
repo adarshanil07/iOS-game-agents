@@ -1114,3 +1114,9 @@ acceptance:
   - a test pins the midpoint snap (SaveSupport.swift:112);
   - pickers show a selection for off-list values, or load SteeringOptions from tuning (GameplaySettingsSection.swift:30);
   - rename the test at SettingsGameplayTests.swift:53.
+- Security (T-104):
+  - with empty sensitivityOptions, clamp to 0.5...2.0, with a test;
+  - input code re-clamps sensitivity;
+  - never call Int() on unchecked floats;
+  - sensitivity stays out of ranked validity, or is recorded in RunSetup;
+  - a NaN/1e308 input test.
