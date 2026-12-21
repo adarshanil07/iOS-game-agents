@@ -13,3 +13,11 @@ T-090 tuning, T-091 art style, T-092 audit, T-093 contracts, T-106 materials. T-
 T-098 RoadNetwork v2 → T-101 traffic on v2 → T-103 scoring depth/HUD → T-104 settings → T-112 audit → QA (T-032-style) → release-manager archive for the user to upload.
 ## Rules of thumb
 Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 turns: brief them to report early. Clear ~/Library/Developer/Xcode/DerivedData if disk < 4 GB.
+
+## Update 2026-12-21: T-113
+- T-113 code is committed at 826c706 on branch worktree-agent-a23be682cc49429e6. It adds a DEBUG `-holdSplash` flag and the `launchPastSplash` helper.
+- Still owed before merge:
+  - 5 clean runs of the Credits/SliceFlow/Pause UI tests, plus the gate, on a quiet simulator, run after the T-100 gate has finished;
+  - a splash screenshot;
+  - code review: APPROVED (follow-up is T-114).
+- Then merge it and delete build/ in that worktree.
