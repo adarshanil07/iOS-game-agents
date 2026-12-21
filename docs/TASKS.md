@@ -928,3 +928,21 @@ acceptance:
 - Every UI test that needs the menu launches through `launchPastSplash`, or has a written reason why it is race-safe
 - The `-holdSplash` flag is documented in the list of launch arguments
 - The UI tests pass 3 times in a row on a quiet simulator
+
+## T-115 Screenshot camera for any spot on the route (DEBUG)
+owner: platform-ui-engineer · status: todo
+paths: App/**, Packages/GameUI/Sources/GameUI/Debug/**
+depends: T-100
+spec: docs/reports/T-100-gameplay-engineer.md (item 5)
+acceptance:
+- In DEBUG, `-worldPreview <preset>` opens GameWorldView straight away at that preset, without loading a run. Release ignores the flag.
+- Two launches with different presets give two different poses. Screenshots of Start, Charlie Brown's and Flyovers are saved to docs/reports/screens/T-115-*.png.
+
+## T-116 Visual fixes seen in the T-100 shots
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Materials/materials_manifest.json (tint only; art-audio confirms)
+depends: T-100
+spec: docs/ART_STYLE.md
+acceptance:
+- The road no longer ends in a hard straight edge behind the start line: it runs on, or fades out, past the camera's view distance.
+- The grass tint is toned down to the muted UK verge green from ART_STYLE, and a before/after screenshot shows it.
