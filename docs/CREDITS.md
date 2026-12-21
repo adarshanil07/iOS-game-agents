@@ -3,12 +3,16 @@ owner: art-audio. One row per asset, font, sound or code snippet not written her
 
 | Asset | Source link | Author | Licence | Commercial use | Attribution text |
 |---|---|---|---|---|---|
-| car_nippy.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
-| traffic_hatchback.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
-| traffic_saloon.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
-| traffic_van.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
-| traffic_lorry.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
-| traffic_bus.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| car_nippy.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123, replaces the T-027 box placeholder) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| traffic_hatchback.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123, replaces the T-027 box placeholder) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| traffic_saloon.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123, replaces the T-027 box placeholder) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| traffic_van.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123, replaces the T-027 box placeholder) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| traffic_lorry.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123, replaces the T-027 box placeholder) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| traffic_bus.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123, replaces the T-027 box placeholder) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| Vehicles/car_saunter.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| Vehicles/car_errand.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| Vehicles/traffic_estate.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
+| Vehicles/traffic_cab.usdz | Generated in-repo: Assets/Source/cars/gen_cars.py (T-123) | art-audio (agent) | Own work, CC0 dedication | yes | None required |
 | van_speedcamera.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
 | camera_fixed_yellow.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work, CC0 dedication | yes | None required |
 | sign_speed_20.usdz | Generated in-repo: Assets/Source/gen_assets.py | art-audio (agent) | Own work; UK sign design under OGL v3.0 | yes | Traffic sign images © Crown copyright. Contains public sector information licensed under the Open Government Licence v3.0. |

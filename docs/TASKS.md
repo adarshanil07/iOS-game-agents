@@ -849,7 +849,7 @@ acceptance:
 - Name audit clean; security-compliance approves licences
 
 ## T-112 Name audit scans image metadata only (blocks next TestFlight verify)
-owner: release-manager · status: todo
+owner: release-manager · status: done
 paths: the Audit.swift used by scripts/testflight.sh and its tests, scripts/testflight.sh (allowlist clause only)
 depends: T-106
 spec: docs/reports/T-106-security-compliance.md F1
@@ -1063,7 +1063,7 @@ acceptance:
 - All additive and source-compatible. Existing consumers compile unchanged, or the architect updates the call sites listed in the report.
 
 ## T-123 Car models: 3 player cars + 7 traffic types (ART_STYLE M3-B1)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/cars/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Vehicles/**, Packages/WorldAssets/Sources/WorldAssets/Resources/manifest.json (Vehicles entry only), docs/CREDITS.md (rows for this task), docs/reports/T-123-art-audio.md, docs/reports/screens/T-123-*.png
 depends: T-117
 spec: docs/ART_STYLE.md §5 M3-B1, §4 budgets, palette
@@ -1095,7 +1095,7 @@ acceptance:
 - A screenshot is saved.
 
 ## T-124 Wire the new car models: vehicle map, wheel spin and steer, lamps, body pitch/roll (T-109 scope)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Vehicles/** (new; VehicleSync moves here with performance-engineer's agreement), Packages/GameWorld/Sources/GameWorld/**/SceneModels.swift, Packages/GameWorld/Tests/GameWorldTests/Vehicle*
 depends: T-123, T-122
 spec: docs/reports/T-123-art-audio.md (wiring), docs/reports/T-092-technical-architect.md T-109, C11 BodyAttitude
@@ -1171,6 +1171,7 @@ acceptance:
 - rt19 249 m lateral offset: measure along the yaw-continuous lane normal. Put the sideways allowance back to 1.2, or justify 1.5 with the cause written down. The merge test then passes without relying on the maxSidewaysStep change.
 - Seed 777 is root-caused and either fixed or kept as withKnownIssue with the cause (D-P24).
 - Replay and traffic fixtures checked after the escape-visibility spawn drops (regenerate them if they shifted, with a note).
+- Make the T-120 RNG-invariant test sturdier: count draws with a counting RNG around only the spawn call (review of 857f769).
 - Review shoulds:
   - trim the 0.25 and 0.75 sweep to about 5 seeds;
   - the r1s1 stall rule excludes legitimate signal and yield queues.
