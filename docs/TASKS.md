@@ -1065,3 +1065,24 @@ acceptance:
 - Wheels are separate nodes named wheel_fl/fr/rl/rr. Lamps use emissive materials named lamp_*.
 - USDZ files are Y up, 1 m units, with the pivot at ground centre. Every licence is CC0 or own work.
 - WorldAssetsTests pass. A contact-sheet render is saved. security-compliance approves.
+
+## T-103 Gameplay depth: drift and near-miss scoring, kerb/surface penalties, HUD gear/rpm/drift
+owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: todo
+paths: Packages/GameCore/Sources/GameCore/Scoring/**, Packages/GameCore/Tests/GameCoreTests/Scoring*, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (redlineRpm pass-through only, agreed with performance-engineer), then Packages/GameUI/Sources/GameUI/HUD/**
+depends: T-122
+spec: docs/GDD.md §12 (M2 scoring), docs/reports/T-122-technical-architect.md (C8, C12)
+acceptance:
+- Drift: driftStarted and driftEnded are emitted, and a banked or lost score follows the GDD and tuning values. Near-miss scoring is in place. Kerb strikes and surface use apply the GDD penalties.
+- A golden-digest test proves the run digest is unchanged when there is no drift.
+- The HUD shows gear, an rpm bar and the drift score. A screenshot is saved.
+
+## T-104 Settings: assists, steering preset, graphics quality; save v2 repair
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/Settings/**, Packages/GameServices/Sources/GameServices/Saves/**, Packages/GameServices/Tests/GameServicesTests/Save*
+depends: T-122
+spec: docs/reports/T-122-technical-architect.md (C10, C11), docs/GDD.md settings
+acceptance:
+- The settings screen shows an assists preset (casual/standard/pro), a steering preset and graphics quality. Each change persists, and graphics quality calls setQuality.
+- SaveRepair clamps or repairs unknown steeringPreset, sensitivity and assist values. Tampered saves cannot crash the game or enable a forbidden assist. Tests cover both.
+- Fix the SaveSupport.swift:82-83 comment ("Version 1 is current").
+- A screenshot is saved.
