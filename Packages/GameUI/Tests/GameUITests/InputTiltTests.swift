@@ -99,13 +99,13 @@ struct FakeMotion: MotionSource {
         #expect(t.update(MotionSample(gravityX: .nan, gravityY: 0, timestamp: 1), orientation: .landscapeLeft) == 0)
     }
 
-    @Test func dragBridgeRoundTripsThroughTheProcessor() throws {
+    @Test func dragBridgeRoundTripsThroughTheProcessor() throws {   // PlayerInput.steer is quantised to 1/127
         for sens in [0.8, 1.0, 1.25] {
             let c = InputProcessor.Config(try TestData.tuning().controls, autoThrottle: false, sensitivity: sens)
             var p = InputProcessor(config: c)
             for v in [-1.0, -0.4, -0.01, 0, 0.3, 1] {
                 p.drag(offsetPoints: InputProcessor.dragPoints(forSteer: v, config: c))
-                #expect(abs(p.frame(dt: 1 / 60).steer - v) < 0.002)
+                let got = p.frame(dt: 1 / 60).steer; #expect(abs(got - v) < 1.0 / 127 + 1e-9, "sens \(sens) v \(v) got \(got)")
             }
         }
     }
