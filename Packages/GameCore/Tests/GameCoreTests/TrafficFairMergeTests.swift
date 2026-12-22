@@ -66,23 +66,21 @@ import RoadNetwork
         }
     }
 
-    /// T-101: with traffic v2 the outer-lane driver on seed 777 scrapes car v139 at d 4430 (1.6 m/s, bound 1.5), 600 m after the drop.
-    /// Hold time is fine. Known issue until a producer ruling or a re-pin; the other six seeds stay strict.
-    @Test("T-101: outer-lane seed 777 scrapes a car at 1.6 m/s, 0.1 over the bound (known issue)")
-    func outerLaneSeed777KnownScrape() throws {
+    /// T-101: with traffic v2 the outer-lane driver on seed 777 scraped car v139 at 1.6 m/s (bound 1.5). D-P27 raised
+    /// flowM2.deadLaneSpawnFraction to 0.75 and seed 777 no longer scrapes, so this is a strict test again.
+    @Test("T-101/D-P27: outer-lane seed 777 contacts stay at or under 1.5 m/s and the hold is at most 4.5 s")
+    func outerLaneSeed777StaysUnderTheBound() throws {
         var stall = 0.0
         var hard: [String] = []
         let contacts = try carefulContacts(van: 11, traffic: 777, startLane: 1, stallSeconds: &stall, hard: &hard)
         #expect(stall <= 4.5, "traffic 777: stood still \(stall) s")
-        withKnownIssue("T-101: scrape over \(Self.gentlestScrapeBoundMps) m/s on seed 777") {
-            #expect(hard.isEmpty, "traffic 777: \(contacts)")
-        }
+        #expect(hard.isEmpty, "traffic 777: \(contacts)")
     }
 
     /// T-098b/T-119: the driver that starts in rt01 lane 0 ends up in rt14 lane 1, the lane that ENDS at 3.8 km, and must merge through
     /// queued cars. After T-118 (pinned car fix) BUG-T098b-2 is resolved for the named seeds. Re-measured on 48 seeds (8 named + 9137...14480
     /// step 137): all had no hard contact; 46 held at most 3.8 s, but seeds 11329 (4.2 s) and 13795 (4.4 s) exceeded the 4 s bound
-    /// (BUG-T119-1). After T-101 traffic v2 seed 13795 holds 0.6 s and joins the strict list; 11329 holds 1.3 s. D-P21 sets the bound to 4.5 s; with dead-lane spawns relocated (flowM2.deadLaneSpawnFraction 0.5) all 13 seeds hold at most 3.4 s, so no known issue is left.
+    /// (BUG-T119-1). After T-101 traffic v2 seed 13795 holds 0.6 s and joins the strict list; 11329 holds 1.3 s. D-P21 sets the bound to 4.5 s; with dead-lane spawns relocated (flowM2.deadLaneSpawnFraction, 0.75 since D-P27) all 13 seeds hold at most 3.4 s, so no known issue is left.
     @Test("T-098b: a careful driver in the lane that ENDS merges through the queue: held at most 4.5 s, only brushes traffic")
     func carefulDriverInTheEndingLaneMerges() throws {
         for traffic in [UInt64(1_406_001), 1_406_002, 1_406_003, 777, 4242, 90210, 31337, 555, 9822, 12288, 12973, 11_329, 13_795] {

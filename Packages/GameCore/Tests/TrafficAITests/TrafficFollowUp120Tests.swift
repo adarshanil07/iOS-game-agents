@@ -58,6 +58,10 @@ import CoreTestSupport
             c.tuning.flowM2.deadLaneSpawnFraction = fraction
             #expect(d.startsInDeadLane(dying, roadLength: 100, config: c) == expected, "fraction \(fraction)")
         }
-        #expect(config.tuning.flowM2.deadLaneSpawnFraction == 0.5)
+        // Compared with the value parsed straight from data/tuning/traffic.json, not a literal.
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: trafficTuningDirectory.appending(path: "traffic.json"))) as? [String: Any]
+        let flow = try #require(raw?["flowM2"] as? [String: Any])
+        let fromFile = try #require(flow["deadLaneSpawnFraction"] as? Double)
+        #expect(config.tuning.flowM2.deadLaneSpawnFraction == fromFile)
     }
 }
