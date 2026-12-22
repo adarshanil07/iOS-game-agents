@@ -1216,7 +1216,7 @@ acceptance:
 # Milestone 3: buildings, scenery and polish (D-P25: work on main; release/m2 stays frozen)
 
 ## T-134 Buildings and facades (ART_STYLE M3-B2)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/buildings/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Buildings/**, Packages/WorldAssets/Sources/WorldAssets/Resources/manifest.json (Buildings entries only), docs/CREDITS.md (rows for this task only), docs/reports/T-134-art-audio.md
 spec: docs/ART_STYLE.md M3-B2 and §4 (tri caps)
 acceptance:
@@ -1225,7 +1225,7 @@ acceptance:
 - Renders in docs/reports/screens/T-134-*.png. Security review (assets).
 
 ## T-135 Place buildings and props along the route (ART_STYLE M3-B3)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/World/**, Packages/GameWorld/Sources/GameWorld/Run/PropStreamer.swift, Packages/GameWorld/Tests/GameWorldTests/{World*,Prop*}
 depends: T-134
 acceptance:
@@ -1233,7 +1233,7 @@ acceptance:
 - Before and after screenshots at Charlie Brown's and mid-route.
 
 ## T-136 Graphics Low and High must look different (M2-BUG-C)
-owner: performance-engineer · status: doing
+owner: performance-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Look/**, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (quality hooks only), Packages/GameWorld/Tests/GameWorldTests/{Look*,Quality*}
 spec: docs/reports/M2-qa-report.md M2-BUG-C; CoreContracts C11 render quality
 acceptance:
@@ -1257,3 +1257,11 @@ spec: T-134 security review: 88 raw 2-character hits inside JPEG scan data that 
 acceptance:
 - The USDZ (stored zip) is walked by its central directory. Embedded JPEG, PNG, KTX and HDR files go through the metadata parsers; USDA/USDC text and other entries are scanned raw. Malformed zips are scanned raw, and entry counts and sizes are bounded.
 - The T-134 building USDZ files give 0 hits. A placeholder word in a USDA customLayerData inside a USDZ is caught.
+
+## T-138 Solid black capsule at the left edge in a run (seen in T-136-high-b.png)
+owner: qa-engineer (repro), then platform-ui-engineer · status: done
+paths: (repro only) docs/reports/T-138-qa-engineer.md, docs/reports/screens/T-138-*.png
+spec: docs/reports/screens/T-136-high-b.png. The left edge shows an opaque black vertical capsule where T-136-low-b.png shows the translucent drag-steer zone.
+acceptance:
+- Reproduce on main, or show it cannot be reproduced: which screen, which steering scheme, which quality and which moment (the drag-hint animation?).
+- If it reproduces, a fix task follows with the owner's paths.

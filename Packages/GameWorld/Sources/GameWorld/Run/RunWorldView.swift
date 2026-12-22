@@ -21,6 +21,7 @@ public struct RunWorldView: View {
             content.add(session.root)
             // Sun, sky paint and haze now (no pop); the sky light swaps in when it has loaded.
             WorldLook.attachLook(to: session.root)
+            session.reapplyQuality()
             lookTask?.cancel()
             let root = session.root
             lookTask = Task { await WorldLook.attachEnvironment(to: root) }
