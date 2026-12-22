@@ -1248,3 +1248,12 @@ acceptance:
 - The Radiance header and any trailing bytes are scanned; RLE scanlines are not. A malformed file is scanned raw.
 - The M2 build's sky_clear.hdr no longer hits, and a header comment containing the placeholder word does hit.
 - code-reviewer and security-compliance approve.
+
+## T-137b Name audit: look inside USDZ (zip) entries and use the image parsers on embedded images
+owner: release-manager · status: todo
+paths: tools/MapPipeline/Sources/MapPipelineCore/Audit.swift, tools/MapPipeline/Tests/MapPipelineCoreTests/ImageMetadataAuditTests.swift
+depends: T-137
+spec: T-134 security review: 88 raw 2-character hits inside JPEG scan data that the USDZ files embed byte for byte. A raw scan of .usdz would fail testflight.sh for M3.
+acceptance:
+- The USDZ (stored zip) is walked by its central directory. Embedded JPEG, PNG, KTX and HDR files go through the metadata parsers; USDA/USDC text and other entries are scanned raw. Malformed zips are scanned raw, and entry counts and sizes are bounded.
+- The T-134 building USDZ files give 0 hits. A placeholder word in a USDA customLayerData inside a USDZ is caught.
