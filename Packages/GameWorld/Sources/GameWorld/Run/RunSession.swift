@@ -54,6 +54,8 @@ public final class RunSession: RunSessionDriving {
     @ObservationIgnored private var pendingEvents: [GameEvent] = []
     @ObservationIgnored private(set) var world: BuiltWorld
     @ObservationIgnored let props: PropStreamer
+    /// The render quality last set (High until GameUI says otherwise).
+    @ObservationIgnored private(set) var quality = RenderQuality(tier: .high)
     /// Set when `restart()` could not build a fresh simulation. The old run stays on screen, frozen (paused), so the
     /// UI can show the failure instead of a run that looks restarted but is not.
     public private(set) var restartError: (any Error)?
@@ -184,6 +186,19 @@ public final class RunSession: RunSessionDriving {
     }
 
     // MARK: RunSessionDriving
+
+    /// Applies a render quality now (the next frame draws with it). Rendering only. The sun and haze are rebuilt by
+    /// `WorldLook.attachLook`, which calls `reapplyQuality()` afterwards.
+    public func setQuality(_ quality: RenderQuality) {
+        self.quality = quality
+        reapplyQuality()
+    }
+
+    func reapplyQuality() {
+        let settings = QualitySettings(quality)
+        settings.apply(to: root)
+        props.radiusScale = settings.propRadiusScale
+    }
 
     public func addObserver(_ observer: any GameEventObserver) {
         observers.removeAll { $0.value == nil }
