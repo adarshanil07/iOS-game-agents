@@ -192,3 +192,6 @@ Risk on real devices: an audio-server stall would still abort, because the RPC t
 - world.json stuck.maxSpeedMps 1.0 → 1.5. Fixes the r1s1 d≈1240 m barrier-scrape soft-lock (M2-balance F1).
 - traffic.json flowM2.deadLaneSpawnFraction 0.5 → 0.75. Max hold over 26 seeds: 3.35 s, against 3.72 s at 0.5.
 - Medal times held until a human checks medal pace. Bots don't reach bronze (best 244 s against 215 s); the user to check on device.
+
+## D-P28 T-136 scope exception (2026-12-22, producer)
+T-136 also edits Run/PropStreamer.swift (radiusScale: 4 lines) and Run/RunWorldView.swift (1 line, reapplyQuality after attachLook). The code-reviewer judged both small. T-136 merges first; T-135 (which owns PropStreamer) merges main after.
