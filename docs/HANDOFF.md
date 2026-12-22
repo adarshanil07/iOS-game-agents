@@ -1,8 +1,16 @@
 # HANDOFF (producer)
 
-## M2 FROZEN: tag `m2`, branch `release/m2` (v0.2.0), 2026-12-22 06:09
+## M2 READY TO UPLOAD: tag `m2`, branch `release/m2`, v0.2.0 (build 511571), 2026-12-22
+- The archive could not be signed on this Mac (keychain refuses non-interactive signing). Archive and upload it yourself in Xcode, about 5 minutes:
+  1. `cd ~/Projects/ios-game-agents && git fetch && git checkout release/m2`
+  2. Open LondonDrive.xcodeproj, then Product > Archive.
+  3. Organizer: Distribute App > TestFlight Internal Only. Paste docs/store/testflight-M2-whats-new.txt as "What to test".
+  4. Afterwards, `git checkout main`.
+- Name audit on an unsigned build of the same code: security approved the upload (docs/reports/M2-hdr-audit-security.md). The one new hit is random bytes inside a sky image's pixel data, not text. The audit tool gets a fix in T-137.
+- Version, build number, bundle id, encryption flag, icon and privacy manifest all checked OK.
+
+### Freeze details: tag `m2`, branch `release/m2` (v0.2.0), 2026-12-22 06:09
 - The final M2 gate passed on everything (every bundle green; the 9 skipped LondonDriveUITests are device-only).
-- Archive: the release-manager is building it into ~/LondonDrive-archives/M2/. Result and upload steps: docs/reports/M2-release-plan.md, "Result" section.
 - Upload is the USER's job (we never upload). If the archive is not there: open LondonDrive.xcodeproj on branch release/m2 (`git checkout release/m2`), then Product > Archive, then Distribute App > TestFlight Internal Only.
 - "What to test" text: docs/store/testflight-M2-whats-new.txt.
 - Device checks for you (they can't be done in the simulator):
