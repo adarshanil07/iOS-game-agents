@@ -16,8 +16,12 @@ final class PropStreamer {
     let root = Entity()
     private let models: SceneModels
     private(set) var slots: [Slot]
-    let activateMetres: Float
-    let dropMetres: Float
+    private let baseActivateMetres: Float
+    private let baseDropMetres: Float
+    /// Stream radius multiplier from the render quality (Low streams less). Takes effect on the next `update`.
+    var radiusScale: Float = 1
+    var activateMetres: Float { baseActivateMetres * radiusScale }
+    var dropMetres: Float { baseDropMetres * radiusScale }
     private(set) var liveCount = 0
     /// Other entities (the route tiles) that get the same sky light as the props.
     var extraReceivers: [Entity] = []
@@ -29,8 +33,8 @@ final class PropStreamer {
          dropMetres: Float = WorldView.propDropMetres) {
         self.models = models
         self.slots = slots
-        self.activateMetres = activateMetres
-        self.dropMetres = max(dropMetres, activateMetres)
+        self.baseActivateMetres = activateMetres
+        self.baseDropMetres = max(dropMetres, activateMetres)
         root.name = "props"
     }
 
