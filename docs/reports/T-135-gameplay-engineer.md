@@ -1,0 +1,7 @@
+# T-135 Buildings along the route (gameplay-engineer)
+- World/BuildingPlan.swift: type per OSM footprint (shed tag -> retail/industrial, glass -> flats, size and aspect otherwise, semi fallback), oriented-rectangle fit, front turned to the nearest road, FNV-1a seed from the id. Footprints under 78 percent rectangular, under 25 m2 or over 4000 m2 keep the baked box (r1s1: 2543 of 2929 placed: 2353 semi, 43 terrace, 41 retail, 11 industrial, 95 flats).
+- World/BuildingStreamer.swift: MeshInstancesComponent, one entity per (type, LOD) plus roof kit; LOD0 <70 m, LOD1 <180 m, LOD2 to the prop radius (450 m); rebuilt after 20 m of travel. At most 24 draws for all buildings. Measured (simulator, DEBUG NSLog): 142 to 163 live buildings = 8 to 19 draws, 2.0k to 4.8k tris. Targets 100 draws / 150k tris: well under.
+- PropStreamer owns the streamer, relinks IBL on it, adds `buildingDensity` setter (0.1...1) for T-136.
+- RunSession (outside my paths, 8 lines): loads BuildingAssets and passes the streamer to PropStreamer. Needed to wire it.
+- Baked boxes in RouteGeometry still exist under the models (models are 2-3 cm proud, so no z-fight); a later Geometry task can skip placed ids to save tris. Data heights are all 6.4 m, tags are nearly all render/flat, so type comes from footprint size.
+- DEBUG `-noBuildingModels YES` gives the "before" screenshots. Screens: T-135-{before,after}-{start,mid}.png (start is open land; mid shows brick flats with windows).

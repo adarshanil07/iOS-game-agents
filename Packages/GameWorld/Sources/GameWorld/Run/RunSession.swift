@@ -102,8 +102,12 @@ public final class RunSession: RunSessionDriving {
         try Task.checkCancellation()
         let models = try await SceneModels.load()
         try Task.checkCancellation()
+        let buildingAssets = try await BuildingAssets.loadOrFallback()
+        try Task.checkCancellation()
         let built = try RouteWorldBuilder.build(loaded.geometry, materials: materials)
-        return try RunSession(setup: setup, loaded: loaded, world: built, models: models, firstRun: firstRun,
+        let buildings = BuildingStreamer(placements: BuildingPlan.plan(loaded.route), assets: buildingAssets,
+                                         radius: WorldView.propActivateMetres)
+        return try RunSession(setup: setup, loaded: loaded, world: built, models: models, buildings: buildings, firstRun: firstRun,
                               reduceMotion: reduceMotion)
     }
 
@@ -123,7 +127,8 @@ public final class RunSession: RunSessionDriving {
         var fingerprint: UInt64
     }
 
-    init(setup: RunSetup, loaded: Loaded, world: BuiltWorld, models: SceneModels, firstRun: Bool, reduceMotion: Bool) throws {
+    init(setup: RunSetup, loaded: Loaded, world: BuiltWorld, models: SceneModels, buildings: BuildingStreamer? = nil, firstRun: Bool,
+         reduceMotion: Bool) throws {
         let simulation = try Simulation(setup: setup, tuning: loaded.tuning, road: loaded.graph, firstRun: firstRun)
         self.setup = setup
         self.tuning = loaded.tuning
@@ -137,7 +142,8 @@ public final class RunSession: RunSessionDriving {
         self.world = world
         self.sync = VehicleSync(models: models)
         let vans = Set(try Self.activeVans(setup: setup, tuning: loaded.tuning, road: loaded.graph, firstRun: firstRun))
-        self.props = PropStreamer(models: models, slots: Self.propSlots(loaded.geometry.placements, activeVans: vans))
+        self.props = PropStreamer(models: models, slots: Self.propSlots(loaded.geometry.placements, activeVans: vans),
+                                 buildings: buildings)
         self.rig = ChaseCameraRig(tuning: loaded.chase, reduceMotion: reduceMotion)
         self.reduceMotion = reduceMotion
         self.hud = HUDSnapshot(state: simulation.state, mphPerMps: 1 / loaded.tuning.world.mphToMps,
@@ -205,6 +211,7 @@ public final class RunSession: RunSessionDriving {
         let settings = QualitySettings(quality)
         settings.apply(to: root)
         props.radiusScale = settings.propRadiusScale
+        props.buildingDensity = settings.propRadiusScale   // buildings share the tier radius
     }
 
     public func addObserver(_ observer: any GameEventObserver) {

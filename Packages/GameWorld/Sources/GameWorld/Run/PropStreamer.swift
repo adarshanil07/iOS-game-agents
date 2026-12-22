@@ -29,9 +29,20 @@ final class PropStreamer {
     /// Name of the sky light entity WorldLook adds as a child of the session root.
     static let iblName = "lookIBL"
 
-    init(models: SceneModels, slots: [Slot], activateMetres: Float = WorldView.propActivateMetres,
+    /// Instanced buildings (T-135), streamed with the same radius; nil in tests that only need props.
+    let buildings: BuildingStreamer?
+
+    /// Quality hook: 1 = full building radius, lower draws fewer and nearer buildings (applied at the next update).
+    var buildingDensity: Float {
+        get { buildings?.densityScale ?? 1 }
+        set { buildings?.densityScale = max(0.1, min(newValue, 1)) }
+    }
+
+    init(models: SceneModels, slots: [Slot], buildings: BuildingStreamer? = nil, activateMetres: Float = WorldView.propActivateMetres,
          dropMetres: Float = WorldView.propDropMetres) {
         self.models = models
+        self.buildings = buildings
+        if let buildings { root.addChild(buildings.root) }
         self.slots = slots
         self.baseActivateMetres = activateMetres
         self.baseDropMetres = max(dropMetres, activateMetres)
@@ -41,11 +52,12 @@ final class PropStreamer {
     var totalCount: Int { slots.count }
 
     /// Mesh parts (about one draw call each) of the props that exist now.
-    var liveParts: Int { slots.reduce(0) { $0 + ($1.entity == nil ? 0 : models.parts(of: $1.asset)) } }
+    var liveParts: Int { slots.reduce(0) { $0 + ($1.entity == nil ? 0 : models.parts(of: $1.asset)) } + (buildings?.liveParts ?? 0) }
 
     /// Builds the props near `player` and removes the far ones.
     func update(player: SIMD3<Float>) {
         refreshLight()
+        buildings?.update(player: player)
         let near = activateMetres * activateMetres, far = dropMetres * dropMetres
         for i in slots.indices {
             let d = slots[i].position - player
@@ -73,7 +85,7 @@ final class PropStreamer {
         let ibl = root.parent?.children.first { $0.name == Self.iblName }
         guard ibl !== linkedIBL else { return }
         linkedIBL = ibl
-        let targets = slots.compactMap(\.entity) + extraReceivers
+        let targets = slots.compactMap(\.entity) + extraReceivers + (buildings?.entities ?? [])
         for entity in targets {
             if let ibl {
                 entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: ibl))

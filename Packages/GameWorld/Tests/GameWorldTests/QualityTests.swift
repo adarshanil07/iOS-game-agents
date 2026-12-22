@@ -40,11 +40,14 @@ struct QualityTests {
 
         session.setQuality(RenderQuality(tier: .low))
         #expect(session.props.radiusScale == 0.6)
+        let buildings = try #require(session.props.buildings)
+        #expect(abs(buildings.effectiveRadius - WorldView.propActivateMetres * 0.6) < 0.01)   // Low shrinks the building radius
         #expect(!haze.isEnabled)
         #expect(sun.components[DirectionalLightComponent.Shadow.self] != nil)   // low keeps near shadows (reduced distance)
 
         session.setQuality(RenderQuality(tier: .high))
         #expect(session.props.radiusScale == 1)
+        #expect(buildings.effectiveRadius == WorldView.propActivateMetres)
         #expect(haze.isEnabled)
         #expect(sun.components[DirectionalLightComponent.Shadow.self] != nil)
     }
