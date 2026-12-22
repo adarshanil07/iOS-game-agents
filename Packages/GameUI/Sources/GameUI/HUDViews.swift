@@ -32,15 +32,24 @@ enum HUDLayout {
     static let twoLineMessageHeight = 72.0
     static let messageSlotMaxWidth = 440.0
     static let gap = 8.0
+    /// Shared with the cluster views so the layout maths cannot drift from what is drawn.
+    static let dialPerSpeedPoint = 2.1
+    static let dialSpacing = 14.0
+    static let roundelDiameter = 66.0
+    static let gearSide = 48.0
+    static let gearAspect = 1.2
+    static let clusterRowSpacing = 10.0
+    static let clusterStackSpacing = 6.0
+    static let maxTypeScale = 1.4
     /// Widest the left cluster gets (speed dial, roundel and gear at the capped 1.4 type scale).
     static func clusterWidth(speedPoints: Double, typeScale: Double = 1.4) -> Double {
-        let s = min(typeScale, 1.4)
-        return speedPoints * 2.1 * s + 14 + 66 * s + 10 + 48 * s
+        let s = min(typeScale, maxTypeScale)
+        return speedPoints * dialPerSpeedPoint * s + dialSpacing + roundelDiameter * s + clusterRowSpacing + gearSide * s
     }
     /// Tallest the cluster gets: drift pill, speed dial, rev bar and the stack spacing.
     static func clusterHeight(speedPoints: Double, typeScale: Double = 1.4) -> Double {
-        let s = min(typeScale, 1.4)
-        return (20 * s + 12 + 4) + 6 + max(speedPoints * 2.1 * s, 48 * s * 1.2) + 6 + 9 * s
+        let s = min(typeScale, maxTypeScale)
+        return (20 * s + 12 + 4) + clusterStackSpacing + max(speedPoints * dialPerSpeedPoint * s, gearSide * s * gearAspect) + clusterStackSpacing + 9 * s
     }
     /// Button steering lifts the cluster over the pads, which leaves no vertical room for a two-line message on a
     /// 375 pt screen. The message slot starts to the right of the cluster instead; drag mode keeps it at the left edge.
@@ -91,10 +100,10 @@ struct HUDView: View {
             VStack {
                 Spacer()
                 HStack {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: HUDLayout.clusterStackSpacing) {
                         DriftPill(driftScore: hud.driftScore, lastEnd: model.lastDriftEnd, palette: palette, reduceMotion: reduceMotion,
                                   onFlashFinished: { model.driftFlashFinished(serial: $0) })
-                        HStack(spacing: 10) {
+                        HStack(spacing: HUDLayout.clusterRowSpacing) {
                             Speedometer(speed: hud.speedMph, limit: hud.limitMph, over: model.isOverLimit,
                                         size: model.tuning.hud.speedReadoutPoints, palette: palette, reduceMotion: reduceMotion)
                             GearReadout(gear: hud.gear)
@@ -306,8 +315,8 @@ struct Speedometer: View {
     @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
 
     var body: some View {
-        let dial = size * 2.1 * min(scale, 1.4)
-        HStack(spacing: 14) {
+        let dial = size * HUDLayout.dialPerSpeedPoint * min(scale, HUDLayout.maxTypeScale)
+        HStack(spacing: HUDLayout.dialSpacing) {
             ZStack {
                 Circle().fill(.black.opacity(0.55))
                 if over {
@@ -351,7 +360,7 @@ struct Roundel: View {
     var limit: Int
     @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
     var body: some View {
-        let d = 66 * min(scale, 1.4)
+        let d = HUDLayout.roundelDiameter * min(scale, HUDLayout.maxTypeScale)
         ZStack {
             Circle().fill(.white)
             Circle().stroke(Color(red: 0.8, green: 0.05, blue: 0.1), lineWidth: 7)
@@ -368,12 +377,12 @@ struct GearReadout: View {
     @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
     @ScaledMetric(relativeTo: .caption2) private var captionSize: CGFloat = 10
     var body: some View {
-        let side = 48 * min(scale, 1.4)
+        let side = HUDLayout.gearSide * min(scale, HUDLayout.maxTypeScale)
         VStack(spacing: -2) {
             OutlinedText(text: HUDFormatting.gear(gear), size: 30)
             Text("GEAR").font(.system(size: min(captionSize, 14), weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.8))
         }
-        .frame(width: side, height: side * 1.2)
+        .frame(width: side, height: side * HUDLayout.gearAspect)
         .background(.black.opacity(0.55), in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(HUDFormatting.gearAccessibility(gear))

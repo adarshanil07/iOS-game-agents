@@ -44,6 +44,27 @@ import Testing
         }
     }
 
+    @Test func messageSlotKeepsAtLeast300PointsOfWidthOnA667PointLandscapeScreen() throws {
+        let t = try TestData.tuning()
+        let pedals = t.controls.pedals
+        let speed = t.hud.speedReadoutPoints
+        let hPad = pedals.safeAreaInsetPoints / 2
+        let width = 667.0
+        // The top-right score column (points 28 pt, chain 20 pt, line height ~1.25, 8 pt top padding, 2 pt spacing)
+        // ends above the slot's top, so the slot only has to clear the right edge padding, not the score column.
+        let scoreColumnBottom = 8.0 + 28 * 1.25 + 2 + 20 * 1.25
+        #expect(scoreColumnBottom <= HUDLayout.messageSlotTop)
+        for scale in pedals.sizeScaleOptions {
+            for type in [1.0, 1.4] {
+                let inset = HUDLayout.messageLeadingInset(buttonSteer: true, speedPoints: speed, horizontalPadding: hPad)
+                let slotX = hPad + inset
+                let remaining = width - slotX - hPad
+                #expect(slotX >= hPad + HUDLayout.clusterWidth(speedPoints: speed, typeScale: type))
+                #expect(remaining >= 300, "scale \(scale) type \(type) remaining \(remaining)")
+            }
+        }
+    }
+
     @Test func dragModeKeepsTheMessageAtTheLeftEdge() throws {
         let t = try TestData.tuning()
         #expect(HUDLayout.messageLeadingInset(buttonSteer: false, speedPoints: t.hud.speedReadoutPoints, horizontalPadding: 12) == 0)
