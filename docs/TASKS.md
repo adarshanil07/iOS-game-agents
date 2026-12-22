@@ -1177,7 +1177,7 @@ acceptance:
   - the r1s1 stall rule excludes legitimate signal and yield queues.
 
 ## T-130 HUD drift-pill follow-ups (T-103b review)
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/{HUDViews,RunViewModel}.swift, Packages/GameUI/Tests/GameUITests/{Feedback*,HUD*}
 depends: T-103b
 acceptance:
@@ -1206,7 +1206,7 @@ acceptance:
 - Screenshot docs/reports/screens/T-132-button-steering.png.
 
 ## T-133 Button-mode HUD at the largest control scale and Dynamic Type (T-132 review shoulds)
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/{ControlsView,HUDViews}.swift, Packages/GameUI/Tests/GameUITests/{Controls*,HUD*}
 depends: T-132
 acceptance:
