@@ -6,9 +6,12 @@ enum SteerPadLayout {
     static func padDiameter(pedals: ControlsTuning.Pedals, scale: Double) -> Double {
         max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints)
     }
+    static func bottomPadding(pedals: ControlsTuning.Pedals) -> Double { pedals.safeAreaInsetPoints / 2 }
+    static func leadingPadding(pedals: ControlsTuning.Pedals) -> Double { pedals.safeAreaInsetPoints }
+    static let padSpacing = 16.0
     /// Height from the bottom of the HUD area that the pads (plus their bottom padding and a gap) occupy.
     static func clusterBottomClearance(pedals: ControlsTuning.Pedals, scale: Double) -> Double {
-        padDiameter(pedals: pedals, scale: scale) + pedals.safeAreaInsetPoints / 2 + 8
+        padDiameter(pedals: pedals, scale: scale) + bottomPadding(pedals: pedals) + 8
     }
 }
 
@@ -25,7 +28,7 @@ struct ControlsView: View {
         GeometryReader { geo in
             ZStack(alignment: .bottomTrailing) {
                 if model.usesSteerButtons {
-                    HStack(spacing: 16) {
+                    HStack(spacing: SteerPadLayout.padSpacing) {
                         SteerButton(title: "LEFT", icon: "arrow.left.circle.fill", direction: -1,
                                     diameter: SteerPadLayout.padDiameter(pedals: pedals, scale: scale),
                                     isPaused: model.isPaused, id: "steerLeft") { model.steerButton($0, held: $1) }
@@ -33,8 +36,8 @@ struct ControlsView: View {
                                     diameter: SteerPadLayout.padDiameter(pedals: pedals, scale: scale),
                                     isPaused: model.isPaused, id: "steerRight") { model.steerButton($0, held: $1) }
                     }
-                    .padding(.leading, inset)
-                    .padding(.bottom, inset / 2)
+                    .padding(.leading, SteerPadLayout.leadingPadding(pedals: pedals))
+                    .padding(.bottom, SteerPadLayout.bottomPadding(pedals: pedals))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 } else {
                     HStack(spacing: 0) {
