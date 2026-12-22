@@ -197,14 +197,22 @@ public final class RunViewModel: GameEventObserver {
     }
     public var controlScale: Double {
         let options = tuning.controls.pedals.sizeScaleOptions
-        let want = settings.values.controlScale
+        var want = settings.values.controlScale
+        #if DEBUG
+        if let v = DebugLaunch.value("-uiControlScale").flatMap(Double.init) { want = v }   // screenshots only
+        #endif
         return options.min { abs($0 - want) < abs($1 - want) } ?? tuning.controls.pedals.defaultSizeScale
     }
 
     // MARK: Touch input (called by the controls view)
 
     /// The scheme the controls actually use: the saved one when it works, otherwise drag steering.
-    public var steeringScheme: String { SteeringOptions.effectiveScheme(settings.values.steeringPreset.scheme) }
+    public var steeringScheme: String {
+        #if DEBUG
+        if let v = DebugLaunch.value("-uiSteering") { return v }   // screenshots only
+        #endif
+        return SteeringOptions.effectiveScheme(settings.values.steeringPreset.scheme)
+    }
     public var usesSteerButtons: Bool { steeringScheme == "buttonSteer" }
     private var leftHeld = false
     private var rightHeld = false

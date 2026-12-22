@@ -4,6 +4,7 @@ import Foundation
 import GameServices
 import GameWorld
 import Observation
+import UIKit
 import Testing
 @testable import GameUI
 
