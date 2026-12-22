@@ -1175,3 +1175,12 @@ acceptance:
 - Review shoulds:
   - trim the 0.25 and 0.75 sweep to about 5 seeds;
   - the r1s1 stall rule excludes legitimate signal and yield queues.
+
+## T-130 HUD drift-pill follow-ups (T-103b review)
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/{HUDViews,RunViewModel}.swift, Packages/GameUI/Tests/GameUITests/{Feedback*,HUD*}
+depends: T-103b
+acceptance:
+- A test covers a drift end and .ended arriving in one batch.
+- onAppear does not replay a stale flash after the HUD is rebuilt on pause (clear or age-check lastDriftEnd).
+- Two announcements in one frame (drift end plus "Finished") are queued, not cut off.
