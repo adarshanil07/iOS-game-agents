@@ -111,9 +111,8 @@ extension TrafficDirector {
 
     /// Peak of a smoothstep lane change over its duration: 1.5 x the lane width per duration.
     static let laneChangePeakFactor = 1.5
-    /// Extra allowance on that peak for road bends: a lane change at the rt19 corner (249 m, seed 1) stepped 20 to 30% over the peak.
-    /// T-120: the lane offset there is measured across a yaw/mitre change (the new pose uses the next piece's yaw), so the step shows
-    /// extra sideways travel that is not the car's doing. 1.5 is kept (not 1.2) until a measurement along the yaw-continuous normal proves less is enough.
+    /// Extra allowance on that peak for road bends. T-120b: measured at 1.2 (the merge sweep, the r1s1 cap probe and the overlap test all pass; no pose is capped on r1s1).
+    /// The earlier 1.5 was a stopgap for the rt19 249 m corner and is not needed.
     static let bendAllowanceFactor = 1.2
 
     /// Fastest sideways step a car may show in one tick: the peak of a normal lane change with the bend allowance on top.
