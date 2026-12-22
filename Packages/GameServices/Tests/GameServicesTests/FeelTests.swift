@@ -237,7 +237,7 @@ final class FakeAudio: FeelAudioOutput {
     }
 
     @MainActor @Test func synthAudioResetRequeuesLoopsAndSurvivesNoDevice() throws {
-        let audio = SynthFeelAudio(mix: try Self.loadTuning().placeholderSynthMix)
+        let audio = SynthFeelAudio(mix: try Self.loadTuning().placeholderSynthMix, session: GatedSession(), fakeStart: {})
         audio.warmUp()
         audio.warmUp()   // idempotent
         audio.loopsStarted = true
@@ -281,8 +281,8 @@ final class GatedSession: FeelAudioSession, @unchecked Sendable {   // test fake
 
 @MainActor
 struct AudioSessionOrderingTests {
-    private func make(_ session: GatedSession) throws -> SynthFeelAudio {
-        SynthFeelAudio(mix: try FeelTests.loadTuning().placeholderSynthMix, session: session)
+    private func make(_ session: GatedSession, start: @escaping @Sendable () throws -> Void = {}) throws -> SynthFeelAudio {
+        SynthFeelAudio(mix: try FeelTests.loadTuning().placeholderSynthMix, session: session, fakeStart: start)
     }
     private func settle() async { for _ in 0..<20 { await Task.yield() } }
 
@@ -328,13 +328,14 @@ struct AudioSessionOrderingTests {
     }
 
     @Test func soundComesBackAfterStopAllWhilePending() async throws {
-        let session = GatedSession(); let audio = try make(session)
+        let session = GatedSession(); let audio = try make(session, start: {})   // engine start succeeds, no device
         audio.warmUp(); await settle()
         audio.stopAll()
         audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true); await settle()
         #expect(audio.engineStartAttempts == 0 && session.calls == 2)
         session.finish(true); await settle()
-        audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true)
+        audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true)   // dropped: starts the engine
+        await audio.waitUntilIdle()
         audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true)
         #expect(audio.engineStartAttempts == 1 && audio.loopsStarted)
     }

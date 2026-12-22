@@ -1184,3 +1184,12 @@ acceptance:
 - A test covers a drift end and .ended arriving in one batch.
 - onAppear does not replay a stale flash after the HUD is rebuilt on pause (clear or age-check lastDriftEnd).
 - Two announcements in one frame (drift end plus "Finished") are queued, not cut off.
+
+## T-131 Audio start-up must not abort when the audio server is slow
+owner: platform-ui-engineer · status: done
+paths: Packages/GameServices/Sources/GameServices/Feel/FeelOutputs.swift (the audio code lives here; there is no Audio/ folder), Packages/GameServices/Tests/GameServicesTests/Audio*
+spec: docs/ARCHITECTURE.md (audio service)
+acceptance:
+- AVAudioEngine setup (outputNode, start) runs off the launch path, or is deferred and retried. An RPC timeout or start failure leaves the game silent but running, never SIGABRT.
+  Evidence: 8 simulator crash reports, 2026-12-22 00:22-00:27, AVAudioEngineImpl::GetOutputNode -> AURemoteIO::Cleanup -> _ReportRPCTimeout.
+- A test with a fake engine that throws on start: the audio service reports unavailable, and the app flow continues.
