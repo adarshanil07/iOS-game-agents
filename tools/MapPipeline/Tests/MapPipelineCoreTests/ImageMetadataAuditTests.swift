@@ -172,4 +172,56 @@ import Testing
         let d = Data([0x41] + units)
         #expect(try audit(d, name: "o.bin").hits.count == 1)
     }
+
+    // MARK: Radiance HDR (T-137)
+
+    /// Width 16, one scanline: channel 0 is a literal run of `r`, channels 1 to 3 are a run of 16 zeros.
+    static func hdr(header: String = "FORMAT=32-bit_rle_rgbe\n", res: String = "-Y 1 +X 16", literal: [UInt8], trailer: [UInt8] = []) -> Data {
+        var d = Array("#?RADIANCE\n\(header)\n\(res)\n".utf8)
+        d += [2, 2, 0, 16, 16] + literal + Array([[UInt8]](repeating: [0x90, 0], count: 3).joined())
+        return Data(d + trailer)
+    }
+    static var spaced: [UInt8] { [0x20] + Array(word.utf8) + [0x20] }   // 16 bytes, non-letter neighbours
+
+    @Test func radianceHeaderCommentIsCaught() throws {
+        let d = Self.hdr(header: "# made by \(Self.word)\nFORMAT=32-bit_rle_rgbe\n", literal: [UInt8](repeating: 1, count: 16))
+        #expect(try audit(d, name: "a.hdr").hits.count == 1)
+    }
+
+    @Test func radiancePixelBytesAreNotScanned() throws {
+        let d = Self.hdr(literal: Self.spaced)
+        #expect(try audit(d, name: "a.hdr").hits.isEmpty)
+        #expect(try audit(d, name: "a.txt-not-radiance").hits.isEmpty)
+        let raw = NameAudit.scan(data: d, file: "a", banned: try BannedNames(names: [Self.word]))
+        #expect(raw.count == 1)                                  // the same bytes scanned raw do hit
+    }
+
+    @Test func radianceTrailingDataAfterLastScanlineIsCaught() throws {
+        let d = Self.hdr(literal: [UInt8](repeating: 1, count: 16), trailer: [0x20] + Array(Self.word.utf8))
+        #expect(try audit(d, name: "t.hdr").hits.count == 1)
+    }
+
+    @Test func radianceIsRecognisedByContentNotExtension() throws {
+        #expect(try audit(Self.hdr(header: "# \(Self.word)\n", literal: [UInt8](repeating: 1, count: 16)), name: "a.bin").hits.count == 1)
+        #expect(try audit(Self.hdr(literal: Self.spaced), name: "a.bin").hits.isEmpty)
+    }
+
+    @Test func radianceBadRunLengthFallsBackToRawScan() throws {
+        var d = Array("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 16\n".utf8)
+        d += [2, 2, 0, 16, 100] + Self.spaced                    // literal count 100 overshoots the width
+        #expect(try audit(Data(d), name: "b.hdr").hits.count == 1)
+    }
+
+    @Test func radianceMissingBlankLineOrBadResolutionScansWholeFile() throws {
+        let noBlank = Array("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n".utf8) + Self.spaced
+        #expect(try audit(Data(noBlank), name: "c.hdr").hits.count == 1)
+        #expect(try audit(Self.hdr(res: "-Y 99999 +X 16", literal: Self.spaced), name: "d.hdr").hits.count == 1)
+        #expect(try audit(Self.hdr(res: "garbage", literal: Self.spaced), name: "e.hdr").hits.count == 1)
+    }
+
+    @Test func radianceOldStyleScanlineScansRestRaw() throws {
+        var d = Array("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 16\n".utf8)
+        d += [1, 1, 1, 1] + Self.spaced
+        #expect(try audit(Data(d), name: "o.hdr").hits.count == 1)
+    }
 }

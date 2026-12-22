@@ -1241,7 +1241,7 @@ acceptance:
 - Paired screenshots show a visible difference, with frame-time numbers for both.
 
 ## T-137 Name audit: parse Radiance .hdr (scan the header, skip the RLE pixel data)
-owner: release-manager · status: todo
+owner: release-manager · status: review
 paths: tools/MapPipeline/Sources/MapPipelineCore/Audit.swift, tools/MapPipeline/Tests/MapPipelineCoreTests/ImageMetadataAuditTests.swift
 spec: docs/reports/M2-hdr-audit-security.md (7 tests specified); same rules as T-112
 acceptance:
