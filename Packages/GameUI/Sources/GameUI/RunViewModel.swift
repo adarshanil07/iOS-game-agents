@@ -17,6 +17,12 @@ public struct RunSummary: Equatable, Sendable {
     public var notCounted: Bool
 }
 
+/// A drift end with a serial number so repeats are distinguishable.
+public struct DriftEndNotice: Equatable, Sendable {
+    public var serial: Int
+    public var end: GameEvent.DriftEnd
+}
+
 @MainActor @Observable
 public final class RunViewModel: GameEventObserver {
     public let session: any RunSessionDriving
@@ -56,6 +62,10 @@ public final class RunViewModel: GameEventObserver {
     public private(set) var showsFinishBanner = false
     @ObservationIgnored private var messageRemaining = 0.0
     @ObservationIgnored private var messageSerial = 0
+    /// The most recent drift end, forwarded from `GameEvent.driftEnded`. The serial rises on every event so two
+    /// identical drift ends in a row still change the value and fire the pill's flash.
+    public private(set) var lastDriftEnd: DriftEndNotice?
+    @ObservationIgnored private var driftEndSerial = 0
     var holdsOverlays: Bool { holdMessages }
     /// Screenshots only: keep the message on screen. Read once at creation, not every frame.
     #if DEBUG
@@ -258,6 +268,7 @@ public final class RunViewModel: GameEventObserver {
         restartFailed = false
         endApplied = false; summary = nil
         message = nil; showsFinishBanner = false; lastPenaltySeconds = hud.penaltySeconds
+        lastDriftEnd = nil
         var t = TutorialController(tuning: tuning.tutorial)
         if settings.tutorialCompleted { t.skip() }
         tutorial = t
@@ -282,8 +293,17 @@ public final class RunViewModel: GameEventObserver {
         feel?.react(to: events, hud: hud)
         showMessage(for: events, hud: hud)
         for e in events {
+            if case .driftEnded(let end) = e { driftEnded(end) }
+        }
+        for e in events {
             if case .ended(let result) = e { runEnded(result) }
         }
+    }
+
+    private func driftEnded(_ end: GameEvent.DriftEnd) {
+        driftEndSerial += 1
+        lastDriftEnd = DriftEndNotice(serial: driftEndSerial, end: end)
+        announce(HUDFormatting.driftEndAccessibility(end.outcome, points: end.score.points))
     }
 
     /// Picks the message for this batch of events and puts it in the slot if it may replace what shows now.

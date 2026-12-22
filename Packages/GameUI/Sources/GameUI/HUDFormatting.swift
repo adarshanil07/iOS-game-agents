@@ -115,13 +115,6 @@ public enum HUDFormatting {
     public static func driftBanked(_ points: Int) -> String { "+" + Self.points(points) }
     public static let driftLost = "Lost"
 
-    /// How a finished drift ended, read from the HUD. `lastScore` is the final `driftScore` seen while drifting;
-    /// `pointsBefore` and `pointsAfter` bracket the end. A banked drift adds its score to `points`; a lost one adds
-    /// nothing. (Prefer `GameEvent.DriftEnd` when the view model forwards it.)
-    public static func driftOutcome(lastScore: Int, pointsBefore: Int, pointsAfter: Int) -> GameEvent.DriftEnd.Outcome {
-        lastScore > 0 && pointsAfter - pointsBefore >= lastScore ? .banked : .lost
-    }
-
     public static func driftAccessibility(score: Int) -> String { "Drifting, \(Self.points(score)) points" }
 
     public static func driftEndAccessibility(_ outcome: GameEvent.DriftEnd.Outcome, points: Int) -> String {

@@ -64,7 +64,7 @@ struct HUDView: View {
                 Spacer()
                 HStack {
                     VStack(alignment: .leading, spacing: 6) {
-                        DriftPill(driftScore: hud.driftScore, points: hud.points, palette: palette, reduceMotion: reduceMotion)
+                        DriftPill(driftScore: hud.driftScore, lastEnd: model.lastDriftEnd, palette: palette, reduceMotion: reduceMotion)
                         HStack(spacing: 10) {
                             Speedometer(speed: hud.speedMph, limit: hud.limitMph, over: model.isOverLimit,
                                         size: model.tuning.hud.speedReadoutPoints, palette: palette, reduceMotion: reduceMotion)
@@ -331,11 +331,12 @@ struct Roundel: View {
 struct GearReadout: View {
     var gear: Int
     @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
+    @ScaledMetric(relativeTo: .caption2) private var captionSize: CGFloat = 10
     var body: some View {
         let side = 48 * min(scale, 1.4)
         VStack(spacing: -2) {
             OutlinedText(text: HUDFormatting.gear(gear), size: 30)
-            Text("GEAR").font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.8))
+            Text("GEAR").font(.system(size: min(captionSize, 14), weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.8))
         }
         .frame(width: side, height: side * 1.2)
         .background(.black.opacity(0.55), in: .rect(cornerRadius: 10))
@@ -376,15 +377,13 @@ struct RevBar: View {
 }
 
 /// Drift score pill. Counts up while drifting; on the end it flashes green "+N" (banked) or red "Lost" for about
-/// a second. The end is read from the HUD (driftScore going nil and whether points rose by that amount).
+/// a second. The end comes from the model's forwarded `GameEvent.DriftEnd`, never from points.
 struct DriftPill: View {
     enum Flash: Equatable { case banked(Int), lost }
     var driftScore: Int?
-    var points: Int
+    var lastEnd: DriftEndNotice?
     var palette: HUDPalette
     var reduceMotion: Bool
-    @State private var lastScore = 0
-    @State private var pointsAtStart = 0
     @State private var flash: Flash?
     @State private var flashSerial = 0
     @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
@@ -408,21 +407,19 @@ struct DriftPill: View {
         .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
         .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: driftScore == nil)
         .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: flash)
-        .onChange(of: driftScore) { old, new in
-            if let new {
-                if old == nil { pointsAtStart = points; flash = nil }
-                lastScore = new
-            } else if old != nil {
-                let outcome = HUDFormatting.driftOutcome(lastScore: lastScore, pointsBefore: pointsAtStart, pointsAfter: points)
-                flash = outcome == .banked ? .banked(lastScore) : .lost
-                flashSerial += 1
-            }
-        }
+        .onChange(of: lastEnd) { _, new in showFlash(for: new) }
+        .onAppear { if flash == nil, driftScore == nil { showFlash(for: lastEnd) } }
         .task(id: flashSerial) {
             guard flash != nil else { return }
             try? await Task.sleep(for: .seconds(1.2))
             if !Task.isCancelled { flash = nil }
         }
+    }
+
+    private func showFlash(for notice: DriftEndNotice?) {
+        guard let notice else { return }
+        flash = notice.end.outcome == .banked ? .banked(notice.end.score.points) : .lost
+        flashSerial += 1
     }
 
     private func pill(icon: String, text: String, colour: Color, fill: Color) -> some View {

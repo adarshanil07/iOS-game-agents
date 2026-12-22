@@ -101,10 +101,4 @@ import Testing
         #expect(HUDFormatting.driftEndAccessibility(.banked, points: 500) == "Drift banked, 500 points")
         #expect(HUDFormatting.driftEndAccessibility(.lost, points: 0) == "Drift lost")
     }
-
-    @Test func driftOutcome() {
-        #expect(HUDFormatting.driftOutcome(lastScore: 300, pointsBefore: 1000, pointsAfter: 1300) == .banked)
-        #expect(HUDFormatting.driftOutcome(lastScore: 300, pointsBefore: 1000, pointsAfter: 1000) == .lost)
-        #expect(HUDFormatting.driftOutcome(lastScore: 0, pointsBefore: 10, pointsAfter: 10) == .lost)
-    }
 }
