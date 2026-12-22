@@ -1250,7 +1250,7 @@ acceptance:
 - code-reviewer and security-compliance approve.
 
 ## T-137b Name audit: look inside USDZ (zip) entries and use the image parsers on embedded images
-owner: release-manager · status: doing
+owner: release-manager · status: done
 paths: tools/MapPipeline/Sources/MapPipelineCore/Audit.swift, tools/MapPipeline/Tests/MapPipelineCoreTests/ImageMetadataAuditTests.swift
 depends: T-137
 spec: T-134 security review: 88 raw 2-character hits inside JPEG scan data that the USDZ files embed byte for byte. A raw scan of .usdz would fail testflight.sh for M3.
