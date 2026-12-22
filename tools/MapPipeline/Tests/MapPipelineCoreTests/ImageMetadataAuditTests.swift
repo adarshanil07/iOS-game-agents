@@ -1,5 +1,6 @@
 // Owner: release-manager (T-112). The name audit reads image metadata only, never compressed pixels.
 // The banned word here is a synthetic placeholder written to a temp list file; no real list is read.
+import Compression
 import Foundation
 import Testing
 @testable import MapPipelineCore
@@ -81,6 +82,19 @@ import Testing
         var d: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] + Self.chunk("IHDR", [UInt8](repeating: 0, count: 13))
         d += Self.chunk("zTXt", z) + Self.chunk("IEND", [])
         #expect(try audit(Data(d), name: "z.png").hits.count == 1)
+    }
+
+    @Test func pngCompressedTextWithChecksumTrailerHasNoFalseHit() throws {
+        let plain = Data("about nothing in particular".utf8)
+        let deflated = try (plain as NSData).compressed(using: .zlib) as Data
+        let z: [UInt8] = Array("Comment".utf8) + [0, 0, 0x78, 0x9C] + deflated + [0x12, 0x34, 0x56, 0x78]   // Adler-32 style trailer
+        var d: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] + Self.chunk("IHDR", [UInt8](repeating: 0, count: 13))
+        d += Self.chunk("zTXt", z) + Self.chunk("IEND", [])
+        #expect(try audit(Data(d), name: "z2.png").hits.isEmpty)
+        let hit = Data("about \(Self.word)".utf8)
+        let z3: [UInt8] = Array("Comment".utf8) + [0, 0, 0x78, 0x9C] + (try (hit as NSData).compressed(using: .zlib) as Data) + [0x12, 0x34, 0x56, 0x78]
+        let d3: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] + Self.chunk("IHDR", [UInt8](repeating: 0, count: 13)) + Self.chunk("zTXt", z3) + Self.chunk("IEND", [])
+        #expect(try audit(Data(d3), name: "z3.png").hits.count == 1)
     }
 
     static let ktx2Id: [UInt8] = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]
@@ -223,5 +237,193 @@ import Testing
         var d = Array("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 16\n".utf8)
         d += [1, 1, 1, 1] + Self.spaced
         #expect(try audit(Data(d), name: "o.hdr").hits.count == 1)
+    }
+}
+
+// T-137b: USDZ (stored zip) walking.
+extension ImageMetadataAuditTests {
+    static func zle32(_ v: Int) -> [UInt8] { (0..<4).map { UInt8(v >> (8 * $0) & 255) } }
+    static func zle16(_ v: Int) -> [UInt8] { (0..<2).map { UInt8(v >> (8 * $0) & 255) } }
+
+    /// Minimal stored zip.
+    static func zip(_ files: [(String, Data)]) -> [UInt8] {
+        var out: [UInt8] = [], cd: [UInt8] = []
+        for (name, data) in files {
+            let n = Array(name.utf8), d = [UInt8](data)
+            cd += [0x50, 0x4B, 0x01, 0x02] + zle16(20) + zle16(20) + zle16(0) + zle16(0) + zle16(0) + zle16(0) + zle32(0)
+                + zle32(d.count) + zle32(d.count) + zle16(n.count) + zle16(0) + zle16(0) + zle16(0) + zle16(0) + zle32(0) + zle32(out.count) + n
+            out += [0x50, 0x4B, 0x03, 0x04] + zle16(20) + zle16(0) + zle16(0) + zle16(0) + zle16(0) + zle32(0)
+                + zle32(d.count) + zle32(d.count) + zle16(n.count) + zle16(0) + n + d
+        }
+        let cdOff = out.count
+        return out + cd + [0x50, 0x4B, 0x05, 0x06] + zle16(0) + zle16(0) + zle16(files.count) + zle16(files.count)
+            + zle32(cd.count) + zle32(cdOff) + zle16(0)
+    }
+
+    @Test func zipJpegPixelsAreNotScanned() throws {
+        let z = Self.zip([("a.usda", Data("#usda 1.0".utf8)), ("t.jpg", Self.jpeg(comment: nil, pixels: Array(Self.word.utf8)))])
+        #expect(try audit(Data(z), name: "m.usdz").hits.isEmpty)
+    }
+
+    @Test func zipJpegCommentIsCaught() throws {
+        let z = Self.zip([("t.jpg", Self.jpeg(comment: Self.word, pixels: [1]))])
+        #expect(try audit(Data(z), name: "m.usdz").hits.count == 1)
+    }
+
+    @Test func zipUsdaTextIsCaught() throws {
+        let z = Self.zip([("a.usda", Data("#usda 1.0\n(customLayerData = {string note = \"\(Self.word)\"})".utf8))])
+        #expect(try audit(Data(z), name: "m.usdz").hits.map(\.name) == [Self.word])
+    }
+
+    @Test func zipEntryNameIsCaught() throws {
+        let z = Self.zip([("\(Self.word).bin", Data([1, 2, 3]))])
+        #expect(try audit(Data(z), name: "m.usdz").hits.count == 1)
+    }
+
+    /// Zip builder with deflated entries and an EOCD comment. Deflated entries use real compression.
+    static func zipX(_ files: [(String, Data, Bool)], comment: [UInt8] = [], afterDeflate: [UInt8] = []) -> [UInt8] {
+        var out: [UInt8] = [], cd: [UInt8] = []
+        for (name, data, deflate) in files {
+            let n = Array(name.utf8), u = [UInt8](data)
+            let d = deflate ? compress(u) + afterDeflate : u
+            let m = deflate ? 8 : 0
+            cd += [0x50, 0x4B, 0x01, 0x02] + zle16(20) + zle16(20) + zle16(0) + zle16(m) + zle16(0) + zle16(0) + zle32(0)
+                + zle32(d.count) + zle32(u.count) + zle16(n.count) + zle16(0) + zle16(0) + zle16(0) + zle16(0) + zle32(0) + zle32(out.count) + n
+            out += [0x50, 0x4B, 0x03, 0x04] + zle16(20) + zle16(0) + zle16(m) + zle16(0) + zle16(0) + zle32(0)
+                + zle32(d.count) + zle32(u.count) + zle16(n.count) + zle16(0) + n + d
+        }
+        let cdOff = out.count
+        return out + cd + [0x50, 0x4B, 0x05, 0x06] + zle16(0) + zle16(0) + zle16(files.count) + zle16(files.count)
+            + zle32(cd.count) + zle32(cdOff) + zle16(comment.count) + comment
+    }
+
+    static func compress(_ u: [UInt8]) -> [UInt8] {
+        let cap = u.count + 1024
+        let dst = UnsafeMutablePointer<UInt8>.allocate(capacity: cap)
+        defer { dst.deallocate() }
+        let n = compression_encode_buffer(dst, cap, u, u.count, nil, COMPRESSION_ZLIB)
+        return Array(UnsafeBufferPointer(start: dst, count: n))
+    }
+
+    static func contains(_ b: [UInt8], _ w: String) -> Bool {
+        let n = Array(w.utf8)
+        return b.count >= n.count && (0...(b.count - n.count)).contains { b[$0..<($0 + n.count)].elementsEqual(n) }
+    }
+
+    /// A stored JPEG whose scan data holds the word: only a raw scan can see it.
+    static var pixelWord: Data { jpeg(comment: nil, pixels: Array(word.utf8)) }
+    static var pixelZip: [UInt8] { zip([("t.jpg", pixelWord)]) }
+    static func cdStart(_ z: [UInt8]) -> Int { let e = z.count - 22; return Int(z[e + 16]) | Int(z[e + 17]) << 8 | Int(z[e + 18]) << 16 | Int(z[e + 19]) << 24 }
+
+    @Test func validZipWithWordOnlyInPixelsHasNoHits() throws {
+        #expect(try audit(Data(Self.pixelZip), name: "v.usdz").hits.isEmpty)
+    }
+
+    @Test func hostileEocdOffsetsFallBackToRaw() throws {
+        for off in [0xFFFF_FFFF, 0x7FFF_FFFF, Self.pixelZip.count, 3] {
+            var z = Self.pixelZip
+            let e = z.count - 22
+            z.replaceSubrange((e + 16)..<(e + 20), with: Self.zle32(off))
+            #expect(try audit(Data(z), name: "h.usdz").hits.count == 1)
+        }
+        var z = Self.pixelZip                                                // entry count far beyond the file
+        let e = z.count - 22
+        z.replaceSubrange((e + 10)..<(e + 12), with: [0xFE, 0xFF])
+        #expect(try audit(Data(z), name: "h2.usdz").hits.count == 1)
+    }
+
+    @Test func hostileCentralDirectoryOffsetFallsBackToRaw() throws {
+        for off in [0x4000_0000, 0xFFFF_FFFF, 2] {
+            var y = Self.pixelZip
+            let cd = Self.cdStart(y)
+            y.replaceSubrange((cd + 42)..<(cd + 46), with: Self.zle32(off))
+            #expect(try audit(Data(y), name: "h3.usdz").hits.count == 1)
+        }
+    }
+
+    @Test func truncatedZipIsScannedRaw() throws {
+        let z = Self.pixelZip
+        for cut in [10, 40, z.count / 2, z.count - 30, z.count - 1] {
+            _ = try audit(Data(z.prefix(cut)), name: "t\(cut).usdz")          // must not crash
+        }
+        #expect(try audit(Data(z.prefix(z.count - 30)), name: "t.usdz").hits.count == 1)
+        #expect(try audit(Data(z.prefix(z.count - 1)), name: "t2.usdz").hits.count == 1)
+    }
+
+    @Test func deflatedEntryIsInflatedAndCaught() throws {
+        let text = Data("#usda 1.0\n(note = \"\(Self.word)\")\n".utf8)
+        let z = Self.zipX([("a.usda", text, true)])
+        #expect(!Self.contains(z, Self.word))                                // really compressed
+        #expect(try audit(Data(z), name: "d.usdz").hits.count == 1)
+        let clean = Self.zipX([("a.usda", Data("#usda 1.0\n".utf8), true)])
+        #expect(try audit(Data(clean), name: "d2.usdz").hits.isEmpty)
+    }
+
+    @Test func deflatedEntryTrailingBytesAfterStreamEndAreCaught() throws {
+        let body = Data("#usda 1.0\n".utf8)
+        let z = Self.zipX([("a.usda", body, true)], afterDeflate: Array("..\(Self.word)..".utf8))
+        #expect(!Self.contains(z, "#usda"))
+        #expect(try audit(Data(z), name: "t.usdz").hits.count == 1)
+        let clean = Self.zipX([("a.usda", body, true)], afterDeflate: [1, 2, 3, 4])
+        #expect(try audit(Data(clean), name: "t2.usdz").hits.isEmpty)
+    }
+
+    @Test func overlappingEntriesFallBackToRaw() throws {
+        let one = Self.jpeg(comment: nil, pixels: Array(Self.word.utf8))
+        var z = Self.zip([("a.jpg", one), ("b.jpg", one)])
+        #expect(try audit(Data(z), name: "ok.usdz").hits.isEmpty)
+        let second = Self.cdStart(z) + 46 + 5
+        z.replaceSubrange((second + 42)..<(second + 46), with: Self.zle32(0))   // both entries now share one data range
+        #expect(try audit(Data(z), name: "ov.usdz").hits.count == 1)
+    }
+
+    @Test func zip64MarkersFallBackToRaw() throws {
+        for field in [20, 24, 42] {                                          // compressed size, size, local header offset
+            var z = Self.pixelZip
+            let cd = Self.cdStart(z)
+            z.replaceSubrange((cd + field)..<(cd + field + 4), with: Self.zle32(0xFFFF_FFFF))
+            #expect(try audit(Data(z), name: "z\(field).usdz").hits.count == 1)
+        }
+        var a = Self.pixelZip
+        a.replaceSubrange((a.count - 12)..<(a.count - 8), with: Self.zle32(0xFFFF_FFFF))   // EOCD directory size
+        #expect(try audit(Data(a), name: "z64a.usdz").hits.count == 1)
+        var c = Self.pixelZip
+        c.replaceSubrange((c.count - 12)..<(c.count - 10), with: [0xFF, 0xFF])             // EOCD total entries
+        #expect(try audit(Data(c), name: "z64c.usdz").hits.count == 1)
+    }
+
+    @Test func eocdCommentIsScanned() throws {
+        let clean = Self.zip([("t.jpg", Self.pixelWord)])
+        var withComment = clean
+        withComment.replaceSubrange((withComment.count - 2)..<withComment.count, with: Self.zle16(6))
+        withComment += Array("note.. ".utf8.prefix(6))
+        #expect(try audit(Data(withComment), name: "c0.usdz").hits.isEmpty)   // walked, pixels still skipped
+        let hit = Self.zipX([("t.jpg", Self.pixelWord, false)], comment: Array("x \(Self.word) y".utf8))
+        #expect(try audit(Data(hit), name: "c1.usdz").hits.count == 1)
+    }
+
+    @Test func zipInsideZipIsWalked() throws {
+        let inner = Self.pixelZip
+        #expect(try audit(Data(Self.zip([("in.usdz", Data(inner))])), name: "n0.usdz").hits.isEmpty)   // walked: pixels skipped
+        let innerHit = Self.zip([("a.usda", Data(" \(Self.word) ".utf8))])
+        #expect(try audit(Data(Self.zip([("in.usdz", Data(innerHit))])), name: "n1.usdz").hits.count == 1)
+    }
+
+    @Test func zipNestedDeeperThanCapIsStillScanned() throws {
+        let deep = Self.zip([("a.usda", Data(" \(Self.word) ".utf8))])
+        var z = deep
+        for _ in 0..<5 { z = Self.zip([("n.usdz", Data(z))]) }
+        #expect(try audit(Data(z), name: "deep.usdz").hits.count == 1)
+        var clean = Self.zip([("a.usda", Data("#usda".utf8))])
+        for _ in 0..<5 { clean = Self.zip([("n.usdz", Data(clean))]) }
+        #expect(try audit(Data(clean), name: "deepc.usdz").hits.isEmpty)
+    }
+
+    @Test func deflatedEntryAtTheDepthCapIsInflatedAndScanned() throws {
+        let text = Data("#usda 1.0\n(note = \"\(Self.word)\")\n".utf8)
+        let capped = Self.zipX([("a.usda", text, true)])
+        #expect(!Self.contains(capped, Self.word))
+        let z = Self.zip([("l1.usdz", Data(Self.zip([("l2.usdz", Data(capped))])))])   // capped zip is at depth 2
+        #expect(try audit(Data(z), name: "cap.usdz").hits.count == 1)
     }
 }
