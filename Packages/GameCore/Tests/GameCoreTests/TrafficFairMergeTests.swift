@@ -16,9 +16,9 @@ import RoadNetwork
     /// so which lane `AutopilotPort` (nearest lane wins) took used to be a float tie: until T-098 (mitred lane lines nudged the lane
     /// poses by a few millimetres) it was always lane 1, which the route carries to rt14 lane 2, the outer lane that does not end at
     /// 3.8 km; after it, lane 0, which becomes rt14 lane 1, the lane that ENDS. T-098b pins the lane so neither scenario is a coin flip.
-    func carefulContacts(van: UInt64, traffic: UInt64 = seed, startLane: Int = 1, stallSeconds: inout Double, hard: inout [String]) throws -> [String] {
+    func carefulContacts(van: UInt64, traffic: UInt64 = seed, startLane: Int = 1, deadLaneFraction: Double? = nil, stallSeconds: inout Double, hard: inout [String]) throws -> [String] {
         let graph = try loadR1S1Graph()
-        var sim = try Simulation(setup: driveSetup(mode: .timeTrial, section: "r1s1", seed: traffic, vanSeed: van), tuning: loadTuning(), road: graph)
+        var sim = try Simulation(setup: driveSetup(mode: .timeTrial, section: "r1s1", seed: traffic, vanSeed: van), tuning: loadTuning { if let f = deadLaneFraction { $0.traffic.flowM2.deadLaneSpawnFraction = f } }, road: graph)
         let start = try #require(graph.pose(on: LaneRef(road: RoadID("rt01"), lane: startLane), atDistance: 0))
         sim.placePlayer(start, speedMps: 0)
         var ap = AutopilotPort(road: graph)
@@ -82,7 +82,7 @@ import RoadNetwork
     /// T-098b/T-119: the driver that starts in rt01 lane 0 ends up in rt14 lane 1, the lane that ENDS at 3.8 km, and must merge through
     /// queued cars. After T-118 (pinned car fix) BUG-T098b-2 is resolved for the named seeds. Re-measured on 48 seeds (8 named + 9137...14480
     /// step 137): all had no hard contact; 46 held at most 3.8 s, but seeds 11329 (4.2 s) and 13795 (4.4 s) exceeded the 4 s bound
-    /// (BUG-T119-1). After T-101 traffic v2 seed 13795 holds 0.6 s and joins the strict list; 11329 holds 1.3 s. D-P21 sets the bound to 4.5 s; with dead-lane spawns relocated (deadLaneFraction 0.5) all 13 seeds hold at most 3.4 s, so no known issue is left.
+    /// (BUG-T119-1). After T-101 traffic v2 seed 13795 holds 0.6 s and joins the strict list; 11329 holds 1.3 s. D-P21 sets the bound to 4.5 s; with dead-lane spawns relocated (flowM2.deadLaneSpawnFraction 0.5) all 13 seeds hold at most 3.4 s, so no known issue is left.
     @Test("T-098b: a careful driver in the lane that ENDS merges through the queue: held at most 4.5 s, only brushes traffic")
     func carefulDriverInTheEndingLaneMerges() throws {
         for traffic in [UInt64(1_406_001), 1_406_002, 1_406_003, 777, 4242, 90210, 31337, 555, 9822, 12288, 12973, 11_329, 13_795] {

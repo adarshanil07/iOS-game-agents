@@ -190,10 +190,11 @@ extension TrafficDirector {
         }
     }
 
-    /// Integrates speed, steps spin and lane-change timers, hops to the next road at a road end.
-    /// True while the player's body is within a metre of this car's body and on the side it is easing towards, whichever road or side road it is on. A car easing out a joint
+    /// True while the player's body is within `playerBesideMarginMetres` of this car's body and on the side it is easing towards, whichever road or side road it is on. A car easing out a joint
     /// offset waits for the player to pass instead of sliding sideways into it (T-101: at the rt14 joint a lorry eased 1.2 m sideways into a
     /// player turning off onto a side road beside it, leaving 2.25 m between the two centre lines).
+    static let playerBesideMarginMetres = 1.0
+
     static func playerBeside(_ car: TrafficCar, _ player: VehicleState) -> Bool {
         let yaw = car.state.pose.yaw
         let dx = player.pose.position.x - car.state.pose.position.x, dz = player.pose.position.z - car.state.pose.position.z
@@ -203,9 +204,11 @@ extension TrafficDirector {
         let reach = max(player.size.x, player.size.y) / 2
         // Only a player on the side the car is easing towards (`joinOffset` is to the right, so the car moves left, and the other way round).
         guard side * car.joinOffset < 0 else { return false }
-        return abs(along) < (car.length + player.size.x) / 2 + 1 && abs(side) < car.state.size.y / 2 + reach + 1
+        return abs(along) < (car.length + player.size.x) / 2 + playerBesideMarginMetres
+            && abs(side) < car.state.size.y / 2 + reach + playerBesideMarginMetres
     }
 
+    /// Integrates speed, steps spin and lane-change timers, hops to the next road at a road end.
     mutating func move(_ world: WorldTick, config: Config, dt: Double) {
         let lc = config.tuning.laneChange
         for i in cars.indices {

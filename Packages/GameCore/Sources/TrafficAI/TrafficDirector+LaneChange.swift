@@ -109,13 +109,18 @@ extension TrafficDirector {
         }
     }
 
-    /// Fastest sideways step a car may show in one tick: the peak of a normal lane change (smoothstep, 1.5 x lane width over its
-    /// duration) with 50% extra for the bend of the road (T-101: a lane change at the rt19 corner, 249 m, stepped 20 to 30% over the peak, seed 1).
+    /// Peak of a smoothstep lane change over its duration: 1.5 x the lane width per duration.
+    static let laneChangePeakFactor = 1.5
+    /// Extra allowance on that peak for road bends: a lane change at the rt19 corner (249 m, seed 1) stepped 20 to 30% over the peak.
+    /// T-120: the lane offset there is measured across a yaw/mitre change (the new pose uses the next piece's yaw), so the step shows
+    /// extra sideways travel that is not the car's doing. 1.5 is kept (not 1.2) until a measurement along the yaw-continuous normal proves less is enough.
+    static let bendAllowanceFactor = 1.5
+
+    /// Fastest sideways step a car may show in one tick: the peak of a normal lane change with the bend allowance on top.
     static func maxSidewaysStep(lane: LaneRef, _ world: WorldTick, lc: TrafficTuning.LaneChange, dt: Double) -> Double {
         let lanes = world.road.lanes(of: lane.road)
         let width = lanes.indices.contains(lane.lane) ? lanes[lane.lane].widthMetres : 3.65
-        // The sideways allowance (the second 1.5) is a stop-gap for road bends; revisit under T-120.
-        return 1.5 * 1.5 * width / max(lc.durationSeconds, 1e-3) * dt
+        return laneChangePeakFactor * bendAllowanceFactor * width / max(lc.durationSeconds, 1e-3) * dt
     }
 
     /// A move this long or longer in one tick is a placement (a spawn or a hand-over), not a step, and is left alone: 10 m. A real step
