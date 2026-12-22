@@ -1259,7 +1259,7 @@ acceptance:
 - The T-134 building USDZ files give 0 hits. A placeholder word in a USDA customLayerData inside a USDZ is caught.
 
 ## T-138 Solid black capsule at the left edge in a run (seen in T-136-high-b.png)
-owner: qa-engineer (repro), then platform-ui-engineer · status: todo
+owner: qa-engineer (repro), then platform-ui-engineer · status: done
 paths: (repro only) docs/reports/T-138-qa-engineer.md, docs/reports/screens/T-138-*.png
 spec: docs/reports/screens/T-136-high-b.png. The left edge shows an opaque black vertical capsule where T-136-low-b.png shows the translucent drag-steer zone.
 acceptance:
