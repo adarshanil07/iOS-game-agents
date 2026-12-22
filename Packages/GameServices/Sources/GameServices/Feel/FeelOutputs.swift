@@ -195,7 +195,7 @@ final class FeelEngineHost: @unchecked Sendable {
 
     func play(_ cue: FeelCue) {
         queue.async { [self] in
-            guard let entry = oneShots[cue] else { return }
+            guard engine?.isRunning == true, let entry = oneShots[cue] else { return }   // play() on a stopped engine raises an NSException
             entry.node.scheduleBuffer(entry.buffer, at: nil, options: .interrupts)
             if !entry.node.isPlaying { entry.node.play() }
         }
@@ -203,7 +203,7 @@ final class FeelEngineHost: @unchecked Sendable {
 
     func update(_ params: FeelLoopParams) {
         queue.async { [self] in
-            guard prepared else { return }
+            guard prepared, engine?.isRunning == true else { return }   // play() on a stopped engine raises an NSException
             if !loopsPlaying { engineLoop.play(); windLoop.play(); loopsPlaying = true }
             enginePitch.pitch = params.pitchCents
             engineLoop.volume = params.engineVolume
@@ -234,7 +234,7 @@ final class FeelEngineHost: @unchecked Sendable {
     /// Players drop their queue when the engine stops, so loops are requeued after resets and interruptions.
     func requeueLoops() {
         queue.async { [self] in
-            guard prepared else { return }
+            guard prepared, engine?.isRunning == true else { return }   // play() on a stopped engine raises an NSException
             scheduleLoops()
         }
     }
