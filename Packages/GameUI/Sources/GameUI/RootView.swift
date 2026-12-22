@@ -168,6 +168,7 @@ private struct ShellView: View {
                               secondary: MessageAction("Back to menu", id: "backToMenu") { shell.goToMenu() })
             }
         }
+        .environment(\.steeringOptions, shell.config.steering)
         .task { shell.sceneIsActive = scenePhase == .active; shell.begin() }
         .onChange(of: scenePhase) { _, phase in
             shell.sceneIsActive = phase == .active
@@ -210,6 +211,9 @@ struct GameView: View {
             }
         }
         .task { await frameLoop() }
+        .onChange(of: systemReduceMotion, initial: true) { _, on in model.setSystemReduceMotion(on) }
+        .onChange(of: model.settings.values.graphicsQuality) { _, _ in model.refreshQuality() }
+        .onChange(of: model.settings.values.reduceMotion) { _, _ in model.refreshQuality() }
         .task(id: model.showsFinishBanner) {
             guard model.showsFinishBanner else { return }
             if model.holdsOverlays { return }   // screenshots: keep the banner up

@@ -18,8 +18,10 @@ public struct GameConfig: Sendable {
     public var feel: FeelTuning
     /// The slice car: the one `cars.json` marks `sliceCar`.
     public var sliceCar: CarID
-    public init(ui: UITuning, core: CoreTuning, feel: FeelTuning, sliceCar: CarID) {
-        self.ui = ui; self.core = core; self.feel = feel; self.sliceCar = sliceCar
+    /// Steering schemes and sensitivities Settings offers and the save is checked against (`controls.json`).
+    public var steering: SteeringOptions
+    public init(ui: UITuning, core: CoreTuning, feel: FeelTuning, sliceCar: CarID, steering: SteeringOptions = .fallback) {
+        self.ui = ui; self.core = core; self.feel = feel; self.sliceCar = sliceCar; self.steering = steering
     }
 
     public static func load(_ loader: TuningLoader) throws -> GameConfig {
@@ -27,7 +29,8 @@ public struct GameConfig: Sendable {
             throw DataError.invalid(file: SliceCarTuning.fileName, reason: "no car is marked sliceCar")
         }
         return GameConfig(ui: try UITuning.load(loader), core: try CoreTuning.load(loader),
-                          feel: try loader.load(FeelTuning.self), sliceCar: car.id)
+                          feel: try loader.load(FeelTuning.self), sliceCar: car.id,
+                          steering: try loader.load(SteeringOptions.self))
     }
 
     public static func loadFromBundle(_ bundle: Bundle = .main) throws -> GameConfig {
@@ -48,7 +51,8 @@ public struct GameConfig: Sendable {
         for (section, seconds) in core.modeRules.saveLimits.minPhysicalSeconds { minimums[SectionID(section)] = seconds }
         return SaveLimits(maxCoins: core.economy.saveLimits.maxCoins, maxXP: core.progression.saveLimits.maxXP,
                           knownCars: Set(core.cars.cars.map(\.id)), minimumSecondsBySection: minimums,
-                          controlScale: lo...hi, colourBlindModes: Set(ui.hud.colourBlindModes))
+                          controlScale: lo...hi, colourBlindModes: Set(ui.hud.colourBlindModes),
+                          steeringSchemes: Set(steering.schemes), sensitivityOptions: steering.sensitivities)
     }
 
     /// A Time Trial attempt on the slice section: the section's fixed traffic seed, a van seed drawn per attempt.

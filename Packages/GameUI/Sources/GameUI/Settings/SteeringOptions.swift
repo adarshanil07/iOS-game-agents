@@ -1,6 +1,7 @@
 // Owner: platform-ui-engineer. The steering and assist choices Settings offers, read from controls.json (T-104).
 import CoreContracts
 import Foundation
+import SwiftUI
 
 /// `controls.json: schemes`, `steeringM2.sensitivityOptions`, `assistsSetting.options`. A separate typed view so
 /// Settings does not need `ControlsTuning` to grow; the shell passes `.fallback` until it loads the file.
@@ -16,6 +17,11 @@ public struct SteeringOptions: TuningFile, Hashable {
     }
 
     /// Mirrors controls.json today (a test pins it); used when the file was not loaded.
+    /// Schemes the run controls implement. "tilt" is in the tuning and the save but has no controls yet
+    /// (needs CoreMotion), so Settings does not offer it and a saved "tilt" plays as drag steering.
+    public static let supportedSchemes: [String] = ["dragSteer", "buttonSteer"]
+    public static func effectiveScheme(_ saved: String) -> String { supportedSchemes.contains(saved) ? saved : "dragSteer" }
+
     public static let fallback = SteeringOptions(schemes: ["dragSteer", "buttonSteer", "tilt"], sensitivities: [0.8, 1.0, 1.25])
 
     public static func schemeName(_ id: String) -> String {
@@ -48,5 +54,15 @@ public struct SteeringOptions: TuningFile, Hashable {
         case .low: "Low"
         case .high: "High"
         }
+    }
+}
+
+private struct SteeringOptionsKey: EnvironmentKey { static let defaultValue = SteeringOptions.fallback }
+
+extension EnvironmentValues {
+    /// The steering choices loaded from controls.json; the shell sets it, previews get `.fallback`.
+    var steeringOptions: SteeringOptions {
+        get { self[SteeringOptionsKey.self] }
+        set { self[SteeringOptionsKey.self] = newValue }
     }
 }
