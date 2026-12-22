@@ -1,4 +1,6 @@
 import Testing
+import CoreContracts
+import GameCore
 import RealityKit
 @testable import GameWorld
 
@@ -26,10 +28,25 @@ struct QualityTests {
         #expect(sun?.components[DirectionalLightComponent.Shadow.self] != nil)
     }
 
-    @Test func propRadiusScalesStreamer() {
-        let root = Entity()
-        _ = root
-        // Scale arithmetic only; streaming itself is covered in RunSessionTests.
-        #expect(QualitySettings(RenderQuality(tier: .low)).propRadiusScale * 250 == 150)
+    @Test func runSessionAppliesSetQuality() async throws {
+        let root = repoRoot()
+        let setup = RunSetup(mode: .freeRoam, sections: [SectionID("r1s1")], car: CarID("nippy"), ranked: false, seed: 1_406_001,
+                             gameClock: GameClock(weekday: 2, secondsSinceMidnight: 12 * 3600))
+        let session = try await RunSession.load(setup: setup, tuningSource: .directory(root.appending(path: "data/tuning")),
+                                                routeSource: .directory(root.appending(path: "data/routes")))
+        _ = WorldLook.attachLook(to: session.root, look: .london)
+        let sun = try #require(session.root.children.first { $0.name == "lookSun" })
+        let haze = try #require(session.root.children.first { $0.name == "lookHaze" })
+
+        session.setQuality(RenderQuality(tier: .low))
+        #expect(session.props.radiusScale == 0.6)
+        #expect(!haze.isEnabled)
+        let lowShadow = sun.components[DirectionalLightComponent.Shadow.self]
+        #expect(lowShadow == nil || lowShadow?.shadowProjection != DirectionalLightComponent.Shadow(shadowProjection: .automatic(maximumDistance: LookTuning.london.shadowDistanceMetres), depthBias: LookTuning.london.shadowDepthBias).shadowProjection)
+
+        session.setQuality(RenderQuality(tier: .high))
+        #expect(session.props.radiusScale == 1)
+        #expect(haze.isEnabled)
+        #expect(sun.components[DirectionalLightComponent.Shadow.self] != nil)
     }
 }
