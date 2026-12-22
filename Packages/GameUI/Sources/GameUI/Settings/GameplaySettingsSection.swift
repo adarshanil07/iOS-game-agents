@@ -21,7 +21,7 @@ struct GameplaySettingsSections: View {
         } header: { Text("Driving") } footer: {
             Text("Ranked runs ignore this and use the same assists for everyone.")
         }
-        Section("Steering") {
+        Section {
             Picker("Steering style", selection: schemeBinding) {
                 ForEach(schemeChoices, id: \.self) { Text(SteeringOptions.schemeName($0)).tag($0) }
             }
@@ -33,6 +33,8 @@ struct GameplaySettingsSections: View {
             .accessibilityLabel("Steering sensitivity")
             .accessibilityHint("Higher turns the wheel further for the same drag or tilt.")
             .accessibilityIdentifier("steeringSensitivityPicker")
+        } header: { Text("Steering") } footer: {
+            if !SteeringOptions.tiltAvailable { Text(SteeringOptions.tiltUnavailableNote) }
         }
         Section {
             Picker("Graphics quality", selection: graphicsBinding) {

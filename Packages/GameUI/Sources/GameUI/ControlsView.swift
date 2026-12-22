@@ -1,5 +1,12 @@
 // Owner: platform-ui-engineer. Drag-steer zone (left half) and GAS / BRAKE pedals (bottom right).
+import CoreContracts
 import SwiftUI
+#if canImport(CoreMotion) && os(iOS)
+import CoreMotion
+#endif
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Shared geometry for the button-steering pads so the HUD cluster can sit above them (T-132).
 enum SteerPadLayout {
@@ -18,6 +25,15 @@ enum SteerPadLayout {
 struct ControlsView: View {
     let model: RunViewModel
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.steeringOptions) private var steeringOptions
+    /// Replaced in tests and previews; the real sensor on device.
+    var motion: any MotionSource = CoreMotionSource()
+    /// Tilt drives steering only while a run is live: scheme is tilt, not paused, not over, app in the foreground.
+    private var tiltActive: Bool {
+        model.steeringScheme == "tilt" && motion.isAvailable && !model.isPaused && model.result == nil
+            && scenePhase == .active
+    }
 
     var body: some View {
         let pedals = model.tuning.controls.pedals
@@ -47,12 +63,14 @@ struct ControlsView: View {
                             .overlay { if highlight == "steerZone" { SteerHint(reduceMotion: reduceMotion) } }
                             .gesture(
                                 DragGesture(minimumDistance: 0)
-                                    .onChanged { model.drag($0.translation.width) }
-                                    .onEnded { _ in model.endDrag() }
+                                    .onChanged { if !tiltIsSteering { model.drag($0.translation.width) } }
+                                    .onEnded { _ in if !tiltIsSteering { model.endDrag() } }
                             )
                             .accessibilityElement()
-                            .accessibilityLabel("Steering area")
-                            .accessibilityHint("Swipe up or down to steer right or left. Centre releases the wheel.")
+                            .accessibilityLabel(tiltIsSteering ? "Steering by tilt" : "Steering area")
+                            .accessibilityHint(tiltIsSteering
+                                ? "Tilt the phone like a wheel. Swipe up or down to steer instead."
+                                : "Swipe up or down to steer right or left. Centre releases the wheel.")
                             .accessibilityValue(["Left", "Centre", "Right"][model.accessibilitySteer + 1])
                             .accessibilityAdjustableAction { direction in
                                 switch direction {
@@ -81,6 +99,78 @@ struct ControlsView: View {
             }
         }
         .accessibilityIdentifier("controls")
+        .task(id: tiltActive) { await runTilt() }
+    }
+
+    private var tiltIsSteering: Bool { model.steeringScheme == "tilt" && motion.isAvailable }
+
+    /// Reads motion while `tiltActive`; cancelled (and the sensor stopped) when it turns false or the view goes.
+    private func runTilt() async {
+        guard tiltActive else { return }
+        let t = steeringOptions.tilt
+        var tilt = TiltSteering(config: .init(fullLockDegrees: t.fullLockRollDegrees, deadZoneDegrees: t.deadZoneDegrees,
+                                              smoothingSeconds: t.smoothingSeconds,
+                                              sensitivity: model.settings.values.steeringPreset.sensitivity))
+        let drag = InputProcessor.Config(model.tuning.controls, autoThrottle: false,
+                                         sensitivity: model.settings.values.steeringPreset.sensitivity)
+        for await sample in motion.samples() {
+            if Task.isCancelled { break }
+            let steer = tilt.update(sample, orientation: CoreMotionSource.interfaceOrientation())
+            // `steer` already includes sensitivity; the inverse undoes the processor's own sensitivity step.
+            model.drag(InputProcessor.dragPoints(forSteer: steer, config: drag))
+        }
+        model.endDrag()
+    }
+}
+
+/// The device's motion sensors. Real only on an iPhone or iPad; elsewhere `isAvailable` is false and tilt plays as
+/// drag. Core Motion device motion needs no permission and no Info.plist key (only raw sensor APIs behind the
+/// Motion and Fitness prompt do, and this does not use them).
+struct CoreMotionSource: MotionSource {
+    static var deviceHasMotion: Bool {
+        #if canImport(CoreMotion) && os(iOS)
+        CMMotionManager().isDeviceMotionAvailable
+        #else
+        false
+        #endif
+    }
+    var isAvailable: Bool { Self.deviceHasMotion }
+
+    @MainActor static func interfaceOrientation() -> TiltOrientation {
+        #if canImport(UIKit) && os(iOS)
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        switch scene?.effectiveGeometry.interfaceOrientation {
+        case .landscapeLeft: return .landscapeLeft
+        case .landscapeRight: return .landscapeRight
+        default: return .portrait
+        }
+        #else
+        .portrait
+        #endif
+    }
+
+    #if canImport(CoreMotion) && os(iOS)
+    /// CMMotionManager is thread-safe for start/stop but not marked Sendable; only start and stop are called from the
+    /// stream's termination handler.
+    private final class ManagerBox: @unchecked Sendable { let m = CMMotionManager() }
+    #endif
+
+    func samples() -> AsyncStream<MotionSample> {
+        #if canImport(CoreMotion) && os(iOS)
+        AsyncStream { continuation in
+            let manager = ManagerBox()
+            guard manager.m.isDeviceMotionAvailable else { continuation.finish(); return }
+            manager.m.deviceMotionUpdateInterval = 1.0 / 60.0
+            manager.m.startDeviceMotionUpdates(to: OperationQueue()) { motion, _ in
+                guard let m = motion else { return }
+                continuation.yield(MotionSample(gravityX: m.gravity.x, gravityY: m.gravity.y, gravityZ: m.gravity.z,
+                                                timestamp: m.timestamp))
+            }
+            continuation.onTermination = { _ in manager.m.stopDeviceMotionUpdates() }
+        }
+        #else
+        AsyncStream { $0.finish() }
+        #endif
     }
 }
 
