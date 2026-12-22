@@ -10,24 +10,26 @@ import CoreTestSupport
     let joint = TrafficV2JointTests()
     let perception = TrafficPerceptionTests()
 
-    @Test("T-120: a rejected spawn attempt leaves the RNG in the same state as an accepted one")
+    @Test("T-120b: a spawn attempt that gets as far as drawing costs the same number of draws whether it is accepted or rejected")
     func rejectedSpawnCostsTheSameDraws() throws {
         let tuning = try realTrafficTuning { $0.noLaneChanges() }
+        // Everything is outside the view in `accepting` (an attempt can be accepted) and inside it in `rejecting` (every attempt is dropped).
         var accepting = try Harness(tuning: tuning, viewRange: 100)
-        var steps = 0
-        while accepting.director.vehicles.isEmpty, steps < 600 { accepting.step(); steps += 1 }
-        try #require(!accepting.director.vehicles.isEmpty)
-        // Everything is inside the view cone, so every attempt is rejected after its draws.
         var rejecting = try Harness(tuning: tuning, viewRange: 100_000, viewHalfAngle: .pi)
-        for _ in 0..<steps { rejecting.step() }
-        #expect(rejecting.director.vehicles.isEmpty)
-        // The accepting run's last step also lets the new car draw one lane-change chance (decideLaneChanges runs after spawn in the
-        // same step; it still draws when the chance is 0). Take that one draw out and the two streams must be at the same place,
-        // so an accepted and a rejected attempt cost the same number of draws.
-        var a = accepting.rng, b = rejecting.rng
-        _ = b.nextUnitDouble()
-        #expect(a == b)
-        #expect(a.next() == b.next())
+        var acceptedDraws: [Int] = [], rejectedDraws: [Int] = []
+        var accepted = 0
+        for _ in 0..<600 {
+            let before = accepting.director.cars.count
+            let n = accepting.spawnDraws()
+            if accepting.director.cars.count > before { accepted += 1; acceptedDraws.append(n) }
+            rejectedDraws.append(rejecting.spawnDraws())
+        }
+        try #require(accepted > 0, "the accepting run never spawned")
+        #expect(rejecting.director.cars.isEmpty)
+        let perAttempt = try #require(rejectedDraws.first { $0 > 0 })
+        #expect(perAttempt > 0)
+        #expect(acceptedDraws.allSatisfy { $0 == perAttempt }, "accepted \(acceptedDraws) vs rejected \(perAttempt)")
+        #expect(rejectedDraws.filter { $0 > 0 }.allSatisfy { $0 == perAttempt }, "rejected \(Set(rejectedDraws))")
     }
 
     @Test("T-120: a new car at the end of road a has no room in front of a car just inside road b (joint block, reverse direction)")

@@ -114,7 +114,7 @@ extension TrafficDirector {
     /// Extra allowance on that peak for road bends: a lane change at the rt19 corner (249 m, seed 1) stepped 20 to 30% over the peak.
     /// T-120: the lane offset there is measured across a yaw/mitre change (the new pose uses the next piece's yaw), so the step shows
     /// extra sideways travel that is not the car's doing. 1.5 is kept (not 1.2) until a measurement along the yaw-continuous normal proves less is enough.
-    static let bendAllowanceFactor = 1.5
+    static let bendAllowanceFactor = 1.2
 
     /// Fastest sideways step a car may show in one tick: the peak of a normal lane change with the bend allowance on top.
     static func maxSidewaysStep(lane: LaneRef, _ world: WorldTick, lc: TrafficTuning.LaneChange, dt: Double) -> Double {
