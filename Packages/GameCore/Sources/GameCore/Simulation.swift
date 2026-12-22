@@ -127,8 +127,10 @@ public struct Simulation: GameSimulation {
 
     public mutating func quit() -> [GameEvent] {
         guard case .ended = state.phase else {
+            var events: [GameEvent] = []
+            closeDrift(.lost, events: &events)
             state.phase = .ended(.quit)
-            return [.ended(makeResult(.quit))]
+            return events + [.ended(makeResult(.quit))]
         }
         return []
     }

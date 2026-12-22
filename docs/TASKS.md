@@ -849,7 +849,7 @@ acceptance:
 - Name audit clean; security-compliance approves licences
 
 ## T-112 Name audit scans image metadata only (blocks next TestFlight verify)
-owner: release-manager · status: todo
+owner: release-manager · status: done
 paths: the Audit.swift used by scripts/testflight.sh and its tests, scripts/testflight.sh (allowlist clause only)
 depends: T-106
 spec: docs/reports/T-106-security-compliance.md F1
@@ -920,7 +920,7 @@ acceptance:
 - CreditsUITests, SliceFlowTests and PauseUITests pass 5 gate runs in a row with another build running
 
 ## T-114 Remaining UI tests launch past the splash
-owner: platform-ui-engineer (screens) + UITests · status: doing
+owner: platform-ui-engineer (screens) + UITests · status: done
 paths: UITests/SliceQAUITests.swift, UITests/DeviceCheckQAUITests.swift, UITests/LaunchSmokeTests.swift, UITests/UITestHelpers.swift (move helpers out of PauseUITests.swift; folder-synced group, check that no xcodeproj edit is needed)
 depends: T-113
 spec: docs/reports/T-113-platform-ui-engineer.md
@@ -1000,7 +1000,7 @@ acceptance:
 - T-098 review shoulds: surface(at:) line bands use the mitred offset (RoadGraph+Surface.swift:114,148); junction height/normal checked for sloped junctions (:60-70); test for the barrier normal when the car is exactly on the line (RoadGraphBuilder+V2.swift:70-72).
 
 ## T-119 BUG-T098b-2: ending-lane driver held up to 5.6 s at the 3.8 km lane drop (medium)
-owner: game-designer (ruling) then gameplay-engineer (TrafficAI) · status: todo
+owner: game-designer (ruling) then gameplay-engineer (TrafficAI) · status: done
 paths: docs/GDD.md (ruling), Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/GameCoreTests/TrafficFairMerge*
 depends: T-098, T-101
 spec: docs/reports/T-098b-qa-engineer.md §2
@@ -1011,7 +1011,7 @@ acceptance:
 - STATUS 2026-12-21: mostly resolved by T-118. 46/48 seeds are held at most 3.8 s. The open item is BUG-T119-1 (low): seeds 11329 (4.2 s) and 13795 (4.4 s), kept as withKnownIssue. The designer rules on 4.5 s vs a TrafficAI fix (docs/reports/T-119-qa-engineer.md).
 
 ## T-101 Traffic on v2 roads: junction polygons, roundabout entry/exit, merges on new lanes
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, docs/reports/T-101-gameplay-engineer.md
 depends: T-098
 spec: docs/reports/T-092-technical-architect.md §5 (T-101); docs/GDD.md traffic section
@@ -1042,7 +1042,7 @@ acceptance:
 - The T-101 report says roundabout give-way is DEFERRED: traffic is on the route and opposing carriageways only (R-SIDE-3), and junction(at:) is not on RoadQuerying.
 
 ## T-121 Run wiring: callers use geometryOrThrow; IBL reaches streamed props and tiles
-owner: performance-engineer · status: doing
+owner: performance-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Run/**, Packages/GameWorld/Sources/GameWorld/Preview/WorldPreviewModel.swift
 depends: T-107, T-116
 spec: docs/reports/T-116-gameplay-engineer.md, docs/reports/T-107-gameplay-engineer.md
@@ -1063,7 +1063,7 @@ acceptance:
 - All additive and source-compatible. Existing consumers compile unchanged, or the architect updates the call sites listed in the report.
 
 ## T-123 Car models: 3 player cars + 7 traffic types (ART_STYLE M3-B1)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/cars/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Vehicles/**, Packages/WorldAssets/Sources/WorldAssets/Resources/manifest.json (Vehicles entry only), docs/CREDITS.md (rows for this task), docs/reports/T-123-art-audio.md, docs/reports/screens/T-123-*.png
 depends: T-117
 spec: docs/ART_STYLE.md §5 M3-B1, §4 budgets, palette
@@ -1074,7 +1074,7 @@ acceptance:
 - WorldAssetsTests pass. A contact-sheet render is saved. security-compliance approves.
 
 ## T-103 Gameplay depth: drift and near-miss scoring, kerb/surface penalties, HUD gear/rpm/drift
-owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: doing
+owner: gameplay-engineer (GameCore) then platform-ui-engineer (HUD) · status: done
 paths: Packages/GameCore/Sources/GameCore/Scoring/**, Packages/GameCore/Tests/GameCoreTests/Scoring*, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (redlineRpm pass-through only, agreed with performance-engineer), then Packages/GameUI/Sources/GameUI/HUD/**
 depends: T-122
 spec: docs/GDD.md §12 (M2 scoring), docs/reports/T-122-technical-architect.md (C8, C12)
@@ -1095,7 +1095,7 @@ acceptance:
 - A screenshot is saved.
 
 ## T-124 Wire the new car models: vehicle map, wheel spin and steer, lamps, body pitch/roll (T-109 scope)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Vehicles/** (new; VehicleSync moves here with performance-engineer's agreement), Packages/GameWorld/Sources/GameWorld/**/SceneModels.swift, Packages/GameWorld/Tests/GameWorldTests/Vehicle*
 depends: T-123, T-122
 spec: docs/reports/T-123-art-audio.md (wiring), docs/reports/T-092-technical-architect.md T-109, C11 BodyAttitude
@@ -1128,7 +1128,7 @@ acceptance:
   - a NaN/1e308 input test.
 
 ## T-127 Make the traffic step-time perf tests robust to machine load
-owner: qa-engineer · status: doing
+owner: qa-engineer · status: done
 paths: Packages/GameCore/Tests/TrafficAITests/TrafficFollowUpTests.swift, Packages/GameCore/Tests/TrafficAITests/TrafficDeterminismTests.swift, docs/reports/T-127-qa-engineer.md
 depends: -
 spec: D-A20 (timing tests), docs/LESSONS.md
@@ -1145,3 +1145,33 @@ acceptance:
 - The HUD shows the current gear, an rpm bar from rpmFraction (with a redline zone), and the live drift score while drifting (banked or lost feedback when the drift ends).
 - VoiceOver labels are present. Reduce Motion is respected. No per-frame allocations in the views.
 - A screenshot is saved (taken later, in the gate phase, if the disk is tight).
+
+## T-128 Tilt steering (CoreMotion)
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/{InputProcessor,ControlsView}.swift, Packages/GameUI/Sources/GameUI/Settings/SteeringOptions.swift, Packages/GameUI/Tests/GameUITests/Input*
+depends: T-126
+spec: data/tuning/controls.json `tilt`; docs/GDD.md controls
+acceptance:
+- Tilt drives steering through CoreMotion only while a run is active. It stops on pause and in the background. A missing gyro falls back to drag. "Tilt" goes back into the picker.
+- No new permission prompt: Core Motion device motion needs none on iOS. Security confirms.
+
+## T-129 Move the device-tier heuristic and the sensitivity range into tuning
+owner: game-designer (keys) then platform-ui-engineer · status: todo
+paths: data/tuning/controls.json, data/tuning/graphics.json (new, designer), Packages/GameUI/Sources/GameUI/Settings/QualityApplier.swift, Packages/GameUI/Sources/GameUI/InputProcessor.swift, Packages/GameServices/Sources/GameServices/Saves/SaveSupport.swift
+depends: T-126
+acceptance:
+- sensitivityRange and the device-tier rule (an allowlist by device model, with a memory fallback) come from tuning. There is one source shared by InputProcessor and SaveRepair.
+
+## T-120b Traffic: the measured items left over from T-120 (they need a build)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/Traffic*
+depends: T-120
+spec: docs/reports/T-120-gameplay-engineer.md, D-P24
+acceptance:
+- rt19 249 m lateral offset: measure along the yaw-continuous lane normal. Put the sideways allowance back to 1.2, or justify 1.5 with the cause written down. The merge test then passes without relying on the maxSidewaysStep change.
+- Seed 777 is root-caused and either fixed or kept as withKnownIssue with the cause (D-P24).
+- Replay and traffic fixtures checked after the escape-visibility spawn drops (regenerate them if they shifted, with a note).
+- Make the T-120 RNG-invariant test sturdier: count draws with a counting RNG around only the spawn call (review of 857f769).
+- Review shoulds:
+  - trim the 0.25 and 0.75 sweep to about 5 seeds;
+  - the r1s1 stall rule excludes legitimate signal and yield queues.

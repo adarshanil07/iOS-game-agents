@@ -59,7 +59,9 @@
     "openStretchMetresMax": 220,
     "threadGapMinMetres": 2.8,
     "heavyVehiclesLeftLaneShare": 0.85,
-    "middleLaneHoggerShare": 0.10
+    "middleLaneHoggerShare": 0.10,
+    "deadLaneSpawnFraction": 0.5,
+    "_deadLaneSpawnFractionNote": "Fraction 0..1 of a lane's length, measured back from where the lane ends, inside which a newly spawned traffic car is placed in the continuing lane instead of the ending lane. Chosen in T-101: at 0.5 all 13 test seeds hold the player for at most 3.33 s, inside the 4.5 s fair-merge bound (D-P21); 1.0 was too strict. 0.25 and 0.75 are measured in T-120."
   },
   "predictabilityM2": {
     "_scope": "M2",

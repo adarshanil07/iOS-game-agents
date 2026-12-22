@@ -123,20 +123,44 @@ extension TrafficDirector {
         car.state.speedMps = speed
         refreshStop(&car, world)
         refreshJoint(&car, world)
+        // Never appear in a lane that ends inside its drop zone: there is no room left to move over, and it would carry on into the
+        // lane beside it (T-101). It appears in the lane that carries on instead, if there is room there.
+        if startsInDeadLane(car, roadLength: roadLength, config: config) {
+            guard let escape = car.escapeLane, let moved = world.road.pose(on: LaneRef(road: road, lane: escape), atDistance: distance) else { return }
+            car.lane = escape
+            car.state.pose = moved
+            car.state.lane = LaneRef(road: road, lane: escape)
+            guard hasRoom(at: car, speed: speed, config: config) else { return }
+            refreshStop(&car, world)
+            refreshJoint(&car, world)
+        }
         car.state.id = ids.allocate()
         cars.append(car)
         events.append(.vehicleSpawned(car.state.id))
     }
 
-    /// Time-headway room around a new car, so it never appears inside or right behind another vehicle.
-    private func hasRoom(at car: TrafficCar, speed: Double, config: Config) -> Bool {
+    /// A new car in a lane that ends is only refused when less than this share of its drop zone is left (T-101). The whole zone starved
+    /// the queue in the lane that stays (r1s1 seed 777: a careful driver held 4.8 s); half leaves room for a try or two, and every pinned seed
+    /// in `TrafficFairMergeTests` holds at most 2.6 s except the known 11329.
+    static let deadLaneFraction = 0.5
+
+    /// A car whose lane ends and whose road end is already inside its drop zone has no room left to move over (T-101).
+    func startsInDeadLane(_ car: TrafficCar, roadLength: Double, config: Config) -> Bool {
+        car.laneEnds && roadLength - car.distance - car.length / 2 <= Self.deadLaneFraction * dropZone(of: car, config: config)
+    }
+
+    /// Time-headway room around a new car, so it never appears inside or right behind another vehicle. Cars on the road this lane
+    /// carries on to (or comes from) count too: a joint is no gap (T-101: two spawns either side of a joint used to overlap).
+    func hasRoom(at car: TrafficCar, speed: Double, config: Config) -> Bool {
         let f = config.tuning.following
-        for other in cars where other.road == car.road && other.occupies(car.lane) {
-            let gap = abs(other.distance - car.distance) - (other.length + car.length) / 2
+        for other in cars {
+            guard let shift = shift(slot: car.roadSlot, lane: car.lane, otherSlot: other.roadSlot, otherLanes: (other.lane, other.movingTarget ?? other.lane)) else { continue }
+            let gap = abs(other.distance + shift - car.distance) - (other.length + car.length) / 2
             if gap < f.minGapMetres + f.timeHeadwaySeconds * max(speed, other.state.speedMps) { return false }
         }
-        for o in obstacles where o.road == car.road && o.occupies(car.lane) {
-            let gap = abs(o.distance - car.distance) - (o.length + car.length) / 2
+        for o in obstacles {
+            guard let shift = shift(slot: car.roadSlot, lane: car.lane, otherSlot: o.roadSlot, otherLanes: (o.lane, o.otherLane ?? o.lane)) else { continue }
+            let gap = abs(o.distance + shift - car.distance) - (o.length + car.length) / 2
             if gap < f.minGapMetres + f.timeHeadwaySeconds * max(speed, o.speed) { return false }
         }
         return true

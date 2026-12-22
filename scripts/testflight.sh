@@ -213,14 +213,14 @@ verify_app() { # $1 = .app path, $2 = expected build
   elif [[ $arc -ne 1 ]]; then bad "name audit could not run (exit $arc); see build/testflight/name-audit.log"
   else
     # Accepted false positives, anchored to exact app paths, by list entry NUMBER (never names):
-    #   entry 10: only in the main executable.  entry 11: the main executable, Assets.car, and .png files inside the app.
+    #   entry 10: only in the main executable.  entry 11: the main executable and Assets.car. Images are audited by metadata only, so no image is allowlisted.
     # Any other line (including an unknown log line, or a summary that does not match) fails.
     local line n p unexpected="" hitlines=0 summary=""
     while IFS= read -r line; do
       if [[ "$line" =~ ^BANNED\ NAME\ entry\ \#([0-9]+)\ in\ (.*)$ ]]; then
         n="${BASH_REMATCH[1]}"; p="${BASH_REMATCH[2]}"; hitlines=$((hitlines+1))
         if   [[ "$n" == 10 && "$p" == "$bin" ]]; then :
-        elif [[ "$n" == 11 && ( "$p" == "$bin" || "$p" == "$app/Assets.car" || ( "$p" == "$app/"* && "$p" == *.png && "$p" != *..* ) ) ]]; then :
+        elif [[ "$n" == 11 && ( "$p" == "$bin" || "$p" == "$app/Assets.car" ) ]]; then :
         else unexpected="$unexpected entry#$n in ${p#"$app"/};"; fi
       elif [[ "$line" =~ ^audit:\ [0-9]+\ files\ scanned\ against\ [0-9]+\ names,\ ([0-9]+)\ hits$ ]]; then summary="${BASH_REMATCH[1]}"
       else unexpected="$unexpected unrecognised log line;"; fi

@@ -66,3 +66,21 @@ Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 tur
 - ~09:00: the disk dropped to about 0.2 GB. Builds from 3 agents plus a gate filled it. The T-101 fix round stopped with uncommitted work, which I saved as WIP commit 3ba83ec. Its next step: measure merge holds at deadLaneFraction 0.5 over 13 seeds, delete ZZDebugTests.swift, then full swift test (see the T-101 report).
   Gate queue: T-103 (running) → T-104 → T-116 (third try) → T-127.
   T-124 (cars) and T-114 (pause) are still running. Do not start new builders until free space is above about 4 GB.
+- ~11:00: the user said "keep going". MERGED so far today: T-104, T-116.
+  Gate queue (serial, background shells): T-103 (running) → T-114 → T-124 → T-101 → T-127 (re-run; the first run had its macOS phase killed from outside).
+  Code-only agents (no builds because of the disk): T-103b HUD, T-126 settings wiring, T-121 run wiring/IBL. Queue their gates after T-127.
+  Then T-120 (traffic follow-ups, after T-101 merges), a combined gate on main, QA, then the archive for the user.
+- ~12:00: all code work is reviewed and approved; only gates are left. Queue (serial): T-103 (running) → T-114 → T-124 → T-101 → T-127 → T-121 → T-126. Logs are in the session scratchpad.
+  - T-126: settings wiring plus button steering, with security approved. Tilt is hidden (T-128).
+  - T-121: geometryOrThrow plus IBL receivers (D-P23).
+  - T-103b HUD has a must-fix pending: forward GameEvent.DriftEnd through RunViewModel. Start it after T-126 merges (shared file).
+  - New tasks: T-128 tilt, T-129 tuning for the tier and sensitivity.
+- ~14:40 PAUSED: the user is using the Mac. Nothing is running; no gate is queued (the waiting chains are gone).
+  Merged today: T-103, T-125, T-114, T-101 (closes T-119), T-127, T-121, T-123/T-124.
+  To resume, in order:
+  1. T-120 (worktree agent-adbef3ec881de4d4c): gate FAIL on 1 test, TrafficFollowUp120Tests.swift:25-26 (rejected vs accepted spawn RNG state differs). Needs a fix round: the test's assumption or a real draw-order bug.
+     Sweep results: deadLaneSpawnFraction 0.25 gives max hold 2.85 s, 0.5 gives 3.33 s (seed 777), 0.75 gives 2.17 s, with no hard contacts at any value. Designer to consider 0.75.
+  2. T-126 (worktree agent-a265fbf08721a5ea5, head 9ade393, test compile errors fixed): re-gate.
+  3. T-112 (worktree agent-a0901f4cdad0a0f6c, b55c155; code review and security approve): run `swift test --package-path tools/MapPipeline` once, then merge.
+  4. T-103b (worktree agent-a9224adbbe004b7bc): must forward GameEvent.DriftEnd through RunViewModel after T-126 merges; review items are in the earlier notes.
+  5. Combined gate on main, QA pass with screenshots (including a lit prop for T-121), then the archive for the user's TestFlight upload.
