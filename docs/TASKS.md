@@ -1204,3 +1204,11 @@ acceptance:
 - Drag mode layout is unchanged.
 - The pads stay large and reachable by the left thumb, and the pedals (right side) are unchanged.
 - Screenshot docs/reports/screens/T-132-button-steering.png.
+
+## T-133 Button-mode HUD at the largest control scale and Dynamic Type (T-132 review shoulds)
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/{ControlsView,HUDViews}.swift, Packages/GameUI/Tests/GameUITests/{Controls*,HUD*}
+depends: T-132
+acceptance:
+- At control scale 1.4 and 375 pt landscape height with a two-line message, the lifted cluster does not overlap the message slot. Cap the cluster's scale in button mode, or clamp the message slot.
+- The pads' bottom padding uses SteerPadLayout (ControlsView.swift:37), and a test compares the real cluster-plus-clearance against the message slot's bottom.
