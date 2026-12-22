@@ -1193,3 +1193,14 @@ acceptance:
 - AVAudioEngine setup (outputNode, start) runs off the launch path, or is deferred and retried. An RPC timeout or start failure leaves the game silent but running, never SIGABRT.
   Evidence: 8 simulator crash reports, 2026-12-22 00:22-00:27, AVAudioEngineImpl::GetOutputNode -> AURemoteIO::Cleanup -> _ReportRPCTimeout.
 - A test with a fake engine that throws on start: the audio service reports unavailable, and the app flow continues.
+
+## T-132 M2-BUG-A: button-steering pads cover the speedometer, limit sign and gear
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameUI/Sources/GameUI/{ControlsView,HUDViews}.swift, Packages/GameUI/Tests/GameUITests/{HUD*,Controls*}, UITests/M2QAPassUITests.swift (screenshot only)
+depends: T-126, T-103b
+spec: docs/reports/M2-qa-report.md (M2-BUG-A), screenshot docs/reports/screens/M2-T-126-button-steering.png
+acceptance:
+- In buttonSteer mode, no HUD element (speedometer, limit sign, gear, rev bar) overlaps the LEFT/RIGHT pads or their hit areas, on iPhone 17 and the smallest supported iPhone, in landscape and with the largest Dynamic Type the HUD supports.
+- Drag mode layout is unchanged.
+- The pads stay large and reachable by the left thumb, and the pedals (right side) are unchanged.
+- Screenshot docs/reports/screens/T-132-button-steering.png.
