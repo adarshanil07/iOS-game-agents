@@ -1239,3 +1239,21 @@ spec: docs/reports/M2-qa-report.md M2-BUG-C; CoreContracts C11 render quality
 acceptance:
 - Low turns off or reduces shadows, haze and prop density, and lowers the render scale. High turns them on. Applying mid-run takes effect within 1 s.
 - Paired screenshots show a visible difference, with frame-time numbers for both.
+
+## T-137 Name audit: parse Radiance .hdr (scan the header, skip the RLE pixel data)
+owner: release-manager · status: done
+paths: tools/MapPipeline/Sources/MapPipelineCore/Audit.swift, tools/MapPipeline/Tests/MapPipelineCoreTests/ImageMetadataAuditTests.swift
+spec: docs/reports/M2-hdr-audit-security.md (7 tests specified); same rules as T-112
+acceptance:
+- The Radiance header and any trailing bytes are scanned; RLE scanlines are not. A malformed file is scanned raw.
+- The M2 build's sky_clear.hdr no longer hits, and a header comment containing the placeholder word does hit.
+- code-reviewer and security-compliance approve.
+
+## T-137b Name audit: look inside USDZ (zip) entries and use the image parsers on embedded images
+owner: release-manager · status: done
+paths: tools/MapPipeline/Sources/MapPipelineCore/Audit.swift, tools/MapPipeline/Tests/MapPipelineCoreTests/ImageMetadataAuditTests.swift
+depends: T-137
+spec: T-134 security review: 88 raw 2-character hits inside JPEG scan data that the USDZ files embed byte for byte. A raw scan of .usdz would fail testflight.sh for M3.
+acceptance:
+- The USDZ (stored zip) is walked by its central directory. Embedded JPEG, PNG, KTX and HDR files go through the metadata parsers; USDA/USDC text and other entries are scanned raw. Malformed zips are scanned raw, and entry counts and sizes are bounded.
+- The T-134 building USDZ files give 0 hits. A placeholder word in a USDA customLayerData inside a USDZ is caught.
