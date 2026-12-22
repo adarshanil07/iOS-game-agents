@@ -1,0 +1,2 @@
+# T-132 (platform-ui-engineer)
+In buttonSteer mode the speed, limit, gear and rev cluster is padded up by `SteerPadLayout.clusterBottomClearance` (pad diameter + bottom padding + 8 pt), so it stacks above the LEFT/RIGHT pads in the left column. Pads and pedals are unchanged; drag mode adds 0 padding. Test: ControlsLayoutTests (all size scales, 375 pt landscape height). Screenshot: screens/T-132-button-steering.png (iPhone 17, rotated upright). Not checked: largest Dynamic Type and the smallest iPhone were not run on the simulator.

@@ -1,6 +1,17 @@
 // Owner: platform-ui-engineer. Drag-steer zone (left half) and GAS / BRAKE pedals (bottom right).
 import SwiftUI
 
+/// Shared geometry for the button-steering pads so the HUD cluster can sit above them (T-132).
+enum SteerPadLayout {
+    static func padDiameter(pedals: ControlsTuning.Pedals, scale: Double) -> Double {
+        max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints)
+    }
+    /// Height from the bottom of the HUD area that the pads (plus their bottom padding and a gap) occupy.
+    static func clusterBottomClearance(pedals: ControlsTuning.Pedals, scale: Double) -> Double {
+        padDiameter(pedals: pedals, scale: scale) + pedals.safeAreaInsetPoints / 2 + 8
+    }
+}
+
 struct ControlsView: View {
     let model: RunViewModel
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -16,10 +27,10 @@ struct ControlsView: View {
                 if model.usesSteerButtons {
                     HStack(spacing: 16) {
                         SteerButton(title: "LEFT", icon: "arrow.left.circle.fill", direction: -1,
-                                    diameter: max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints),
+                                    diameter: SteerPadLayout.padDiameter(pedals: pedals, scale: scale),
                                     isPaused: model.isPaused, id: "steerLeft") { model.steerButton($0, held: $1) }
                         SteerButton(title: "RIGHT", icon: "arrow.right.circle.fill", direction: 1,
-                                    diameter: max(pedals.brakeDiameterPoints * scale, pedals.minHitTargetPoints),
+                                    diameter: SteerPadLayout.padDiameter(pedals: pedals, scale: scale),
                                     isPaused: model.isPaused, id: "steerRight") { model.steerButton($0, held: $1) }
                     }
                     .padding(.leading, inset)

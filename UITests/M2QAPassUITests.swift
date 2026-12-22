@@ -144,6 +144,7 @@ final class M2QAPassUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         print("QA-M2 steer buttons: left=\(app.buttons["Steer left"].exists) right=\(app.buttons["Steer right"].exists)")
         shot("T-126-button-steering")
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: shotsDir.appendingPathComponent("T-132-button-steering.png"))
         let gas = app.buttons["Gas pedal"]
         gas.press(forDuration: 3)
         shot("hold-gas-3s")
