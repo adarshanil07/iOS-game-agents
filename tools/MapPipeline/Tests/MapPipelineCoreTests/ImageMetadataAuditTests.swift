@@ -84,6 +84,19 @@ import Testing
         #expect(try audit(Data(d), name: "z.png").hits.count == 1)
     }
 
+    @Test func pngCompressedTextWithChecksumTrailerHasNoFalseHit() throws {
+        let plain = Data("about nothing in particular".utf8)
+        let deflated = try (plain as NSData).compressed(using: .zlib) as Data
+        let z: [UInt8] = Array("Comment".utf8) + [0, 0, 0x78, 0x9C] + deflated + [0x12, 0x34, 0x56, 0x78]   // Adler-32 style trailer
+        var d: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] + Self.chunk("IHDR", [UInt8](repeating: 0, count: 13))
+        d += Self.chunk("zTXt", z) + Self.chunk("IEND", [])
+        #expect(try audit(Data(d), name: "z2.png").hits.isEmpty)
+        let hit = Data("about \(Self.word)".utf8)
+        let z3: [UInt8] = Array("Comment".utf8) + [0, 0, 0x78, 0x9C] + (try (hit as NSData).compressed(using: .zlib) as Data) + [0x12, 0x34, 0x56, 0x78]
+        let d3: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] + Self.chunk("IHDR", [UInt8](repeating: 0, count: 13)) + Self.chunk("zTXt", z3) + Self.chunk("IEND", [])
+        #expect(try audit(Data(d3), name: "z3.png").hits.count == 1)
+    }
+
     static let ktx2Id: [UInt8] = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]
     static let ktx1Id: [UInt8] = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]
 
@@ -268,11 +281,11 @@ extension ImageMetadataAuditTests {
     }
 
     /// Zip builder with deflated entries and an EOCD comment. Deflated entries use real compression.
-    static func zipX(_ files: [(String, Data, Bool)], comment: [UInt8] = []) -> [UInt8] {
+    static func zipX(_ files: [(String, Data, Bool)], comment: [UInt8] = [], afterDeflate: [UInt8] = []) -> [UInt8] {
         var out: [UInt8] = [], cd: [UInt8] = []
         for (name, data, deflate) in files {
             let n = Array(name.utf8), u = [UInt8](data)
-            let d = deflate ? compress(u) : u
+            let d = deflate ? compress(u) + afterDeflate : u
             let m = deflate ? 8 : 0
             cd += [0x50, 0x4B, 0x01, 0x02] + zle16(20) + zle16(20) + zle16(0) + zle16(m) + zle16(0) + zle16(0) + zle32(0)
                 + zle32(d.count) + zle32(u.count) + zle16(n.count) + zle16(0) + zle16(0) + zle16(0) + zle16(0) + zle32(0) + zle32(out.count) + n
@@ -344,6 +357,15 @@ extension ImageMetadataAuditTests {
         #expect(try audit(Data(z), name: "d.usdz").hits.count == 1)
         let clean = Self.zipX([("a.usda", Data("#usda 1.0\n".utf8), true)])
         #expect(try audit(Data(clean), name: "d2.usdz").hits.isEmpty)
+    }
+
+    @Test func deflatedEntryTrailingBytesAfterStreamEndAreCaught() throws {
+        let body = Data("#usda 1.0\n".utf8)
+        let z = Self.zipX([("a.usda", body, true)], afterDeflate: Array("..\(Self.word)..".utf8))
+        #expect(!Self.contains(z, "#usda"))
+        #expect(try audit(Data(z), name: "t.usdz").hits.count == 1)
+        let clean = Self.zipX([("a.usda", body, true)], afterDeflate: [1, 2, 3, 4])
+        #expect(try audit(Data(clean), name: "t2.usdz").hits.isEmpty)
     }
 
     @Test func overlappingEntriesFallBackToRaw() throws {

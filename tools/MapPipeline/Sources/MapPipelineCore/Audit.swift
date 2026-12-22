@@ -368,7 +368,9 @@ enum ImageMetadata {
                 if let plain = inflate([0, 0] + body, cap: min(inflateCap * 4, budget)) {
                     budget -= plain.count
                     let shown: [UInt8] = recurse ? [UInt8](auditableBytes(of: Data(plain), inflateCap: inflateCap, depth: depth + 1)) : plain
-                    out += sep + shown
+                    // The decoder buffers its input, so it cannot say where the stream ended. The entry's raw bytes
+                    // are scanned too, which keeps anything placed after the deflate end (inside the declared size) visible.
+                    out += sep + shown + sep + body
                 } else { out += sep + body }
             } else {
                 let shown: [UInt8] = recurse ? [UInt8](auditableBytes(of: Data(body), inflateCap: inflateCap, depth: depth + 1)) : body
