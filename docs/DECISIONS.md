@@ -176,3 +176,14 @@ A small, sanctioned cross-path edit: geometryOrThrow throws `.incomplete` when g
 
 ## D-P24 Seed 777 outer-lane scrape (2026-12-21, producer)
 The harmless-scrape bound stays at 1.5 m/s. T-120 looks for the root cause after the escape-pose isVisible fix. If the scrape can't be fixed without hurting the fair-merge holds, the withKnownIssue stays for M2, with the measured speed recorded, and goes back to the balancer in M3.
+
+## D-P25 Overnight: finish M2, freeze it, then start M3 (2026-12-22, user instruction)
+The user said: "go full automatic mode until M2 and even after that start M3 ... so that when I wake up even if M3 isn't done M2 can be used."
+- When M2 passes the combined gate and QA: tag `m2` and create the branch `release/m2`. The release-manager builds the archive from `release/m2` into ~/LondonDrive-archives/ (no upload; the user uploads).
+- M3 work goes on main afterwards. `release/m2` is never touched by M3, so the user always has a usable M2.
+- docs/HANDOFF.md opens with "M2 READY" and the upload steps.
+
+## D-P26 UI tests run with silent audio (2026-12-22, producer)
+From about 00:20 the simulator's shared audio server on this Mac stalled. AVAudioEngine.mainMixerNode then aborted the app through an RPC timeout, both on main and off main, and every UI test crashed, including on main's code. Restarting the simulator did not clear it.
+Decision: UI tests (`-uiFreshSave`) use a no-op SilentFeelAudio. UI tests do not assert on audio. Audio stays covered by GameServicesTests and by the device check in QA.
+Risk on real devices: an audio-server stall would still abort, because the RPC timeout cannot be caught. T-131 moved the risk off the launch path and off main, and QA checks on device before release.

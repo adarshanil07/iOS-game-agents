@@ -1107,7 +1107,7 @@ acceptance:
 - Draw calls stay ≤150 at every preset. Screenshots T-124-*.png show no HUD.
 
 ## T-126 Wire settings into the live game: save limits from controls.json, graphics quality, steering sensitivity
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: App/**, Packages/GameUI/Sources/GameUI/{RunViewModel,RootView,GameConfig,InputProcessor}.swift, Packages/GameUI/Tests/GameUITests/{Settings*,Input*,Run*}
 depends: T-104, T-114
 spec: docs/reports/T-104-platform-ui-engineer.md (NOTES: not wired)
@@ -1137,7 +1137,7 @@ acceptance:
 - They fail in 0 of 3 swift test runs while a parallel `swift build` runs.
 
 ## T-103b HUD: gear, rev bar, drift score
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/{HUDViews,HUDFormatting}.swift, Packages/GameUI/Tests/GameUITests/HUD*
 depends: T-103 (GameCore), T-122
 spec: docs/GDD.md §12.5.1 and the HUD section; CoreContracts HUD.swift (C12)
@@ -1175,3 +1175,21 @@ acceptance:
 - Review shoulds:
   - trim the 0.25 and 0.75 sweep to about 5 seeds;
   - the r1s1 stall rule excludes legitimate signal and yield queues.
+
+## T-130 HUD drift-pill follow-ups (T-103b review)
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/{HUDViews,RunViewModel}.swift, Packages/GameUI/Tests/GameUITests/{Feedback*,HUD*}
+depends: T-103b
+acceptance:
+- A test covers a drift end and .ended arriving in one batch.
+- onAppear does not replay a stale flash after the HUD is rebuilt on pause (clear or age-check lastDriftEnd).
+- Two announcements in one frame (drift end plus "Finished") are queued, not cut off.
+
+## T-131 Audio start-up must not abort when the audio server is slow
+owner: platform-ui-engineer · status: done
+paths: Packages/GameServices/Sources/GameServices/Feel/FeelOutputs.swift (the audio code lives here; there is no Audio/ folder), Packages/GameServices/Tests/GameServicesTests/Audio*
+spec: docs/ARCHITECTURE.md (audio service)
+acceptance:
+- AVAudioEngine setup (outputNode, start) runs off the launch path, or is deferred and retried. An RPC timeout or start failure leaves the game silent but running, never SIGABRT.
+  Evidence: 8 simulator crash reports, 2026-12-22 00:22-00:27, AVAudioEngineImpl::GetOutputNode -> AURemoteIO::Cleanup -> _ReportRPCTimeout.
+- A test with a fake engine that throws on start: the audio service reports unavailable, and the app flow continues.

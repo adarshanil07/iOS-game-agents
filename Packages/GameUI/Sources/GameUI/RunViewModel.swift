@@ -17,6 +17,12 @@ public struct RunSummary: Equatable, Sendable {
     public var notCounted: Bool
 }
 
+/// A drift end with a serial number so repeats are distinguishable.
+public struct DriftEndNotice: Equatable, Sendable {
+    public var serial: Int
+    public var end: GameEvent.DriftEnd
+}
+
 @MainActor @Observable
 public final class RunViewModel: GameEventObserver {
     public let session: any RunSessionDriving
@@ -56,6 +62,10 @@ public final class RunViewModel: GameEventObserver {
     public private(set) var showsFinishBanner = false
     @ObservationIgnored private var messageRemaining = 0.0
     @ObservationIgnored private var messageSerial = 0
+    /// The most recent drift end, forwarded from `GameEvent.driftEnded`. The serial rises on every event so two
+    /// identical drift ends in a row still change the value and fire the pill's flash.
+    public private(set) var lastDriftEnd: DriftEndNotice?
+    @ObservationIgnored private var driftEndSerial = 0
     var holdsOverlays: Bool { holdMessages }
     /// Screenshots only: keep the message on screen. Read once at creation, not every frame.
     #if DEBUG
@@ -76,17 +86,67 @@ public final class RunViewModel: GameEventObserver {
     /// VoiceOver / Switch Control steering: -1 left, 0 centre, 1 right. Held until changed or released.
     public private(set) var accessibilitySteer = 0
 
+    /// Rendering inputs QualityApplier needs besides the setting. Read-only to views, so unobserved.
+    @ObservationIgnored public var deviceTier: RenderQuality.Tier
+    @ObservationIgnored public private(set) var thermalDowngrade = false
+    @ObservationIgnored public private(set) var systemReduceMotion = false
+    @ObservationIgnored public private(set) var appliedQuality: RenderQuality?
+    /// Replaced in tests.
+    @ObservationIgnored var thermalState: () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState }
+    @ObservationIgnored private var thermalPollRemaining = 0.0
+    private static let thermalPollSeconds = 1.0
+
     /// `core` is needed to apply results to the save; without it (previews, input tests) a run changes nothing.
     public init(session: any RunSessionDriving, tuning: UITuning, settings: SettingsModel, tutorialEnabled: Bool,
-                core: CoreTuning? = nil, feel: (any FeelPlaying)? = nil, firstRun: Bool = false) {
-        self.firstRun = firstRun
+                core: CoreTuning? = nil, feel: (any FeelPlaying)? = nil, firstRun: Bool = false,
+                deviceTier: RenderQuality.Tier = QualityApplier.detectDeviceTier()) {
+        self.firstRun = firstRun; self.deviceTier = deviceTier
         self.session = session; self.tuning = tuning; self.settings = settings; self.core = core; self.feel = feel
-        processor = InputProcessor(config: .init(tuning.controls, autoThrottle: tuning.controls.autoThrottle.defaultOn))
+        processor = InputProcessor(config: .init(tuning.controls, autoThrottle: tuning.controls.autoThrottle.defaultOn,
+                                                 sensitivity: settings.values.steeringPreset.sensitivity))
         var t = TutorialController(tuning: tuning.tutorial)
         if !tutorialEnabled { t.skip() }
         storedTutorial = t
         lastPenaltySeconds = session.hud.penaltySeconds
         session.addObserver(self)
+        refreshQuality()   // run start
+    }
+
+    // MARK: Graphics quality (rendering only; the simulation never sees it)
+
+    /// Resolves the saved setting, thermal tier and Reduce Motion into a `RenderQuality` and hands it to the session
+    /// when it differs from what the session already has. Call at run start and when any of the three changes.
+    public func refreshQuality() {
+        let q = QualityApplier.quality(for: settings.values, deviceTier: deviceTier, thermalDowngrade: thermalDowngrade,
+                                       systemReduceMotion: systemReduceMotion)
+        guard q != appliedQuality else { return }
+        appliedQuality = q
+        session.setQuality(q)
+    }
+
+    /// The system Reduce Motion switch changed (the view reads it from the environment).
+    public func setSystemReduceMotion(_ on: Bool) {
+        guard on != systemReduceMotion else { return }
+        systemReduceMotion = on
+        refreshQuality()
+    }
+
+    /// Serious or critical heat lowers the tier; it returns only at nominal, so it does not flicker around fair.
+    public func updateThermal(_ state: ProcessInfo.ThermalState) {
+        let next: Bool
+        switch state {
+        case .serious, .critical: next = true
+        case .nominal: next = false
+        default: next = thermalDowngrade
+        }
+        guard next != thermalDowngrade else { return }
+        thermalDowngrade = next
+        refreshQuality()
+    }
+
+    /// Reads settings that affect input (sensitivity). Called when the settings sheet closes.
+    private func applySteeringSettings() {
+        processor.setSensitivity(settings.values.steeringPreset.sensitivity)
     }
 
     // MARK: Derived screen state
@@ -124,6 +184,21 @@ public final class RunViewModel: GameEventObserver {
 
     // MARK: Touch input (called by the controls view)
 
+    /// The scheme the controls actually use: the saved one when it works, otherwise drag steering.
+    public var steeringScheme: String { SteeringOptions.effectiveScheme(settings.values.steeringPreset.scheme) }
+    public var usesSteerButtons: Bool { steeringScheme == "buttonSteer" }
+    private var leftHeld = false
+    private var rightHeld = false
+    /// A steering button (-1 left, 1 right) was pressed or let go. Both held cancels out; letting one go
+    /// leaves the other's direction in force.
+    public func steerButton(_ side: Int, held: Bool) {
+        if side < 0 { leftHeld = held } else { rightHeld = held }
+        processor.setSteerButton((rightHeld ? 1 : 0) - (leftHeld ? 1 : 0))
+    }
+    private func releaseInput() {
+        leftHeld = false; rightHeld = false
+        processor.releaseAll()
+    }
     public func drag(_ points: Double) { processor.drag(offsetPoints: points) }
     public func endDrag() { processor.endDrag() }
     public func gas(_ held: Bool) { processor.setGas(held) }
@@ -147,6 +222,8 @@ public final class RunViewModel: GameEventObserver {
             messageRemaining -= dt.isFinite ? max(dt, 0) : 0
             if messageRemaining <= 0 { message = nil }
         }
+        thermalPollRemaining -= dt.isFinite ? max(dt, 0) : 0
+        if thermalPollRemaining <= 0 { thermalPollRemaining = Self.thermalPollSeconds; updateThermal(thermalState()) }
         let input = processor.frame(dt: dt)
         feel?.react(to: [], hud: hud)   // engine and wind follow speed every frame, not only on events
         lastInput = input
@@ -168,16 +245,20 @@ public final class RunViewModel: GameEventObserver {
     public func pause() {
         guard result == nil else { return }
         if accessibilitySteer != 0 { accessibilitySteer = 0 }
-        processor.releaseAll(); session.isPaused = true
+        releaseInput(); session.isPaused = true
         feel?.stopAll()
     }
-    public func resume() { showSettings = false; session.isPaused = false }
+    public func resume() {
+        showSettings = false
+        applySteeringSettings(); refreshQuality()
+        session.isPaused = false
+    }
 
     /// Restarts the same run (same van spot). Only the first-run tutorial uses this; a Time Trial attempt builds a
     /// new session with a fresh van seed instead. Returns false and shows the failure if the session could not restart.
     @discardableResult
     public func restartSameRun() -> Bool {
-        accessibilitySteer = 0; processor.releaseAll(); showSettings = false
+        accessibilitySteer = 0; releaseInput(); showSettings = false
         feel?.stopAll()
         session.restart()
         if session.restartError != nil {
@@ -187,6 +268,7 @@ public final class RunViewModel: GameEventObserver {
         restartFailed = false
         endApplied = false; summary = nil
         message = nil; showsFinishBanner = false; lastPenaltySeconds = hud.penaltySeconds
+        lastDriftEnd = nil
         var t = TutorialController(tuning: tuning.tutorial)
         if settings.tutorialCompleted { t.skip() }
         tutorial = t
@@ -194,13 +276,13 @@ public final class RunViewModel: GameEventObserver {
     }
 
     public func quit() {
-        accessibilitySteer = 0; processor.releaseAll(); showSettings = false
+        accessibilitySteer = 0; releaseInput(); showSettings = false
         feel?.stopAll()
         session.quit()
     }
 
     /// The run screen is going away (menu, a new run, the app left the foreground for good).
-    public func leave() { processor.releaseAll(); feel?.stopAll() }
+    public func leave() { releaseInput(); feel?.stopAll() }
 
     public func skipTutorial() { tutorial.skip(); settings.markTutorialCompleted() }
 
@@ -211,8 +293,17 @@ public final class RunViewModel: GameEventObserver {
         feel?.react(to: events, hud: hud)
         showMessage(for: events, hud: hud)
         for e in events {
+            if case .driftEnded(let end) = e { driftEnded(end) }
+        }
+        for e in events {
             if case .ended(let result) = e { runEnded(result) }
         }
+    }
+
+    private func driftEnded(_ end: GameEvent.DriftEnd) {
+        driftEndSerial += 1
+        lastDriftEnd = DriftEndNotice(serial: driftEndSerial, end: end)
+        announce(HUDFormatting.driftEndAccessibility(end.outcome, points: end.score.points))
     }
 
     /// Picks the message for this batch of events and puts it in the slot if it may replace what shows now.
@@ -236,7 +327,7 @@ public final class RunViewModel: GameEventObserver {
 
     /// The only place a result reaches the save. `.ended` arrives once per run; `endApplied` guards a repeat.
     private func runEnded(_ result: RunResult) {
-        accessibilitySteer = 0; processor.releaseAll()
+        accessibilitySteer = 0; releaseInput()
         guard !endApplied else { return }
         endApplied = true
         message = nil

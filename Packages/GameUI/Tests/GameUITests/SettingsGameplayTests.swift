@@ -8,7 +8,7 @@ import Testing
 @testable import GameUI
 
 @MainActor @Observable
-private final class RecordingSession: RunSessionDriving {
+final class RecordingSession: RunSessionDriving {
     var hud: HUDSnapshot = .previewRunning
     var input: PlayerInput = .neutral
     var isPaused = false
@@ -50,16 +50,42 @@ private final class RecordingSession: RunSessionDriving {
         #expect(mix.preset == nil)
     }
 
-    @Test func graphicsChoiceCallsSetQualityWithResolvedTier() {
+    @Test func viewModelPassesResolvedTierToTheSession() throws {
         let session = RecordingSession()
-        var s = PlayerSettings.defaults
-        QualityApplier.apply(s, to: session, deviceTier: .high)
-        s.graphicsQuality = .low
-        QualityApplier.apply(s, to: session, deviceTier: .high)
-        s.graphicsQuality = .high; s.reduceMotion = true
-        QualityApplier.apply(s, to: session, deviceTier: .low, thermalDowngrade: true)
+        let settings = SettingsModel(store: InMemorySaveStore())
+        let model = RunViewModel(session: session, tuning: try TestData.tuning(), settings: settings, tutorialEnabled: false,
+                                 deviceTier: .high)
+        settings.values.graphicsQuality = .low
+        model.refreshQuality()
+        settings.values.graphicsQuality = .high; settings.values.reduceMotion = true
+        model.deviceTier = .low
+        model.updateThermal(.serious)
         #expect(session.qualities.map(\.tier) == [.high, .low, .low])
         #expect(session.qualities[2].reduceMotion && !session.qualities[2].motionBlurEnabled)
+    }
+
+    @Test func onlyWorkingSchemesAreOfferedAndTiltPlaysAsDrag() {
+        #expect(SteeringOptions.supportedSchemes == ["dragSteer", "buttonSteer"])
+        #expect(SteeringOptions.effectiveScheme("buttonSteer") == "buttonSteer")
+        #expect(SteeringOptions.effectiveScheme("tilt") == "dragSteer")
+    }
+
+    @Test func offListValuesGetARowInThePicker() {
+        #expect(GameplaySettingsSections.choices([0.8, 1.0, 1.25], including: 1.1) == [0.8, 1.0, 1.25, 1.1])
+        #expect(GameplaySettingsSections.choices([0.8, 1.0], including: 1.0) == [0.8, 1.0])
+        #expect(GameplaySettingsSections.choices(["dragSteer"], including: "gone") == ["dragSteer", "gone"])
+    }
+
+    @Test func gameConfigPassesSteeringOptionsToSaveLimits() throws {
+        let config = try GameConfig.load(TuningLoader(source: .directory(TestData.tuningURL)))
+        let limits = try config.saveLimits()
+        #expect(limits.steeringSchemes == Set(config.steering.schemes) && config.steering == SteeringOptions.fallback)
+        #expect(limits.sensitivityOptions == config.steering.sensitivities)
+    }
+
+    @Test func deviceTierFollowsMemory() {
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 4 << 30) == .low)
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 8 << 30) == .high)
     }
 
     @Test func sensitivityNamesAreDistinct() {
