@@ -1147,7 +1147,7 @@ acceptance:
 - A screenshot is saved (taken later, in the gate phase, if the disk is tight).
 
 ## T-128 Tilt steering (CoreMotion)
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/{InputProcessor,ControlsView}.swift, Packages/GameUI/Sources/GameUI/Settings/SteeringOptions.swift, Packages/GameUI/Tests/GameUITests/Input*
 depends: T-126
 spec: data/tuning/controls.json `tilt`; docs/GDD.md controls
