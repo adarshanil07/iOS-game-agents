@@ -27,15 +27,14 @@ Resume: read this, docs/TASKS.md, docs/DECISIONS.md (D-P18 = user's direction an
 
 M1 build 509168 is on internal TestFlight. Nothing may be uploaded, bought or published; the user uploads builds from Xcode Organizer.
 
-## On main
-T-090 tuning, T-091 art style, T-092 audit, T-093 contracts, T-106 materials. T-098 planned.
+## On main (M3 in progress, 2026-12-22 11:40, all work merged and pushed, nothing in flight)
+M3 done: T-134 building models, T-135 buildings placed on the route (quality-aware, LOD hysteresis, fallback to boxes), T-136 Graphics Low/High really differ, T-130/T-133 HUD fixes, T-120b traffic, T-137/T-137b name audit for HDR and USDZ, T-128 tilt steering, T-138 (the black capsule is the simulator's Dynamic Island, not a bug).
+No worktrees are open except `.claude/worktrees/release-m2` (the M2 freeze; never put M3 work there).
 
-## In flight (check each worktree's `git log -3` and `git status` first; commit leftovers)
-1. T-095 physics + T-099 keys: MERGED to main.
-2. (done)
-3. **T-100 mesher** `.claude/worktrees/t100-mesher` (branch from T-097 map v2 + T-097b tests): engineer running. Needs draw estimate ≤150 at all presets. When done: code review, look at docs/reports/screens/T-100-charlie-browns.png, then merge T-097 branch + T-100 together after T-095 is on main (DrivingKerbTests 5-vs-4 through streets needs a decision; see T-098).
-## Next
-T-098 RoadNetwork v2 → T-101 traffic on v2 → T-103 scoring depth/HUD → T-104 settings → T-112 audit → QA (T-032-style) → release-manager archive for the user to upload.
+## Next (M3 remaining, roughly 6–10 h)
+1. Small: T-128b (tilt review shoulds), T-129 (tier and sensitivity into tuning), T-115 (debug screenshot camera).
+2. ART_STYLE group 3: M3-C1 app icon and store screenshots refresh (art-audio), M3-C2 audio pass (art-audio). Plan these as tasks first.
+3. M3 wrap-up: qa-engineer full pass, playtester-balancer, security-compliance full audit and name audit, app-review-preflight, then the release-manager bumps to 0.3.0 and freezes `release/m3` and tag `m3`. The user archives and uploads in Xcode.
 ## Rules of thumb
 Max 2 gates at once on this 8 GB Mac; deciding gate alone. Agents stop at 80 turns: brief them to report early. Clear ~/Library/Developer/Xcode/DerivedData if disk < 4 GB.
 
