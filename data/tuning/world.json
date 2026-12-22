@@ -77,7 +77,7 @@
     "autoResetAfterSeconds": 6.0
   },
   "stuck": {
-    "maxSpeedMps": 1.0,
+    "maxSpeedMps": 1.5,
     "secondsBeforeResetOffer": 3.0
   }
 }

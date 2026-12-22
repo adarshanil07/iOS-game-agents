@@ -187,3 +187,8 @@ The user said: "go full automatic mode until M2 and even after that start M3 ...
 From about 00:20 the simulator's shared audio server on this Mac stalled. AVAudioEngine.mainMixerNode then aborted the app through an RPC timeout, both on main and off main, and every UI test crashed, including on main's code. Restarting the simulator did not clear it.
 Decision: UI tests (`-uiFreshSave`) use a no-op SilentFeelAudio. UI tests do not assert on audio. Audio stays covered by GameServicesTests and by the device check in QA.
 Risk on real devices: an audio-server stall would still abort, because the RPC timeout cannot be caught. T-131 moved the risk off the launch path and off main, and QA checks on device before release.
+
+## D-P27 M2 tuning from the balance pass (2026-12-22, producer)
+- world.json stuck.maxSpeedMps 1.0 → 1.5. Fixes the r1s1 d≈1240 m barrier-scrape soft-lock (M2-balance F1).
+- traffic.json flowM2.deadLaneSpawnFraction 0.5 → 0.75. Max hold over 26 seeds: 3.35 s, against 3.72 s at 0.5.
+- Medal times held until a human checks medal pace. Bots don't reach bronze (best 244 s against 215 s); the user to check on device.
