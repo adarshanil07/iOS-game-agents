@@ -1225,7 +1225,7 @@ acceptance:
 - Renders in docs/reports/screens/T-134-*.png. Security review (assets).
 
 ## T-135 Place buildings and props along the route (ART_STYLE M3-B3)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/World/**, Packages/GameWorld/Sources/GameWorld/Run/PropStreamer.swift, Packages/GameWorld/Tests/GameWorldTests/{World*,Prop*}
 depends: T-134
 acceptance:
