@@ -1239,3 +1239,12 @@ spec: docs/reports/M2-qa-report.md M2-BUG-C; CoreContracts C11 render quality
 acceptance:
 - Low turns off or reduces shadows, haze and prop density, and lowers the render scale. High turns them on. Applying mid-run takes effect within 1 s.
 - Paired screenshots show a visible difference, with frame-time numbers for both.
+
+## T-137 Name audit: parse Radiance .hdr (scan the header, skip the RLE pixel data)
+owner: release-manager · status: todo
+paths: tools/MapPipeline/Sources/MapPipelineCore/Audit.swift, tools/MapPipeline/Tests/MapPipelineCoreTests/ImageMetadataAuditTests.swift
+spec: docs/reports/M2-hdr-audit-security.md (7 tests specified); same rules as T-112
+acceptance:
+- The Radiance header and any trailing bytes are scanned; RLE scanlines are not. A malformed file is scanned raw.
+- The M2 build's sky_clear.hdr no longer hits, and a header comment containing the placeholder word does hit.
+- code-reviewer and security-compliance approve.

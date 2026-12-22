@@ -1,3 +1,26 @@
+# HANDOFF (producer)
+
+## M2 READY TO UPLOAD: tag `m2`, branch `release/m2`, v0.2.0 (build 511571), 2026-12-22
+- The archive could not be signed on this Mac (keychain refuses non-interactive signing). Archive and upload it yourself in Xcode, about 5 minutes:
+  1. `cd ~/Projects/ios-game-agents && git fetch && git checkout release/m2`
+  2. Open LondonDrive.xcodeproj, then Product > Archive.
+  3. Organizer: Distribute App > TestFlight Internal Only. Paste docs/store/testflight-M2-whats-new.txt as "What to test".
+  4. Afterwards, `git checkout main`.
+- Name audit on an unsigned build of the same code: security approved the upload (docs/reports/M2-hdr-audit-security.md). The one new hit is random bytes inside a sky image's pixel data, not text. The audit tool gets a fix in T-137.
+- Version, build number, bundle id, encryption flag, icon and privacy manifest all checked OK.
+
+### Freeze details: tag `m2`, branch `release/m2` (v0.2.0), 2026-12-22 06:09
+- The final M2 gate passed on everything (every bundle green; the 9 skipped LondonDriveUITests are device-only).
+- Upload is the USER's job (we never upload). If the archive is not there: open LondonDrive.xcodeproj on branch release/m2 (`git checkout release/m2`), then Product > Archive, then Distribute App > TestFlight Internal Only.
+- "What to test" text: docs/store/testflight-M2-whats-new.txt.
+- Device checks for you (they can't be done in the simulator):
+  1. Cold launch, then start a run: no crash, and engine sound plays (T-131/D-P26).
+  2. Drift feel and the drift pill showing banked or lost.
+  3. Button steering in Settings > Steering.
+  4. Medal pace: bots don't reach bronze (D-P27); tell us if it feels too hard.
+- M2 known issues: Graphics Low and High look alike (T-136); edge-case HUD crowding at the largest control scale (T-133); no tilt steering yet (T-128).
+- M3 continues on main (D-P25). release/m2 is never touched by M3.
+
 # Handoff (producer) · updated 2026-12-21 00:40
 Resume: read this, docs/TASKS.md, docs/DECISIONS.md (D-P18 = user's direction and defaults), docs/LESSONS.md; continue M2 as producer.
 > **Scheduled resume note (02:58, unattended `claude -p`):** found ANOTHER producer session already active on this repo (committing T-113/T-114..T-116, D-P19, T-100 review on main since ~02:25). To avoid two producers running agents and gates at once, the scheduled run stood down after one task: its gameplay-engineer finished T-100 part 3 on branch t100-mesher (694fc58: main merged, D-P19 kerb count 5, start screenshot ok; **T-100-charlie-browns.png is still the splash screen**, retake with preset "Charlie close"; the "Charlie Brown's" launch arg loses its apostrophe and falls back to Start). Gate log build/logs/gate-20261221-023731.log shows TEST SUCCEEDED; the deciding pre-merge gate is not yet run. Both sessions edited the t100-mesher worktree at the same time, so check `git log` there before acting. Only one producer session should run at a time.
