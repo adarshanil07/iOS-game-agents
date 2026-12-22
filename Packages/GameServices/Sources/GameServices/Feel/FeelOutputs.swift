@@ -164,7 +164,9 @@ struct FeelLoopParams: Sendable {
 // and no AVAudio object ever leaves this class.
 final class FeelEngineHost: @unchecked Sendable {
     private let queue = DispatchQueue(label: "game.feel.audio-engine", qos: .userInitiated)
-    private let startEngine: @Sendable (AVAudioEngine) throws -> Void
+    /// Tests inject this to replace the real engine entirely: no AVAudioEngine, graph or audio unit is created.
+    private let fakeStart: (@Sendable () throws -> Void)?
+    private var fakeRunning = false
     private var engine: AVAudioEngine?
     private var oneShots: [FeelCue: (node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = [:]
     // Lazy so none of these (a time-pitch unit instantiates an audio unit) is created before the first start.
@@ -177,17 +179,24 @@ final class FeelEngineHost: @unchecked Sendable {
     private var loopsPlaying = false
     private var volume: Float = 1
 
-    init(startEngine: @escaping @Sendable (AVAudioEngine) throws -> Void) { self.startEngine = startEngine }
+    init(fakeStart: (@Sendable () throws -> Void)? = nil) { self.fakeStart = fakeStart }
 
     /// Builds the graph if needed and starts the engine. `completion` runs on the queue with the outcome.
     func start(volume: Float, completion: @escaping @Sendable (Bool) -> Void) {
         queue.async { [self] in
             self.volume = volume
+            if let fakeStart {
+                if fakeRunning { completion(true); return }
+                do { try fakeStart() } catch { completion(false); return }
+                fakeRunning = true
+                completion(true)
+                return
+            }
             let engine = self.engine ?? AVAudioEngine()
             self.engine = engine
             prepareGraph(engine)
             if engine.isRunning { completion(true); return }
-            do { try startEngine(engine) } catch { completion(false); return }
+            do { try engine.start() } catch { completion(false); return }
             if loopsPlaying { scheduleLoops() }   // the engine was down: loops that were "playing" are not any more
             completion(true)
         }
@@ -321,10 +330,10 @@ public final class SynthFeelAudio: FeelAudioOutput {
     }
 
     init(mix: FeelTuning.SynthMix, session: any FeelAudioSession,
-         startEngine: @escaping @Sendable (AVAudioEngine) throws -> Void = { try $0.start() }) {
+         fakeStart: (@Sendable () throws -> Void)? = nil) {
         self.mix = mix
         self.session = session
-        self.host = FeelEngineHost(startEngine: startEngine)
+        self.host = FeelEngineHost(fakeStart: fakeStart)
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.handleEngineReset() }

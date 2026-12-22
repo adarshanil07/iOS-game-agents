@@ -26,7 +26,7 @@ struct AudioStartFailureTests {
 
     private func make(_ recorder: StartRecorder, fail: Bool) throws -> SynthFeelAudio {
         SynthFeelAudio(mix: try FeelTests.loadTuning().placeholderSynthMix, session: ImmediateSession(),
-                       startEngine: { _ in recorder.record(); if fail { throw EngineDown() } })
+                       fakeStart: { recorder.record(); if fail { throw EngineDown() } })
     }
 
     @Test func throwingEngineReportsUnavailableAndRetriesOnce() async throws {

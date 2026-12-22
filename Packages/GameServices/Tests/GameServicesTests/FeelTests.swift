@@ -237,7 +237,7 @@ final class FakeAudio: FeelAudioOutput {
     }
 
     @MainActor @Test func synthAudioResetRequeuesLoopsAndSurvivesNoDevice() throws {
-        let audio = SynthFeelAudio(mix: try Self.loadTuning().placeholderSynthMix)
+        let audio = SynthFeelAudio(mix: try Self.loadTuning().placeholderSynthMix, session: GatedSession(), fakeStart: {})
         audio.warmUp()
         audio.warmUp()   // idempotent
         audio.loopsStarted = true
@@ -281,8 +281,8 @@ final class GatedSession: FeelAudioSession, @unchecked Sendable {   // test fake
 
 @MainActor
 struct AudioSessionOrderingTests {
-    private func make(_ session: GatedSession, start: @escaping @Sendable (AVAudioEngine) throws -> Void = { try $0.start() }) throws -> SynthFeelAudio {
-        SynthFeelAudio(mix: try FeelTests.loadTuning().placeholderSynthMix, session: session, startEngine: start)
+    private func make(_ session: GatedSession, start: @escaping @Sendable () throws -> Void = {}) throws -> SynthFeelAudio {
+        SynthFeelAudio(mix: try FeelTests.loadTuning().placeholderSynthMix, session: session, fakeStart: start)
     }
     private func settle() async { for _ in 0..<20 { await Task.yield() } }
 
@@ -328,7 +328,7 @@ struct AudioSessionOrderingTests {
     }
 
     @Test func soundComesBackAfterStopAllWhilePending() async throws {
-        let session = GatedSession(); let audio = try make(session, start: { _ in })   // engine start succeeds, no device
+        let session = GatedSession(); let audio = try make(session, start: {})   // engine start succeeds, no device
         audio.warmUp(); await settle()
         audio.stopAll()
         audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true); await settle()
