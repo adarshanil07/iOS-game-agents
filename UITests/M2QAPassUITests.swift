@@ -14,7 +14,7 @@ final class M2QAPassUITests: XCTestCase {
         try? s.pngRepresentation.write(to: shotsDir.appendingPathComponent("M2-\(name).png"))
     }
     private func gate() throws { try XCTSkipUnless(ProcessInfo.processInfo.environment["QA_M2"] == "1", "opt-in: TEST_RUNNER_QA_M2=1") }
-    private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    @MainActor private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
     /// Fresh launch, menu, settings rows, then a full autopilot run to results; relaunch keeps progress.
     @MainActor func testFullRunAutopilot() throws {
@@ -144,6 +144,7 @@ final class M2QAPassUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         print("QA-M2 steer buttons: left=\(app.buttons["Steer left"].exists) right=\(app.buttons["Steer right"].exists)")
         shot("T-126-button-steering")
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: shotsDir.appendingPathComponent("T-132-button-steering.png"))
         let gas = app.buttons["Gas pedal"]
         gas.press(forDuration: 3)
         shot("hold-gas-3s")

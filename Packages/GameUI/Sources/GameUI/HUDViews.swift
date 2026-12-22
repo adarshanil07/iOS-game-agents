@@ -75,6 +75,10 @@ struct HUDView: View {
                     .allowsHitTesting(false)
                     Spacer(minLength: 0)
                 }
+                // Button steering: the LEFT/RIGHT pads own the bottom-left corner, so the cluster stacks above them.
+                .padding(.bottom, model.usesSteerButtons
+                         ? SteerPadLayout.clusterBottomClearance(pedals: model.tuning.controls.pedals, scale: model.controlScale)
+                         : 0)
             }
         }
         .padding(.horizontal, model.tuning.controls.pedals.safeAreaInsetPoints / 2)
