@@ -1177,7 +1177,7 @@ acceptance:
   - the r1s1 stall rule excludes legitimate signal and yield queues.
 
 ## T-130 HUD drift-pill follow-ups (T-103b review)
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 paths: Packages/GameUI/Sources/GameUI/{HUDViews,RunViewModel}.swift, Packages/GameUI/Tests/GameUITests/{Feedback*,HUD*}
 depends: T-103b
 acceptance:
@@ -1206,7 +1206,7 @@ acceptance:
 - Screenshot docs/reports/screens/T-132-button-steering.png.
 
 ## T-133 Button-mode HUD at the largest control scale and Dynamic Type (T-132 review shoulds)
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 paths: Packages/GameUI/Sources/GameUI/{ControlsView,HUDViews}.swift, Packages/GameUI/Tests/GameUITests/{Controls*,HUD*}
 depends: T-132
 acceptance:
@@ -1233,7 +1233,7 @@ acceptance:
 - Before and after screenshots at Charlie Brown's and mid-route.
 
 ## T-136 Graphics Low and High must look different (M2-BUG-C)
-owner: performance-engineer · status: todo
+owner: performance-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Look/**, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (quality hooks only), Packages/GameWorld/Tests/GameWorldTests/{Look*,Quality*}
 spec: docs/reports/M2-qa-report.md M2-BUG-C; CoreContracts C11 render quality
 acceptance:
