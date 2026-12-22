@@ -1233,7 +1233,7 @@ acceptance:
 - Before and after screenshots at Charlie Brown's and mid-route.
 
 ## T-136 Graphics Low and High must look different (M2-BUG-C)
-owner: performance-engineer · status: doing
+owner: performance-engineer · status: done
 paths: Packages/GameWorld/Sources/GameWorld/Look/**, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (quality hooks only), Packages/GameWorld/Tests/GameWorldTests/{Look*,Quality*}
 spec: docs/reports/M2-qa-report.md M2-BUG-C; CoreContracts C11 render quality
 acceptance:
