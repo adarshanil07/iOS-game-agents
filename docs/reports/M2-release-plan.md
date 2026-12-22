@@ -89,3 +89,10 @@ Outcome: BLOCKED on signing. No .xcarchive and no .ipa were produced. Nothing wa
 4. Organizer opens. Select the archive (version 0.2.0) > Distribute App > App Store Connect > TestFlight Internal Only (or Upload). Keep automatic signing and Upload symbols on, then Distribute.
 5. Wait for the processing email, then in App Store Connect > TestFlight add the build to the internal group and paste docs/store/testflight-M2-whats-new.txt.
 6. Tell the producer when done. If you want the name audit on the archive, copy the key files into the main secrets/ and the release-manager will run `scripts/testflight.sh archive`. Section 5 device checks still apply.
+
+### Unsigned name audit and verify (release-manager, 22 Dec 2026)
+Built release/m2 at 1cfc8fa, Release, iphoneos SDK, CODE_SIGNING_ALLOWED=NO, build number 511571. DerivedData deleted afterwards. `testflight.sh verify-app` needs the API key files, so the same checks were run by hand.
+- Name audit (MapPipeline `audit --banned secrets/banned-names.txt <app>`): 121 files, 51 names, 4 hits. FAIL by testflight.sh rules. Three hits are the accepted ones (entry 11 in Assets.car, entry 11 in the main executable, entry 10 in the main executable). The fourth is NEW: entry 11 in WorldAssets_WorldAssets.bundle/sky_clear.hdr. It is not in the allowlist, so the script would reject the archive. Probably binary noise in an HDR (entry 11 is already known as noise elsewhere), but security-compliance must confirm and decide before upload. No names printed.
+- Version 0.2.0, build 511571, bundle id, ITSAppUsesNonExemptEncryption false, AppIcon in Assets.car, PrivacyInfo.xcprivacy present: all pass.
+- Not run (need signing): get-task-allow and entitlements checks.
+- Log: ~/LondonDrive-archives/M2/audit.log
