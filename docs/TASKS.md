@@ -1022,7 +1022,7 @@ acceptance:
 - Do NOT touch GameCoreTests/TrafficFairMerge*: T-119 follows after this task.
 
 ## T-120 Traffic follow-ups from the T-101 review
-owner: gameplay-engineer (source) + qa-engineer (GameCoreTests) · status: todo
+owner: gameplay-engineer (source) + qa-engineer (GameCoreTests) · status: done
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/TrafficR1S1Overlap*
 depends: T-101, T-118
 spec: docs/reports/T-101-gameplay-engineer.md
