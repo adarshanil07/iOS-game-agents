@@ -1187,7 +1187,7 @@ acceptance:
 
 ## T-131 Audio start-up must not abort when the audio server is slow
 owner: platform-ui-engineer · status: todo
-paths: Packages/GameServices/Sources/GameServices/Audio/**, Packages/GameServices/Tests/GameServicesTests/Audio*
+paths: Packages/GameServices/Sources/GameServices/Feel/FeelOutputs.swift (the audio code lives here; there is no Audio/ folder), Packages/GameServices/Tests/GameServicesTests/Audio*
 spec: docs/ARCHITECTURE.md (audio service)
 acceptance:
 - AVAudioEngine setup (outputNode, start) runs off the launch path, or is deferred and retried. An RPC timeout or start failure leaves the game silent but running, never SIGABRT.
