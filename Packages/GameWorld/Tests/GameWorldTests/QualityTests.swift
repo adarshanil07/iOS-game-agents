@@ -18,7 +18,7 @@ struct QualityTests {
 
     @Test func applyTogglesSunAndHaze() {
         let root = Entity()
-        WorldLook.attachLook(to: root, look: .london)
+        _ = WorldLook.attachLook(to: root, look: .london)
         let sun = root.children.first { $0.name == "lookSun" }
         QualitySettings(RenderQuality(tier: .high, shadows: false)).apply(to: root)
         #expect(sun?.components[DirectionalLightComponent.Shadow.self] == nil)
