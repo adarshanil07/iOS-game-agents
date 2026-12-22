@@ -250,3 +250,52 @@ import Testing
         #expect(HUDFormatting.tutorialCameraNeutral.lowercased().contains("slow") == false)
     }
 }
+
+@MainActor @Suite struct DriftPillFollowUpTests {
+    private func make() throws -> (RunViewModel, PreviewRunSession) {
+        let session = PreviewRunSession(hud: .previewRunning)
+        let m = RunViewModel(session: session, tuning: try TestData.tuning(), settings: SettingsModel(store: InMemorySaveStore()),
+                             tutorialEnabled: false, core: try TestData.config().core, firstRun: false)
+        return (m, session)
+    }
+    private let end = GameEvent.driftEnded(.init(outcome: .banked, score: DriftScore(points: 300, seconds: 2, distanceMetres: 20, peakAngleRadians: 0.5)))
+    final class Box: @unchecked Sendable { var lines: [String] = [] }
+
+    @Test func driftEndAndRunEndInOneBatchBothRegisterAndSpeakInOrder() throws {
+        let (m, s) = try make(); defer { withExtendedLifetime(m) {} }
+        let box = Box(); m.announce = { box.lines.append($0) }
+        s.result = .previewFinished
+        s.emit([end, .ended(.previewFinished)])
+        #expect(m.lastDriftEnd?.end.score.points == 300)
+        #expect(m.result != nil)
+        #expect(box.lines.count == 2 && box.lines[0] == "Drift banked, 300 points" && box.lines[1].hasPrefix("Finished."))
+    }
+
+    @Test func speechIsQueuedNotInterrupting() {
+        let a = QueuedSpeech.attributed("Drift lost")
+        #expect(a.string == "Drift lost")
+        #expect(a.attribute(.accessibilitySpeechQueueAnnouncement, at: 0, effectiveRange: nil) as? Bool == true)
+    }
+
+    @Test func pauseClearsTheFlashSoARebuiltHUDDoesNotReplayIt() throws {
+        let (m, s) = try make(); defer { withExtendedLifetime(m) {} }
+        m.announce = { _ in }
+        s.emit([end])
+        #expect(m.lastDriftEnd != nil)
+        m.pause()
+        #expect(m.lastDriftEnd == nil)
+    }
+
+    @Test func staleNoticeIsNotFreshAndFinishedFlashClearsOnlyItsOwnSerial() throws {
+        let (m, s) = try make(); defer { withExtendedLifetime(m) {} }
+        m.announce = { _ in }
+        s.emit([end])
+        let n = try #require(m.lastDriftEnd)
+        #expect(n.isFresh())
+        #expect(!n.isFresh(now: n.at + .seconds(2)))
+        m.driftFlashFinished(serial: n.serial + 1)
+        #expect(m.lastDriftEnd != nil)
+        m.driftFlashFinished(serial: n.serial)
+        #expect(m.lastDriftEnd == nil)
+    }
+}

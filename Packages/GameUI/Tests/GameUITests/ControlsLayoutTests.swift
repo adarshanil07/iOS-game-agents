@@ -17,3 +17,41 @@ import Testing
         }
     }
 }
+
+@MainActor @Suite struct HUDMessageSlotLayoutTests {
+    /// Rects in HUD-area coordinates (the HUD adds 8 pt vertical and pedals.safeAreaInset/2 horizontal padding).
+    @Test func buttonModeClusterNeverOverlapsATwoLineMessageSlot() throws {
+        let t = try TestData.tuning()
+        let pedals = t.controls.pedals
+        let speed = t.hud.speedReadoutPoints
+        let hPad = pedals.safeAreaInsetPoints / 2
+        for height in [375.0, 393, 430] {
+            for scale in pedals.sizeScaleOptions {
+                for type in [1.0, 1.4] {
+                    let clearance = SteerPadLayout.clusterBottomClearance(pedals: pedals, scale: scale)
+                    let h = HUDLayout.clusterHeight(speedPoints: speed, typeScale: type)
+                    let cluster = CGRect(x: hPad, y: height - 8 - clearance - h,
+                                         width: HUDLayout.clusterWidth(speedPoints: speed, typeScale: type), height: h)
+                    let inset = HUDLayout.messageLeadingInset(buttonSteer: true, speedPoints: speed, horizontalPadding: hPad)
+                    let slot = CGRect(x: hPad + inset, y: HUDLayout.messageSlotTop,
+                                      width: 100, height: HUDLayout.twoLineMessageHeight)
+                    #expect(!cluster.intersects(slot), "height \(height) scale \(scale) type \(type)")
+                    // The cluster also stays above the pads and on screen.
+                    let padTop = height - SteerPadLayout.bottomPadding(pedals: pedals) - SteerPadLayout.padDiameter(pedals: pedals, scale: scale)
+                    #expect(cluster.maxY < padTop)
+                }
+            }
+        }
+    }
+
+    @Test func dragModeKeepsTheMessageAtTheLeftEdge() throws {
+        let t = try TestData.tuning()
+        #expect(HUDLayout.messageLeadingInset(buttonSteer: false, speedPoints: t.hud.speedReadoutPoints, horizontalPadding: 12) == 0)
+    }
+
+    @Test func padsUseSteerPadLayoutSpacingAndPadding() throws {
+        let pedals = try TestData.tuning().controls.pedals
+        #expect(SteerPadLayout.bottomPadding(pedals: pedals) == pedals.safeAreaInsetPoints / 2)
+        #expect(SteerPadLayout.leadingPadding(pedals: pedals) == pedals.safeAreaInsetPoints)
+    }
+}
