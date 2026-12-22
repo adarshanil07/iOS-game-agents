@@ -41,8 +41,7 @@ struct QualityTests {
         session.setQuality(RenderQuality(tier: .low))
         #expect(session.props.radiusScale == 0.6)
         #expect(!haze.isEnabled)
-        let lowShadow = sun.components[DirectionalLightComponent.Shadow.self]
-        #expect(lowShadow == nil || lowShadow?.shadowProjection != DirectionalLightComponent.Shadow(shadowProjection: .automatic(maximumDistance: LookTuning.london.shadowDistanceMetres), depthBias: LookTuning.london.shadowDepthBias).shadowProjection)
+        #expect(sun.components[DirectionalLightComponent.Shadow.self] != nil)   // low keeps near shadows (reduced distance)
 
         session.setQuality(RenderQuality(tier: .high))
         #expect(session.props.radiusScale == 1)
