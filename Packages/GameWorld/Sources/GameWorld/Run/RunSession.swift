@@ -190,6 +190,13 @@ public final class RunSession: RunSessionDriving {
     /// Applies a render quality now (the next frame draws with it). Rendering only. The sun and haze are rebuilt by
     /// `WorldLook.attachLook`, which calls `reapplyQuality()` afterwards.
     public func setQuality(_ quality: RenderQuality) {
+        var quality = quality
+        #if DEBUG
+        // `-renderQuality low|high` pins the tier for paired screenshots and frame-time runs (T-136).
+        if let forced = UserDefaults.standard.string(forKey: "renderQuality"), let tier = RenderQuality.Tier(rawValue: forced) {
+            quality.tier = tier
+        }
+        #endif
         self.quality = quality
         reapplyQuality()
     }
@@ -328,6 +335,7 @@ public final class RunSession: RunSessionDriving {
         let p95 = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.95))]
         debugStats = String(format: "%.1f ms avg  %.1f ms p95  %d fps | vehicles %d", avg * 1000, p95 * 1000,
                             Int(1 / max(avg, 0.0001)), sync.vehicleCount)
+        NSLog("T136-frame tier=%@ %@", quality.tier.rawValue, debugStats)
         debugFrameTimes.removeAll(keepingCapacity: true)
     }
 
