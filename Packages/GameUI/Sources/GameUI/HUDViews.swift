@@ -63,9 +63,16 @@ struct HUDView: View {
             VStack {
                 Spacer()
                 HStack {
-                    Speedometer(speed: hud.speedMph, limit: hud.limitMph, over: model.isOverLimit,
-                                size: model.tuning.hud.speedReadoutPoints, palette: palette, reduceMotion: reduceMotion)
-                        .allowsHitTesting(false)
+                    VStack(alignment: .leading, spacing: 6) {
+                        DriftPill(driftScore: hud.driftScore, lastEnd: model.lastDriftEnd, palette: palette, reduceMotion: reduceMotion)
+                        HStack(spacing: 10) {
+                            Speedometer(speed: hud.speedMph, limit: hud.limitMph, over: model.isOverLimit,
+                                        size: model.tuning.hud.speedReadoutPoints, palette: palette, reduceMotion: reduceMotion)
+                            GearReadout(gear: hud.gear)
+                        }
+                        RevBar(fraction: hud.rpmFraction, palette: palette)
+                    }
+                    .allowsHitTesting(false)
                     Spacer(minLength: 0)
                 }
             }
@@ -317,5 +324,115 @@ struct Roundel: View {
         }
         .frame(width: d, height: d)
         .shadow(color: .black.opacity(0.4), radius: 2)
+    }
+}
+
+/// Current gear beside the speed: "N", "R" or 1... in a rounded plate.
+struct GearReadout: View {
+    var gear: Int
+    @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
+    @ScaledMetric(relativeTo: .caption2) private var captionSize: CGFloat = 10
+    var body: some View {
+        let side = 48 * min(scale, 1.4)
+        VStack(spacing: -2) {
+            OutlinedText(text: HUDFormatting.gear(gear), size: 30)
+            Text("GEAR").font(.system(size: min(captionSize, 14), weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.8))
+        }
+        .frame(width: side, height: side * 1.2)
+        .background(.black.opacity(0.55), in: .rect(cornerRadius: 10))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(HUDFormatting.gearAccessibility(gear))
+        .accessibilityIdentifier("gear")
+    }
+}
+
+/// Slim rev bar. The last 15% is a permanent red zone; the fill turns to the warning colour inside it, and a
+/// tick marks the redline start so the cue is never colour alone. Not animated: it follows rpm every frame.
+struct RevBar: View {
+    var fraction: Double
+    var palette: HUDPalette
+    @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
+    var body: some View {
+        let f = HUDFormatting.clampedRev(fraction)
+        let hot = HUDFormatting.isInRedZone(f)
+        let start = HUDFormatting.redlineStart
+        GeometryReader { geo in
+            let w = geo.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(.black.opacity(0.55))
+                Capsule().fill(Color(palette.warning).opacity(0.35))
+                    .frame(width: w * (1 - start)).offset(x: w * start)
+                Capsule().fill(hot ? Color(palette.warning) : Color(palette.good))
+                    .frame(width: max(w * f, 0))
+                Rectangle().fill(.white.opacity(0.9)).frame(width: 2).offset(x: w * start)
+            }
+            .clipShape(.capsule)
+            .overlay(Capsule().stroke(.black.opacity(0.7), lineWidth: 1.5))
+        }
+        .frame(width: 200 * min(scale, 1.4), height: 9 * min(scale, 1.4))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(HUDFormatting.revAccessibility(f))
+        .accessibilityIdentifier("revBar")
+    }
+}
+
+/// Drift score pill. Counts up while drifting; on the end it flashes green "+N" (banked) or red "Lost" for about
+/// a second. The end comes from the model's forwarded `GameEvent.DriftEnd`, never from points.
+struct DriftPill: View {
+    enum Flash: Equatable { case banked(Int), lost }
+    var driftScore: Int?
+    var lastEnd: DriftEndNotice?
+    var palette: HUDPalette
+    var reduceMotion: Bool
+    @State private var flash: Flash?
+    @State private var flashSerial = 0
+    @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
+
+    var body: some View {
+        Group {
+            if let score = driftScore {
+                pill(icon: "flame.fill", text: HUDFormatting.driftScore(score), colour: .white, fill: .black.opacity(0.6))
+                    .accessibilityLabel(HUDFormatting.driftAccessibility(score: score))
+            } else if let flash {
+                switch flash {
+                case .banked(let n):
+                    pill(icon: "checkmark.circle.fill", text: HUDFormatting.driftBanked(n), colour: .white, fill: Color(palette.good))
+                        .accessibilityLabel(HUDFormatting.driftEndAccessibility(.banked, points: n))
+                case .lost:
+                    pill(icon: "xmark.circle.fill", text: HUDFormatting.driftLost, colour: .white, fill: Color(palette.warning))
+                        .accessibilityLabel(HUDFormatting.driftEndAccessibility(.lost, points: 0))
+                }
+            }
+        }
+        .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+        .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: driftScore == nil)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: flash)
+        .onChange(of: lastEnd) { _, new in showFlash(for: new) }
+        .onAppear { if flash == nil, driftScore == nil { showFlash(for: lastEnd) } }
+        .task(id: flashSerial) {
+            guard flash != nil else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            if !Task.isCancelled { flash = nil }
+        }
+    }
+
+    private func showFlash(for notice: DriftEndNotice?) {
+        guard let notice else { return }
+        flash = notice.end.outcome == .banked ? .banked(notice.end.score.points) : .lost
+        flashSerial += 1
+    }
+
+    private func pill(icon: String, text: String, colour: Color, fill: Color) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+            Text(text).monospacedDigit().contentTransition(reduceMotion ? .identity : .numericText())
+        }
+        .font(.system(size: 20 * min(scale, 1.4), weight: .heavy, design: .rounded))
+        .foregroundStyle(colour)
+        .padding(.horizontal, 14).padding(.vertical, 6)
+        .background(fill, in: .capsule)
+        .overlay(Capsule().stroke(.black.opacity(0.7), lineWidth: 2))
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("driftPill")
     }
 }

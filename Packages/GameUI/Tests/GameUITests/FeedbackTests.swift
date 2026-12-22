@@ -51,6 +51,32 @@ import Testing
         #expect(Feedback.choose(events: [contact(.crash), .ticket(ticket)], penaltyDelta: 7, popups: m.tuning.feel, serial: 1)?.kind == .ticket)
     }
 
+    private func driftEnd(_ o: GameEvent.DriftEnd.Outcome, _ pts: Int) -> GameEvent {
+        .driftEnded(.init(outcome: o, score: DriftScore(points: pts, seconds: 2, distanceMetres: 20, peakAngleRadians: 0.5)))
+    }
+
+    @Test func bankedDriftWithSameTickPenaltyStaysBanked() throws {
+        let (m, s, _, _) = try make(hud: hud(penalty: 0)); defer { withExtendedLifetime(m) {} }
+        final class Box: @unchecked Sendable { var lines: [String] = [] }
+        let box = Box(); m.announce = { box.lines.append($0) }
+        s.hud = hud(penalty: 2); s.emit([driftEnd(.banked, 300), contact(.crash)])
+        #expect(m.lastDriftEnd?.end.outcome == .banked)
+        #expect(m.lastDriftEnd?.end.score.points == 300)
+        #expect(box.lines.contains("Drift banked, 300 points"))
+    }
+
+    @Test func lostDriftWithNearMissPointsStaysLostAndRepeatsChangeSerial() throws {
+        let (m, s, _, _) = try make(); defer { withExtendedLifetime(m) {} }
+        final class Box: @unchecked Sendable { var lines: [String] = [] }
+        let box = Box(); m.announce = { box.lines.append($0) }
+        s.emit([nearMiss(500), driftEnd(.lost, 300)])
+        let first = m.lastDriftEnd
+        #expect(first?.end.outcome == .lost)
+        #expect(box.lines.contains("Drift lost"))
+        s.emit([driftEnd(.lost, 300)])
+        #expect(m.lastDriftEnd?.serial != first?.serial)
+    }
+
     @Test func crashUnderAMoreImportantMessageIsStillAnnounced() throws {
         let (m, s, _, _) = try make(hud: hud(penalty: 0)); defer { withExtendedLifetime(m) {} }
         final class Box: @unchecked Sendable { var lines: [String] = [] }

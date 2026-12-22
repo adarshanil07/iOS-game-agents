@@ -12,6 +12,10 @@ public struct ControlsTuning: TuningFile {
         public var recentreOnRelease: Bool
         public var returnToCentreSeconds: Double
     }
+    public struct ButtonSteer: Decodable, Sendable {
+        public var rampToFullLockSeconds: Double
+        public var releaseToCentreSeconds: Double
+    }
     public struct Pedals: Decodable, Sendable {
         public var gasDiameterPoints: Double
         public var brakeDiameterPoints: Double
@@ -23,6 +27,8 @@ public struct ControlsTuning: TuningFile {
     public struct AutoThrottle: Decodable, Sendable { public var defaultOn: Bool }
     public struct BoostButton: Decodable, Sendable { public var diameterPoints: Double }
     public var dragSteer: DragSteer
+    /// Missing = the defaults in `InputProcessor.Config` (0.25 s to full lock, 0.12 s back to centre).
+    public var buttonSteer: ButtonSteer?
     public var pedals: Pedals
     public var autoThrottle: AutoThrottle
     public var boostButton: BoostButton

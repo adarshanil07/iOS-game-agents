@@ -44,6 +44,26 @@ import Testing
         #expect(repaired { $0.settings.steeringPreset.sensitivity = 1.1 }.0.settings.steeringPreset.sensitivity == 1.0)
     }
 
+    /// Pins the tie rule: exactly between two options (1.125 is exact in binary) snaps to the lower one.
+    @Test func midpointBetweenOptionsSnapsToTheLowerOne() {
+        #expect(repaired { $0.settings.steeringPreset.sensitivity = 1.125 }.0.settings.steeringPreset.sensitivity == 1.0)
+    }
+
+    @Test func emptySensitivityOptionsStillClampToHalfThroughTwo() {
+        var limits = Self.limits
+        limits.sensitivityOptions = []
+        func run(_ s: Double) -> (Double, [String]) {
+            var save = SaveGame.fresh(starterCar: "nippy")
+            save.settings.steeringPreset.sensitivity = s
+            let (out, fixed) = SaveRepair.repair(save, starterCar: "nippy", limits: limits)
+            return (out.settings.steeringPreset.sensitivity, fixed)
+        }
+        #expect(run(1000).0 == 2.0 && run(1e308).0 == 2.0)
+        #expect(run(0.01).0 == 0.5)
+        #expect(run(1.3).0 == 1.3 && run(1.3).1.isEmpty)
+        #expect(run(.nan).0 == 1.0)
+    }
+
     @Test func limitsFromTuningDriveTheOptions() {
         var limits = Self.limits
         limits.steeringSchemes = ["buttonSteer"]; limits.sensitivityOptions = [2, 3]

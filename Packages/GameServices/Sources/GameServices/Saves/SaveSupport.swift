@@ -106,7 +106,11 @@ extension SaveRepair {
         let s = preset.sensitivity
         if !s.isFinite || s <= 0 {
             preset.sensitivity = fallback; fixed.append("settings.steeringPreset.sensitivity")
-        } else if !options.isEmpty, !options.contains(s) {
+        } else if options.isEmpty {
+            // No usable options from tuning: still never let an out-of-range value through (T-126 security).
+            let clamped = min(max(s, 0.5), 2.0)
+            if clamped != s { preset.sensitivity = clamped; fixed.append("settings.steeringPreset.sensitivity") }
+        } else if !options.contains(s) {
             // Clamp first: at 1e308 every option is equally far away in floating point.
             let clamped = min(max(s, options.min() ?? s), options.max() ?? s)
             preset.sensitivity = options.min { abs($0 - clamped) < abs($1 - clamped) } ?? fallback

@@ -83,6 +83,44 @@ public enum HUDFormatting {
         }
     }
 
+    // MARK: Gear, rev bar and drift (T-103b)
+
+    /// Rev fraction at which the red zone starts.
+    public static let redlineStart = 0.85
+
+    /// "R", "N" or the forward gear number. Anything below reverse shows "R".
+    public static func gear(_ gear: Int) -> String {
+        switch gear { case ..<0: "R"; case 0: "N"; default: "\(gear)" }
+    }
+
+    public static func gearAccessibility(_ gear: Int) -> String {
+        switch gear { case ..<0: "Reverse"; case 0: "Neutral"; default: "Gear \(gear)" }
+    }
+
+    /// Clamps to 0...1; NaN and infinity show as 0.
+    public static func clampedRev(_ fraction: Double) -> Double {
+        fraction.isFinite ? min(max(fraction, 0), 1) : 0
+    }
+
+    public static func isInRedZone(_ fraction: Double) -> Bool { clampedRev(fraction) >= redlineStart }
+
+    public static func revAccessibility(_ fraction: Double) -> String {
+        let pct = Int((clampedRev(fraction) * 100).rounded())
+        return "Engine \(pct) percent" + (isInRedZone(fraction) ? ", at redline" : "")
+    }
+
+    /// Live drift score ("1,240"), never negative.
+    public static func driftScore(_ points: Int) -> String { Self.points(points) }
+
+    public static func driftBanked(_ points: Int) -> String { "+" + Self.points(points) }
+    public static let driftLost = "Lost"
+
+    public static func driftAccessibility(score: Int) -> String { "Drifting, \(Self.points(score)) points" }
+
+    public static func driftEndAccessibility(_ outcome: GameEvent.DriftEnd.Outcome, points: Int) -> String {
+        outcome == .banked ? "Drift banked, \(Self.points(points)) points" : "Drift lost"
+    }
+
     /// Tutorial camera step while the car is at or under the limit: no instruction to slow down.
     public static let tutorialCameraNeutral = "Cameras check your speed"
 

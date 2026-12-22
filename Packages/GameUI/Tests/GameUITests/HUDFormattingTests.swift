@@ -73,4 +73,32 @@ import Testing
         #expect(hud.speedMph == 65 && hud.limitMph == 50)
         #expect(hud.prompts.resetOffered)
     }
+
+    @Test func gearText() {
+        #expect(HUDFormatting.gear(-1) == "R")
+        #expect(HUDFormatting.gear(0) == "N")
+        #expect(HUDFormatting.gear(4) == "4")
+        #expect(HUDFormatting.gearAccessibility(-1) == "Reverse")
+        #expect(HUDFormatting.gearAccessibility(0) == "Neutral")
+        #expect(HUDFormatting.gearAccessibility(3) == "Gear 3")
+    }
+
+    @Test func revBar() {
+        #expect(HUDFormatting.clampedRev(-0.2) == 0)
+        #expect(HUDFormatting.clampedRev(1.4) == 1)
+        #expect(HUDFormatting.clampedRev(.nan) == 0)
+        #expect(!HUDFormatting.isInRedZone(0.84))
+        #expect(HUDFormatting.isInRedZone(0.85))
+        #expect(HUDFormatting.revAccessibility(0.5) == "Engine 50 percent")
+        #expect(HUDFormatting.revAccessibility(0.95) == "Engine 95 percent, at redline")
+    }
+
+    @Test func driftText() {
+        #expect(HUDFormatting.driftScore(1240) == "1,240")
+        #expect(HUDFormatting.driftBanked(350) == "+350")
+        #expect(HUDFormatting.driftLost == "Lost")
+        #expect(HUDFormatting.driftAccessibility(score: 90) == "Drifting, 90 points")
+        #expect(HUDFormatting.driftEndAccessibility(.banked, points: 500) == "Drift banked, 500 points")
+        #expect(HUDFormatting.driftEndAccessibility(.lost, points: 0) == "Drift lost")
+    }
 }
