@@ -326,7 +326,7 @@ enum ImageMetadata {
     /// inflated up to a cap, else scanned as stored. Anything malformed, zip64, overlapping or too big: the whole
     /// file is scanned raw.
     static func zip(_ b: [UInt8], inflateCap: Int, depth: Int) -> [UInt8] {
-        guard depth < zipMaxDepth else { return b }
+        let recurse = depth < zipMaxDepth        // at the cap: entries are still inflated, then scanned raw, with no further zip walking
         // EOCD: signature 50 4B 05 06, in the last 22 + 65535 bytes.
         guard b.count >= 22 else { return b }
         var eocd: Int?
@@ -367,10 +367,12 @@ enum ImageMetadata {
             if en.method == 8 {
                 if let plain = inflate([0, 0] + body, cap: min(inflateCap * 4, budget)) {
                     budget -= plain.count
-                    out += sep + auditableBytes(of: Data(plain), inflateCap: inflateCap, depth: depth + 1)
+                    let shown: [UInt8] = recurse ? [UInt8](auditableBytes(of: Data(plain), inflateCap: inflateCap, depth: depth + 1)) : plain
+                    out += sep + shown
                 } else { out += sep + body }
             } else {
-                out += sep + auditableBytes(of: Data(body), inflateCap: inflateCap, depth: depth + 1)
+                let shown: [UInt8] = recurse ? [UInt8](auditableBytes(of: Data(body), inflateCap: inflateCap, depth: depth + 1)) : body
+                out += sep + shown
             }
             pos = en.data.upperBound
         }
