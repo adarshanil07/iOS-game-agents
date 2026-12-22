@@ -31,6 +31,17 @@ struct BuildingAssets {
         return a
     }
 
+    /// The loading-screen entry point: if any LOD file is missing, use no instanced models, so only the baked boxes show.
+    /// Cancellation still propagates. Logs once in DEBUG.
+    static func loadOrFallback(_ loader: () async throws -> BuildingAssets = { try await BuildingAssets.load() }) async throws -> BuildingAssets {
+        do { return try await loader() } catch is CancellationError { throw CancellationError() } catch {
+            #if DEBUG
+            NSLog("T-135 building models failed to load (%@); using baked boxes", String(describing: error))
+            #endif
+            return BuildingAssets()
+        }
+    }
+
     private static func mesh(_ name: String) async throws -> BuildingMesh {
         try Task.checkCancellation()
         let entity = try await Entity(named: name, in: WorldAssets.bundle)
@@ -52,12 +63,17 @@ final class BuildingStreamer {
     static let lodMetres: [Float] = [70, 180]
     /// The instance sets are rebuilt only after the player moved this far.
     static let rebuildMetres: Float = 20
+    /// A building changes LOD only after passing the band edge by this much, so it does not flicker at the edge.
+    static let lodHysteresisMetres: Float = 10
 
     let root = Entity()
     let placements: [BuildingPlacement]
     private let radius: Float
     private var buckets: [Bucket] = []
     private var lastCentre: SIMD2<Float>?
+    private var lastLOD: [Int?]
+    /// The stream radius now in force (after the quality scale).
+    var effectiveRadius: Float { radius * densityScale }
     private(set) var liveBuildings = 0
     private(set) var liveTriangles = 0
     /// Scales the stream radius (a quality hook: 1 = full, below 1 draws fewer, nearer buildings).
@@ -77,6 +93,7 @@ final class BuildingStreamer {
     init(placements: [BuildingPlacement], assets: BuildingAssets, radius: Float) {
         self.placements = placements
         self.radius = radius
+        lastLOD = [Int?](repeating: nil, count: placements.count)
         root.name = "buildings"
         let bounds = Self.bounds(of: placements)
         for type in BuildingType.allCases {
@@ -120,6 +137,16 @@ final class BuildingStreamer {
         return d < lodMetres[0] ? 0 : (d < lodMetres[1] ? 1 : 2)
     }
 
+    /// LOD with hysteresis: a building keeps its `previous` LOD until it is `lodHysteresisMetres` past the band edge.
+    static func lod(forDistance d: Float, radius: Float, previous: Int?) -> Int? {
+        guard d <= radius else { return nil }
+        guard var l = previous else { return lod(forDistance: d, radius: radius) }
+        let h = lodHysteresisMetres
+        while l < lodMetres.count, d >= lodMetres[l] + h { l += 1 }
+        while l > 0, d < lodMetres[l - 1] - h { l -= 1 }
+        return l
+    }
+
     /// Re-sorts the buildings into LOD sets once the player has moved `rebuildMetres`.
     func update(player: SIMD3<Float>) {
         let c = SIMD2(player.x, player.z)
@@ -134,8 +161,10 @@ final class BuildingStreamer {
         var index: [Int: Int] = [:]
         for (i, b) in buckets.enumerated() { index[Self.key(b.type!, b.roof, b.lod)] = i }
         liveBuildings = 0
-        for p in placements {
-            guard let lod = Self.lod(forDistance: simd_length(p.centre - c), radius: r) else { continue }
+        for (n, p) in placements.enumerated() {
+            let lod = Self.lod(forDistance: simd_length(p.centre - c), radius: r, previous: lastLOD[n])
+            lastLOD[n] = lod
+            guard let lod else { continue }
             if let i = index[Self.key(p.type, nil, lod)], lists[i].count < buckets[i].capacity {
                 lists[i].append(BuildingPlan.modelTransform(p)); liveBuildings += 1
             }

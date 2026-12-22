@@ -102,7 +102,7 @@ public final class RunSession: RunSessionDriving {
         try Task.checkCancellation()
         let models = try await SceneModels.load()
         try Task.checkCancellation()
-        let buildingAssets = try await BuildingAssets.load()
+        let buildingAssets = try await BuildingAssets.loadOrFallback()
         try Task.checkCancellation()
         let built = try RouteWorldBuilder.build(loaded.geometry, materials: materials)
         let buildings = BuildingStreamer(placements: BuildingPlan.plan(loaded.route), assets: buildingAssets,
@@ -211,6 +211,7 @@ public final class RunSession: RunSessionDriving {
         let settings = QualitySettings(quality)
         settings.apply(to: root)
         props.radiusScale = settings.propRadiusScale
+        props.buildingDensity = settings.propRadiusScale   // buildings share the tier radius
     }
 
     public func addObserver(_ observer: any GameEventObserver) {

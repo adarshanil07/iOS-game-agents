@@ -76,6 +76,31 @@ private func bld(_ id: String, _ w: Double, _ d: Double, facade: String = "rende
         #expect(BuildingStreamer.lod(forDistance: 451, radius: 450) == nil)
     }
 
+    @Test("LOD bands have 10 m of hysteresis, so a building at an edge does not flicker")
+    @MainActor func lodHysteresis() {
+        // 75 m is past the 70 m edge but inside the margin: a LOD0 building stays LOD0, a LOD1 building stays LOD1.
+        #expect(BuildingStreamer.lod(forDistance: 75, radius: 450, previous: 0) == 0)
+        #expect(BuildingStreamer.lod(forDistance: 75, radius: 450, previous: 1) == 1)
+        #expect(BuildingStreamer.lod(forDistance: 81, radius: 450, previous: 0) == 1)
+        #expect(BuildingStreamer.lod(forDistance: 65, radius: 450, previous: 1) == 1)
+        #expect(BuildingStreamer.lod(forDistance: 59, radius: 450, previous: 1) == 0)
+        #expect(BuildingStreamer.lod(forDistance: 185, radius: 450, previous: 1) == 1)
+        #expect(BuildingStreamer.lod(forDistance: 191, radius: 450, previous: 1) == 2)
+        #expect(BuildingStreamer.lod(forDistance: 175, radius: 450, previous: 2) == 2)
+        #expect(BuildingStreamer.lod(forDistance: 169, radius: 450, previous: 2) == 1)
+        #expect(BuildingStreamer.lod(forDistance: 451, radius: 450, previous: 2) == nil)
+    }
+
+    @Test("a missing LOD file falls back to the baked boxes instead of aborting the load")
+    @MainActor func missingLODFallsBack() async throws {
+        struct Missing: Error {}
+        let a = try await BuildingAssets.loadOrFallback { throw Missing() }
+        #expect(a.houses.isEmpty && a.roofs.isEmpty)
+        let streamer = BuildingStreamer(placements: [], assets: a, radius: 450)
+        #expect(streamer.entities.isEmpty)
+        await #expect(throws: CancellationError.self) { _ = try await BuildingAssets.loadOrFallback { throw CancellationError() } }
+    }
+
     @Test("the real route plans most footprints, only with known types", .timeLimit(.minutes(1)))
     func realRoute() throws {
         var url = URL(fileURLWithPath: #filePath)
