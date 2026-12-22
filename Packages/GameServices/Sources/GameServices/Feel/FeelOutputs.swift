@@ -486,7 +486,19 @@ extension FeelPlayer {
         #else
         let system: @MainActor () -> Bool = { false }
         #endif
-        return FeelPlayer(tuning: tuning, mphPerMps: mphPerMps, haptics: CoreHapticsOutput(), audio: SynthFeelAudio(mix: tuning.placeholderSynthMix),
+        // UI tests (they pass -uiFreshSave) get no audio engine: under the simulator's shared audio server, AVAudioEngine
+        // setup can block on an RPC until the system aborts the process (seen as SIGABRT in AURemoteIO::Cleanup).
+        let audio: any FeelAudioOutput = UserDefaults.standard.bool(forKey: "uiFreshSave") ? SilentFeelAudio() : SynthFeelAudio(mix: tuning.placeholderSynthMix)
+        return FeelPlayer(tuning: tuning, mphPerMps: mphPerMps, haptics: CoreHapticsOutput(), audio: audio,
                           systemReduceMotion: system)
     }
+}
+
+/// Audio output that does nothing. Used by UI tests so they never touch AVAudioEngine.
+@MainActor
+final class SilentFeelAudio: FeelAudioOutput {
+    func play(_ cue: FeelCue) {}
+    func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool) {}
+    func setEffectsVolume(_ volume: Double) {}
+    func stopAll() {}
 }
