@@ -1216,7 +1216,7 @@ acceptance:
 # Milestone 3: buildings, scenery and polish (D-P25: work on main; release/m2 stays frozen)
 
 ## T-134 Buildings and facades (ART_STYLE M3-B2)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/buildings/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Buildings/**, Packages/WorldAssets/Sources/WorldAssets/Resources/manifest.json (Buildings entries only), docs/CREDITS.md (rows for this task only), docs/reports/T-134-art-audio.md
 spec: docs/ART_STYLE.md M3-B2 and §4 (tri caps)
 acceptance:
@@ -1225,7 +1225,7 @@ acceptance:
 - Renders in docs/reports/screens/T-134-*.png. Security review (assets).
 
 ## T-135 Place buildings and props along the route (ART_STYLE M3-B3)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/World/**, Packages/GameWorld/Sources/GameWorld/Run/PropStreamer.swift, Packages/GameWorld/Tests/GameWorldTests/{World*,Prop*}
 depends: T-134
 acceptance:
