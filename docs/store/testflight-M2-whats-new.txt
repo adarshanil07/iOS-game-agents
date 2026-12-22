@@ -1,0 +1,11 @@
+Slip Away 0.2.0: the big driving update. Please drive a few runs on the A406 and tell us how it feels.
+- New car physics: real weight and grip, still forgiving. Try hard braking, lifting off mid-corner, kerbs and the grass.
+- Roads and junctions: the A406 is rebuilt from real road data with proper lanes, junctions and kerbs. Look for gaps, floating road, odd corners or places you get stuck.
+- Lighting and sky: new sun, sky and shadows. Report flicker, dark patches or anything too bright.
+- New car models: check each car in the garage and on the road for missing parts or odd wheels.
+- Traffic: cars now flow in lanes and react to you. Report crashes that feel unfair, cars driving through each other or blocking the road for long.
+- Scoring: drift scoring (hold a slide to build points) and near-miss bonuses for passing close to traffic. Do the numbers feel fair?
+- HUD: the gear indicator, rev bar and drift pill. Are they readable and accurate?
+- Settings: Graphics quality, button steering as an alternative to tilt or touch, and steering sensitivity. Try each and say what you prefer.
+- Fixed: the soft-lock where the car could get stuck against a barrier near the middle of the route.
+Please also tell us: your device and iOS version, how the framerate feels, and whether medal times (bronze, silver, gold) feel reachable.
