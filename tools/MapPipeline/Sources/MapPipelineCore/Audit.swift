@@ -103,7 +103,7 @@ public enum AuditError: Error, Equatable, CustomStringConvertible {
 ///
 /// What it does **not** catch (security-compliance and QA cover these by review):
 /// - near-spellings, leetspeak, extra spaces or punctuation inside a name ("Acme" vs "Akme", "A c m e");
-/// - names inside compressed data other than PNG zTXt/iTXt text (`Assets.car`, LZFSE route copies, zip): audit the uncompressed sources;
+/// - names inside compressed data other than PNG zTXt/iTXt text (`Assets.car`, LZFSE route copies; zip is walked, see `ImageMetadata.zip`): audit the uncompressed sources;
 /// - names drawn in images, textures, logos or 3D models;
 /// - a list entry that is also an ordinary word: whole-word, case-insensitive matching will flag every use,
 ///   so keep the list to distinctive brand strings.
@@ -193,12 +193,14 @@ public enum NameAudit {
 /// every byte from the break on: a malformed file can only get more scrutiny, never less.
 /// Returned bytes are the concatenation of the text-bearing parts, separated by newlines.
 enum ImageMetadata {
-    static func auditableBytes(of data: Data, inflateCap: Int = 4 << 20) -> Data {
+    static func auditableBytes(of data: Data, inflateCap: Int = 4 << 20, depth: Int = 0) -> Data {
         let b = [UInt8](data)
+        if b.starts(with: [0x50, 0x4B, 0x03, 0x04]) { return Data(zip(b, inflateCap: inflateCap, depth: depth)) }
         if b.starts(with: [0xFF, 0xD8, 0xFF]) { return Data(jpeg(b)) }
         if b.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(png(b, inflateCap: inflateCap)) }
         if b.starts(with: [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(ktx1(b)) }
         if b.starts(with: [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(ktx2(b)) }
+        if b.starts(with: [0x23, 0x3F]), b.count > 2, b[2] >= 0x20, b[2] < 0x7F { return Data(radiance(b)) }
         return data
     }
 
@@ -305,6 +307,80 @@ enum ImageMetadata {
         }
     }
 
+    // MARK: ZIP / USDZ
+
+    static let zipMaxEntries = 20_000
+    static let zipMaxInflated = 64 << 20
+    static let zipMaxDepth = 2
+
+    private static func le(_ b: [UInt8], _ at: Int, _ n: Int) -> Int? {
+        guard at >= 0, at + n <= b.count else { return nil }
+        var v = 0
+        for k in (0..<n).reversed() { v = v << 8 | Int(b[at + k]) }
+        return v
+    }
+
+    /// Walks the zip by its End of Central Directory record and central directory. Every byte outside the entry
+    /// data (local headers, names, extra fields, central directory, gaps, trailer) is scanned. Each entry's data is
+    /// replaced by what its own format exposes (images by their parsers, anything else whole). Deflated entries are
+    /// inflated up to a cap, else scanned as stored. Anything malformed, zip64, overlapping or too big: the whole
+    /// file is scanned raw.
+    static func zip(_ b: [UInt8], inflateCap: Int, depth: Int) -> [UInt8] {
+        let recurse = depth < zipMaxDepth        // at the cap: entries are still inflated, then scanned raw, with no further zip walking
+        // EOCD: signature 50 4B 05 06, in the last 22 + 65535 bytes.
+        guard b.count >= 22 else { return b }
+        var eocd: Int?
+        var i = b.count - 22
+        let lowest = max(0, b.count - 22 - 65535)
+        while i >= lowest {
+            if b[i] == 0x50, b[i + 1] == 0x4B, b[i + 2] == 0x05, b[i + 3] == 0x06,
+               let cl = le(b, i + 20, 2), i + 22 + cl == b.count { eocd = i; break }
+            i -= 1
+        }
+        guard let e = eocd, let count = le(b, e + 10, 2), let cdSize = le(b, e + 12, 4), let cdOff = le(b, e + 16, 4),
+              count <= zipMaxEntries, count != 0xFFFF, cdSize != 0xFFFF_FFFF, cdOff != 0xFFFF_FFFF,
+              cdOff >= 0, cdOff + cdSize <= e else { return b }
+        struct Entry { var data: Range<Int>; var method: Int }
+        var entries: [Entry] = []
+        var p = cdOff
+        for _ in 0..<count {
+            guard let sig = le(b, p, 4), sig == 0x0201_4B50,
+                  let method = le(b, p + 10, 2), let csize = le(b, p + 20, 4), let usize = le(b, p + 24, 4),
+                  let nl = le(b, p + 28, 2), let xl = le(b, p + 30, 2), let cl = le(b, p + 32, 2),
+                  let lho = le(b, p + 42, 4), csize != 0xFFFF_FFFF, usize != 0xFFFF_FFFF, lho != 0xFFFF_FFFF,
+                  method == 0 || method == 8, method != 0 || csize == usize,
+                  let lsig = le(b, lho, 4), lsig == 0x0403_4B50,
+                  let lnl = le(b, lho + 26, 2), let lxl = le(b, lho + 28, 2) else { return b }
+            let start = lho + 30 + lnl + lxl
+            guard start >= 0, start + csize <= cdOff else { return b }
+            entries.append(Entry(data: start..<(start + csize), method: method))
+            p += 46 + nl + xl + cl
+            guard p <= cdOff + cdSize else { return b }
+        }
+        var out: [UInt8] = []
+        var pos = 0
+        var budget = zipMaxInflated
+        for en in entries.sorted(by: { $0.data.lowerBound < $1.data.lowerBound }) {
+            guard en.data.lowerBound >= pos else { return b }        // overlapping entries
+            out += sep + b[pos..<en.data.lowerBound]
+            let body = Array(b[en.data])
+            if en.method == 8 {
+                if let plain = inflate([0, 0] + body, cap: min(inflateCap * 4, budget)) {
+                    budget -= plain.count
+                    let shown: [UInt8] = recurse ? [UInt8](auditableBytes(of: Data(plain), inflateCap: inflateCap, depth: depth + 1)) : plain
+                    // The decoder buffers its input, so it cannot say where the stream ended. The entry's raw bytes
+                    // are scanned too, which keeps anything placed after the deflate end (inside the declared size) visible.
+                    out += sep + shown + sep + body
+                } else { out += sep + body }
+            } else {
+                let shown: [UInt8] = recurse ? [UInt8](auditableBytes(of: Data(body), inflateCap: inflateCap, depth: depth + 1)) : body
+                out += sep + shown
+            }
+            pos = en.data.upperBound
+        }
+        return out + sep + b[pos...]
+    }
+
     // MARK: KTX
 
     private static func u32(_ b: [UInt8], _ at: Int, _ little: Bool) -> Int? {
@@ -366,6 +442,48 @@ enum ImageMetadata {
             guard let off = u64le(b, 80 + 24 * k), let len = u64le(b, 88 + 24 * k),
                   off >= 80 + 24 * max(levels, 1), off + len <= b.count else { return b }   // out of range: scan whole file
             payload.append(off..<(off + len))
+        }
+        return excluding(b, payload)
+    }
+
+    // MARK: Radiance HDR
+
+    /// Header lines, resolution line and every byte after the last RLE scanline. The scanlines are skipped.
+    /// No blank line within 64 KiB, a bad resolution line, a scanline that is not new-style RLE, or any run that
+    /// does not add up: everything from there on is scanned raw. Nothing is allocated from a length field.
+    static func radiance(_ b: [UInt8]) -> [UInt8] {
+        let limit = min(b.count, 64 * 1024)
+        var blank: Int?                                           // index just after the first "\n\n"
+        var k = 1
+        while k < limit { if b[k] == 0x0A, b[k - 1] == 0x0A { blank = k + 1; break }; k += 1 }
+        guard let resStart = blank, let nl = b[resStart...].prefix(64).firstIndex(of: 0x0A) else { return b }
+        let line = String(decoding: b[resStart..<nl], as: UTF8.self).split(separator: " ", omittingEmptySubsequences: false)
+        guard line.count == 4, ["-Y", "+Y", "-X", "+X"].contains(String(line[0])),
+              line[1].allSatisfy(\.isASCII), line[3].allSatisfy(\.isASCII),
+              let h = Int(line[1]), let w = Int(line[3]), (1...32768).contains(h), (1...32768).contains(w),
+              ["-X", "+X", "-Y", "+Y"].contains(String(line[2])) else { return b }
+        var payload: [Range<Int>] = []
+        var i = nl + 1
+        scanlines: for _ in 0..<h {
+            let start = i
+            guard w >= 8, w <= 32767, i + 4 <= b.count, b[i] == 2, b[i + 1] == 2, b[i + 2] & 0x80 == 0,
+                  Int(b[i + 2]) << 8 | Int(b[i + 3]) == w else { break }      // flat or old-style: scan the rest raw
+            i += 4
+            for _ in 0..<4 {
+                var got = 0
+                while got < w {
+                    guard i < b.count else { break scanlines }
+                    let n = Int(b[i]); i += 1
+                    if n > 128 {
+                        guard got + (n - 128) <= w, i < b.count else { i = start; break scanlines }
+                        got += n - 128; i += 1
+                    } else {
+                        guard n > 0, got + n <= w, i + n <= b.count else { i = start; break scanlines }
+                        got += n; i += n
+                    }
+                }
+            }
+            payload.append(start..<i)
         }
         return excluding(b, payload)
     }

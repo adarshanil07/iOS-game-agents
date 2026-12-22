@@ -60,6 +60,29 @@ struct Harness {
         return director.step(world, police: [], ids: &ids, rng: &rng)
     }
 
+    /// Runs only the spawn call of one tick (everything `step` does before it, then `spawn` per frame) and returns how many numbers
+    /// it drew from the RNG, counted by replaying a copy of the generator until it reaches the same state.
+    mutating func spawnDraws() -> Int {
+        guard let config = director.config else { return 0 }
+        let previous = player
+        player.pose.position.z -= player.speedMps * dt
+        var world = testTick(road: road, player: player, tick: tick)
+        world.previousPlayer = previous
+        world.view = ViewCone(apex: player.pose.position, yaw: 0, halfAngleRadians: viewHalfAngle, rangeMetres: viewRange)
+        tick += 1
+        director.gatherObstacles(world, police: [], config: config)
+        director.ensureJoints(world)
+        director.updateFrames(world, config: config, player: director.obstacles.first(where: \.isPlayer))
+        var events: [GameEvent] = []
+        var counted = 0
+        for k in director.frames.indices {
+            var replay = rng
+            director.spawn(world, config: config, frame: director.frames[k], ids: &ids, rng: &rng, events: &events)
+            while replay != rng, counted < 1000 { _ = replay.next(); counted += 1 }
+        }
+        return counted
+    }
+
     /// Distance along the road of a published vehicle.
     func distance(of vehicle: VehicleState) -> Double { -vehicle.pose.position.z }
 

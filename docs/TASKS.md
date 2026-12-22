@@ -1163,7 +1163,7 @@ acceptance:
 - sensitivityRange and the device-tier rule (an allowlist by device model, with a memory fallback) come from tuning. There is one source shared by InputProcessor and SaveRepair.
 
 ## T-120b Traffic: the measured items left over from T-120 (they need a build)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/Traffic*
 depends: T-120
 spec: docs/reports/T-120-gameplay-engineer.md, D-P24
@@ -1177,7 +1177,7 @@ acceptance:
   - the r1s1 stall rule excludes legitimate signal and yield queues.
 
 ## T-130 HUD drift-pill follow-ups (T-103b review)
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 paths: Packages/GameUI/Sources/GameUI/{HUDViews,RunViewModel}.swift, Packages/GameUI/Tests/GameUITests/{Feedback*,HUD*}
 depends: T-103b
 acceptance:
@@ -1206,7 +1206,7 @@ acceptance:
 - Screenshot docs/reports/screens/T-132-button-steering.png.
 
 ## T-133 Button-mode HUD at the largest control scale and Dynamic Type (T-132 review shoulds)
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 paths: Packages/GameUI/Sources/GameUI/{ControlsView,HUDViews}.swift, Packages/GameUI/Tests/GameUITests/{Controls*,HUD*}
 depends: T-132
 acceptance:
@@ -1233,7 +1233,7 @@ acceptance:
 - Before and after screenshots at Charlie Brown's and mid-route.
 
 ## T-136 Graphics Low and High must look different (M2-BUG-C)
-owner: performance-engineer · status: todo
+owner: performance-engineer · status: doing
 paths: Packages/GameWorld/Sources/GameWorld/Look/**, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (quality hooks only), Packages/GameWorld/Tests/GameWorldTests/{Look*,Quality*}
 spec: docs/reports/M2-qa-report.md M2-BUG-C; CoreContracts C11 render quality
 acceptance:
@@ -1241,10 +1241,19 @@ acceptance:
 - Paired screenshots show a visible difference, with frame-time numbers for both.
 
 ## T-137 Name audit: parse Radiance .hdr (scan the header, skip the RLE pixel data)
-owner: release-manager · status: todo
+owner: release-manager · status: done
 paths: tools/MapPipeline/Sources/MapPipelineCore/Audit.swift, tools/MapPipeline/Tests/MapPipelineCoreTests/ImageMetadataAuditTests.swift
 spec: docs/reports/M2-hdr-audit-security.md (7 tests specified); same rules as T-112
 acceptance:
 - The Radiance header and any trailing bytes are scanned; RLE scanlines are not. A malformed file is scanned raw.
 - The M2 build's sky_clear.hdr no longer hits, and a header comment containing the placeholder word does hit.
 - code-reviewer and security-compliance approve.
+
+## T-137b Name audit: look inside USDZ (zip) entries and use the image parsers on embedded images
+owner: release-manager · status: done
+paths: tools/MapPipeline/Sources/MapPipelineCore/Audit.swift, tools/MapPipeline/Tests/MapPipelineCoreTests/ImageMetadataAuditTests.swift
+depends: T-137
+spec: T-134 security review: 88 raw 2-character hits inside JPEG scan data that the USDZ files embed byte for byte. A raw scan of .usdz would fail testflight.sh for M3.
+acceptance:
+- The USDZ (stored zip) is walked by its central directory. Embedded JPEG, PNG, KTX and HDR files go through the metadata parsers; USDA/USDC text and other entries are scanned raw. Malformed zips are scanned raw, and entry counts and sizes are bounded.
+- The T-134 building USDZ files give 0 hits. A placeholder word in a USDA customLayerData inside a USDZ is caught.
