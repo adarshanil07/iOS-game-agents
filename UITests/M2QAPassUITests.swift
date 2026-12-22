@@ -14,7 +14,7 @@ final class M2QAPassUITests: XCTestCase {
         try? s.pngRepresentation.write(to: shotsDir.appendingPathComponent("M2-\(name).png"))
     }
     private func gate() throws { try XCTSkipUnless(ProcessInfo.processInfo.environment["QA_M2"] == "1", "opt-in: TEST_RUNNER_QA_M2=1") }
-    private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    @MainActor private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
     /// Fresh launch, menu, settings rows, then a full autopilot run to results; relaunch keeps progress.
     @MainActor func testFullRunAutopilot() throws {
