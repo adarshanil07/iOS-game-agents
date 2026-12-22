@@ -1195,7 +1195,7 @@ acceptance:
 - A test with a fake engine that throws on start: the audio service reports unavailable, and the app flow continues.
 
 ## T-132 M2-BUG-A: button-steering pads cover the speedometer, limit sign and gear
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/{ControlsView,HUDViews}.swift, Packages/GameUI/Tests/GameUITests/{HUD*,Controls*}, UITests/M2QAPassUITests.swift (screenshot only)
 depends: T-126, T-103b
 spec: docs/reports/M2-qa-report.md (M2-BUG-A), screenshot docs/reports/screens/M2-T-126-button-steering.png
