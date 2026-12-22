@@ -1163,7 +1163,7 @@ acceptance:
 - sensitivityRange and the device-tier rule (an allowlist by device model, with a memory fallback) come from tuning. There is one source shared by InputProcessor and SaveRepair.
 
 ## T-120b Traffic: the measured items left over from T-120 (they need a build)
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: doing
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/Traffic*
 depends: T-120
 spec: docs/reports/T-120-gameplay-engineer.md, D-P24
@@ -1212,3 +1212,30 @@ depends: T-132
 acceptance:
 - At control scale 1.4 and 375 pt landscape height with a two-line message, the lifted cluster does not overlap the message slot. Cap the cluster's scale in button mode, or clamp the message slot.
 - The pads' bottom padding uses SteerPadLayout (ControlsView.swift:37), and a test compares the real cluster-plus-clearance against the message slot's bottom.
+
+# Milestone 3: buildings, scenery and polish (D-P25: work on main; release/m2 stays frozen)
+
+## T-134 Buildings and facades (ART_STYLE M3-B2)
+owner: art-audio · status: doing
+paths: Assets/Source/buildings/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Buildings/**, Packages/WorldAssets/Sources/WorldAssets/Resources/manifest.json (Buildings entries only), docs/CREDITS.md (rows for this task only), docs/reports/T-134-art-audio.md
+spec: docs/ART_STYLE.md M3-B2 and §4 (tri caps)
+acceptance:
+- Facade atlas sets for semi-detached brick housing, terrace, retail shed, industrial unit and flats. Gabled and hipped roof kit. 3 LODs each. No brand or shop text (name audit clean).
+- CC0 or licence-cleared only, with CREDITS rows. Every file name is unique (WorldAssets flattens Resources). Manifest entries are present (ManifestCoverageTests).
+- Renders in docs/reports/screens/T-134-*.png. Security review (assets).
+
+## T-135 Place buildings and props along the route (ART_STYLE M3-B3)
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/World/**, Packages/GameWorld/Sources/GameWorld/Run/PropStreamer.swift, Packages/GameWorld/Tests/GameWorldTests/{World*,Prop*}
+depends: T-134
+acceptance:
+- OSM building footprints are extruded with the T-134 facades and roofs, with LOD by distance. Street furniture is placed by instancing. Draw calls and triangles stay under the §4 targets (measured).
+- Before and after screenshots at Charlie Brown's and mid-route.
+
+## T-136 Graphics Low and High must look different (M2-BUG-C)
+owner: performance-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Look/**, Packages/GameWorld/Sources/GameWorld/Run/RunSession.swift (quality hooks only), Packages/GameWorld/Tests/GameWorldTests/{Look*,Quality*}
+spec: docs/reports/M2-qa-report.md M2-BUG-C; CoreContracts C11 render quality
+acceptance:
+- Low turns off or reduces shadows, haze and prop density, and lowers the render scale. High turns them on. Applying mid-run takes effect within 1 s.
+- Paired screenshots show a visible difference, with frame-time numbers for both.
