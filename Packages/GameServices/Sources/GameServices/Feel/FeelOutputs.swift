@@ -150,30 +150,158 @@ struct LiveFeelAudioSession: FeelAudioSession {
     }
 }
 
+/// Loop parameters, already computed on the main actor so the host needs no tuning types.
+struct FeelLoopParams: Sendable {
+    var pitchCents: Float
+    var engineVolume: Float
+    var windVolume: Float
+}
+
+/// Owns every AVAudio object (engine, graph, mixer, players). Creating the engine, touching `mainMixerNode` and
+/// `start()` talk to the audio server and can block for seconds or abort on an RPC timeout (T-131), so they run
+/// only on this serial queue, never on the main actor. The main actor sends Sendable commands.
+// @unchecked Sendable: all mutable state below is read and written only inside `queue.async` blocks (serial),
+// and no AVAudio object ever leaves this class.
+final class FeelEngineHost: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "game.feel.audio-engine", qos: .userInitiated)
+    private let startEngine: @Sendable (AVAudioEngine) throws -> Void
+    private var engine: AVAudioEngine?
+    private var oneShots: [FeelCue: (node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = [:]
+    // Lazy so none of these (a time-pitch unit instantiates an audio unit) is created before the first start.
+    private lazy var engineLoop = AVAudioPlayerNode()
+    private lazy var enginePitch = AVAudioUnitTimePitch()
+    private lazy var windLoop = AVAudioPlayerNode()
+    private var engineLoopBuffer: AVAudioPCMBuffer?
+    private var windLoopBuffer: AVAudioPCMBuffer?
+    private var prepared = false
+    private var loopsPlaying = false
+    private var volume: Float = 1
+
+    init(startEngine: @escaping @Sendable (AVAudioEngine) throws -> Void) { self.startEngine = startEngine }
+
+    /// Builds the graph if needed and starts the engine. `completion` runs on the queue with the outcome.
+    func start(volume: Float, completion: @escaping @Sendable (Bool) -> Void) {
+        queue.async { [self] in
+            self.volume = volume
+            let engine = self.engine ?? AVAudioEngine()
+            self.engine = engine
+            prepareGraph(engine)
+            if engine.isRunning { completion(true); return }
+            do { try startEngine(engine) } catch { completion(false); return }
+            if loopsPlaying { scheduleLoops() }   // the engine was down: loops that were "playing" are not any more
+            completion(true)
+        }
+    }
+
+    func play(_ cue: FeelCue) {
+        queue.async { [self] in
+            guard let entry = oneShots[cue] else { return }
+            entry.node.scheduleBuffer(entry.buffer, at: nil, options: .interrupts)
+            if !entry.node.isPlaying { entry.node.play() }
+        }
+    }
+
+    func update(_ params: FeelLoopParams) {
+        queue.async { [self] in
+            guard prepared else { return }
+            if !loopsPlaying { engineLoop.play(); windLoop.play(); loopsPlaying = true }
+            enginePitch.pitch = params.pitchCents
+            engineLoop.volume = params.engineVolume
+            windLoop.volume = params.windVolume
+        }
+    }
+
+    func silenceLoops() {
+        queue.async { [self] in
+            guard loopsPlaying else { return }
+            engineLoop.volume = 0; windLoop.volume = 0
+        }
+    }
+
+    func setVolume(_ value: Float) {
+        queue.async { [self] in
+            volume = value
+            if prepared { engine?.mainMixerNode.outputVolume = value }
+        }
+    }
+
+    func stopOneShots() {
+        queue.async { [self] in
+            for (_, entry) in oneShots { entry.node.stop() }
+        }
+    }
+
+    /// Players drop their queue when the engine stops, so loops are requeued after resets and interruptions.
+    func requeueLoops() {
+        queue.async { [self] in
+            guard prepared else { return }
+            scheduleLoops()
+        }
+    }
+
+    /// Suspends until every command sent before this call has run. Tests only.
+    func flush() async {
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in queue.async { c.resume() } }
+    }
+
+    // Queue-confined below.
+
+    private func prepareGraph(_ engine: AVAudioEngine) {
+        guard !prepared else { return }
+        prepared = true
+        for cue in FeelCue.allCases {
+            guard let buffer = PlaceholderSynth.buffer(PlaceholderSynth.spec(for: cue)) else { continue }
+            let node = AVAudioPlayerNode()
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
+            oneShots[cue] = (node, buffer)
+        }
+        engine.attach(engineLoop); engine.attach(enginePitch); engine.attach(windLoop)
+        if let engineBuffer = PlaceholderSynth.buffer(.init(startHz: 90, endHz: 90, seconds: 0.5, noise: 0.15, gain: 0.25), loopable: true) {
+            engine.connect(engineLoop, to: enginePitch, format: engineBuffer.format)
+            engine.connect(enginePitch, to: engine.mainMixerNode, format: engineBuffer.format)
+            engineLoopBuffer = engineBuffer
+        }
+        if let windBuffer = PlaceholderSynth.buffer(.init(startHz: 400, endHz: 400, seconds: 1, noise: 1, gain: 0.3), loopable: true) {
+            engine.connect(windLoop, to: engine.mainMixerNode, format: windBuffer.format)
+            windLoopBuffer = windBuffer
+        }
+        engine.mainMixerNode.outputVolume = volume
+        scheduleLoops()
+    }
+
+    private func scheduleLoops() {
+        engineLoop.stop(); windLoop.stop()
+        if let buffer = engineLoopBuffer { engineLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
+        if let buffer = windLoopBuffer { windLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
+        engineLoop.volume = 0; windLoop.volume = 0
+        loopsPlaying = false
+    }
+}
+
 /// One player node per cue plus two looping layers (engine, wind). Uses the ambient session category, so the
 /// silent switch mutes effects and other apps' audio keeps playing.
+///
+/// Main-actor side: a small state machine (session active, engine ready, failures) and Sendable commands to
+/// `FeelEngineHost`. Cues sent before the engine is ready are dropped; continuous updates keep only the latest
+/// value because each call recomputes from the caller's current speed.
 @MainActor
 public final class SynthFeelAudio: FeelAudioOutput {
-    /// Lazy: creating the engine and touching `mainMixerNode` talks to the audio server, which can time out and
-    /// abort the process (T-131). Nothing reaches it until the session is active and a cue or run needs sound.
-    private lazy var engine = AVAudioEngine()
-    private let startEngine: @MainActor (AVAudioEngine) throws -> Void
+    private let host: FeelEngineHost
     /// Failed engine starts. One retry is allowed on the next run; after that the game stays silent.
     private(set) var engineStartFailures = 0
     private var engineRetryArmed = false
     private var pendingEffectsVolume: Float = 1
     /// True once the engine failed to start and no retry is left. The game runs silently.
     public var isUnavailable: Bool { engineStartFailures >= 2 || (engineStartFailures == 1 && !engineRetryArmed) }
-    private var oneShots: [FeelCue: (node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = [:]
-    private let engineLoop = AVAudioPlayerNode()
-    private let enginePitch = AVAudioUnitTimePitch()
-    private let windLoop = AVAudioPlayerNode()
-    private var engineLoopBuffer: AVAudioPCMBuffer?
-    private var windLoopBuffer: AVAudioPCMBuffer?
+    /// Sendable ready flag: the host built the graph and the engine is running. Cues are dropped until it is set.
+    private(set) var engineReady = false
+    private var engineStarting = false
+    /// Bumped on every reset or interruption so a start that finishes afterwards is not trusted.
+    private var engineEpoch = 0
     var loopsStarted = false
     private var loopsNeedRestart = false
     public var needsContinuousRefresh: Bool { loopsNeedRestart }
-    private var prepared = false
     // Written only in init and deinit. Observation tokens are not Sendable, so deinit reads them through this
     // box, which is safe because nothing else touches them after init.
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
@@ -193,10 +321,10 @@ public final class SynthFeelAudio: FeelAudioOutput {
     }
 
     init(mix: FeelTuning.SynthMix, session: any FeelAudioSession,
-         startEngine: @escaping @MainActor (AVAudioEngine) throws -> Void = { try $0.start() }) {
+         startEngine: @escaping @Sendable (AVAudioEngine) throws -> Void = { try $0.start() }) {
         self.mix = mix
         self.session = session
-        self.startEngine = startEngine
+        self.host = FeelEngineHost(startEngine: startEngine)
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.handleEngineReset() }
@@ -211,7 +339,7 @@ public final class SynthFeelAudio: FeelAudioOutput {
 
     deinit { for token in observers { NotificationCenter.default.removeObserver(token) } }
 
-    /// Only starts the (off-main) session activation. The engine graph is built later, on first use.
+    /// Only starts the (off-main) session activation. The engine graph is built later, off the main actor.
     public func warmUp() {
         activationFailed = false   // an explicit warm-up may retry after an earlier failure
         beginActivationIfNeeded()
@@ -242,102 +370,85 @@ public final class SynthFeelAudio: FeelAudioOutput {
         activationTask?.cancel()
         activationTask = nil
         sessionActive = false
+        engineReady = false
+        engineEpoch += 1
     }
 
-    private func prepare() {
-        guard !prepared else { return }
-        prepared = true
-        for cue in FeelCue.allCases {
-            guard let buffer = PlaceholderSynth.buffer(PlaceholderSynth.spec(for: cue)) else { continue }
-            let node = AVAudioPlayerNode()
-            engine.attach(node)
-            engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
-            oneShots[cue] = (node, buffer)
-        }
-        engine.attach(engineLoop); engine.attach(enginePitch); engine.attach(windLoop)
-        if let engineBuffer = PlaceholderSynth.buffer(.init(startHz: 90, endHz: 90, seconds: 0.5, noise: 0.15, gain: 0.25), loopable: true) {
-            engine.connect(engineLoop, to: enginePitch, format: engineBuffer.format)
-            engine.connect(enginePitch, to: engine.mainMixerNode, format: engineBuffer.format)
-            engineLoopBuffer = engineBuffer
-        }
-        if let windBuffer = PlaceholderSynth.buffer(.init(startHz: 400, endHz: 400, seconds: 1, noise: 1, gain: 0.3), loopable: true) {
-            engine.connect(windLoop, to: engine.mainMixerNode, format: windBuffer.format)
-            windLoopBuffer = windBuffer
-        }
-        engine.mainMixerNode.outputVolume = pendingEffectsVolume
-        scheduleLoops(afterReset: false)
-    }
-
-    /// (Re)queues the looping buffers. Players drop their queue when the engine stops, so this runs after resets too.
-    private func scheduleLoops(afterReset: Bool = true) {
-        engineLoop.stop(); windLoop.stop()
-        if let buffer = engineLoopBuffer { engineLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
-        if let buffer = windLoopBuffer { windLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
-        engineLoop.volume = 0; windLoop.volume = 0
-        loopsStarted = false
-        loopsNeedRestart = afterReset
+    private func engineStartFinished(ok: Bool, epoch: Int) {
+        engineStarting = false
+        guard epoch == engineEpoch else { return }   // a reset or interruption happened meanwhile: ask again
+        if ok { engineReady = true } else { engineStartFailures += 1 }
     }
 
     /// Engine configuration changed (route change, interruption end): the engine has stopped and the loop players
-    /// are silent. Requeue them; the next `updateContinuous` starts them again.
+    /// are silent. Requeue them; the next `updateContinuous` restarts the engine and the loops.
     func handleEngineReset() {
-        guard prepared else { return }
-        scheduleLoops()
+        engineReady = false
+        engineEpoch += 1
+        loopsStarted = false
+        loopsNeedRestart = true
+        host.requeueLoops()
     }
 
     func handleInterruption(typeRaw: UInt?) {
-        guard prepared else { return }
         #if os(iOS)
         if typeRaw == AVAudioSession.InterruptionType.began.rawValue {
             invalidateSession()
-            scheduleLoops()
+            requeueLoops()
         } else if typeRaw == AVAudioSession.InterruptionType.ended.rawValue {
             invalidateSession()
             activationFailed = false
             beginActivationIfNeeded()
-            scheduleLoops()
+            requeueLoops()
         }
         #endif
     }
 
+    private func requeueLoops() {
+        loopsStarted = false
+        loopsNeedRestart = true
+        host.requeueLoops()
+    }
+
+    /// True when sound can be sent now. Otherwise kicks off activation and the off-main engine start and returns
+    /// false: the caller drops this cue and the game keeps running.
     private func ensureRunning() -> Bool {
         beginActivationIfNeeded()
-        guard sessionActive else { return false }   // not active yet (or failed): stay silent, game keeps playing
-        guard !isUnavailable else { return false }
-        prepare()
-        if engine.isRunning { return true }
+        guard sessionActive, !isUnavailable else { return false }
+        if engineReady { return true }
+        guard !engineStarting else { return false }
+        engineStarting = true
         engineStartAttempts += 1
         engineRetryArmed = false
-        do { try startEngine(engine) } catch {
-            engineStartFailures += 1
-            return false
+        let epoch = engineEpoch
+        host.start(volume: pendingEffectsVolume) { [weak self] ok in
+            Task { @MainActor in self?.engineStartFinished(ok: ok, epoch: epoch) }
         }
-        // The engine was down, so any loop that was "started" is not playing any more.
-        if loopsStarted { scheduleLoops() }
-        return true
+        return false
     }
 
     public func play(_ cue: FeelCue) {
-        guard ensureRunning(), let entry = oneShots[cue] else { return }
-        entry.node.scheduleBuffer(entry.buffer, at: nil, options: .interrupts)
-        if !entry.node.isPlaying { entry.node.play() }
+        guard ensureRunning() else { return }
+        host.play(cue)
     }
 
     public func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool) {
         guard running else { silenceLoops(); return }
         guard ensureRunning() else { return }
-        if !loopsStarted { engineLoop.play(); windLoop.play(); loopsStarted = true; loopsNeedRestart = false }
         // Engine pitch follows speed (cents), wind fades in at high speed. Placeholder mix values.
         // The mix comes from feel.json placeholderSynthMix.
         let e = mix.engine, w = mix.wind
-        enginePitch.pitch = Float(speedFraction * e.pitchRangeCents)
-        engineLoop.volume = Float(e.volumeAtRest + e.volumeGainAtFullSpeed * speedFraction)
-        windLoop.volume = (highSpeed || !w.onlyAtHighSpeed) ? Float(w.volumeAtRest + w.volumeGainAtFullSpeed * speedFraction) : 0
+        host.update(FeelLoopParams(
+            pitchCents: Float(speedFraction * e.pitchRangeCents),
+            engineVolume: Float(e.volumeAtRest + e.volumeGainAtFullSpeed * speedFraction),
+            windVolume: (highSpeed || !w.onlyAtHighSpeed) ? Float(w.volumeAtRest + w.volumeGainAtFullSpeed * speedFraction) : 0))
+        loopsStarted = true
+        loopsNeedRestart = false
     }
 
     public func setEffectsVolume(_ volume: Double) {
         pendingEffectsVolume = Float(min(max(volume, 0), 1))
-        if prepared { engine.mainMixerNode.outputVolume = pendingEffectsVolume }
+        host.setVolume(pendingEffectsVolume)
     }
 
     public func stopAll() {
@@ -347,14 +458,23 @@ public final class SynthFeelAudio: FeelAudioOutput {
         activationFailed = false
         if engineStartFailures == 1 { engineRetryArmed = true }   // the next run retries the engine once
         silenceLoops()
-        for (_, entry) in oneShots { entry.node.stop() }
+        host.stopOneShots()
     }
 
     private func silenceLoops() {
         guard loopsStarted else { return }
-        engineLoop.volume = 0; windLoop.volume = 0
+        host.silenceLoops()
+    }
+
+    /// Tests only: waits for the host queue and the main-actor hops it posted.
+    func waitUntilIdle() async {
+        for _ in 0..<3 {
+            await host.flush()
+            for _ in 0..<5 { await Task.yield() }
+        }
     }
 }
+
 
 // MARK: Live factory
 
