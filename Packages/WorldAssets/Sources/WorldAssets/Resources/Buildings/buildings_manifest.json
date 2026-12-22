@@ -1,0 +1,437 @@
+{
+  "_owner": "art-audio",
+  "_task": "T-134",
+  "_conventions": "Y up, 1 unit = 1 m, pivot at base centre (roofs: eave level, footprint centre), FRONT face = +Z, back = -Z. Ridge of roofs runs along X. Atlas v is bottom-up (USD).",
+  "_atlas": {
+    "sizePx": 1024,
+    "grid": 4,
+    "cellPx": 256,
+    "cellLogicalMetresWxH": [
+      2.5,
+      2.6
+    ],
+    "insetUV": 0.004,
+    "cells": {
+      "0": "plain",
+      "1": "window",
+      "2": "window_pair",
+      "3": "door",
+      "4": "glazing_large",
+      "5": "roller_door",
+      "6": "balcony",
+      "7": "stair_window",
+      "8": "plinth",
+      "9": "trim_stone",
+      "10": "plain_b",
+      "11": "window_blind",
+      "12": "far_front",
+      "13": "far_side",
+      "14": "far_roof",
+      "15": "gable_end"
+    },
+    "note": "Same 16-cell layout in every bld_*_atlas.jpg. Cells 0..11 are single bays (stretched to the real bay size). 12..13 are baked far faces for LOD1/2, 14 is the flat roof, 15 is a gable-end wall with attic window."
+  },
+  "buildings": [
+    {
+      "file": "bld_semi_lod0.usdz",
+      "triangles": 118,
+      "bytes": 274600,
+      "boundingBoxMetresXYZ": [
+        10.2,
+        5.2,
+        8.82
+      ],
+      "minY": 0.0,
+      "lod": 0,
+      "type": "semi",
+      "footprintWxD": [
+        10,
+        8
+      ],
+      "height": 5.2,
+      "roofHint": "roof_gabled"
+    },
+    {
+      "file": "bld_semi_lod1.usdz",
+      "triangles": 24,
+      "bytes": 257738,
+      "boundingBoxMetresXYZ": [
+        10.0,
+        5.2,
+        8.0
+      ],
+      "minY": 0.0,
+      "lod": 1,
+      "type": "semi",
+      "footprintWxD": [
+        10,
+        8
+      ],
+      "height": 5.2,
+      "roofHint": "roof_gabled"
+    },
+    {
+      "file": "bld_semi_lod2.usdz",
+      "triangles": 10,
+      "bytes": 255455,
+      "boundingBoxMetresXYZ": [
+        10.0,
+        5.2,
+        8.0
+      ],
+      "minY": 0.0,
+      "lod": 2,
+      "type": "semi",
+      "footprintWxD": [
+        10,
+        8
+      ],
+      "height": 5.2,
+      "roofHint": "roof_gabled"
+    },
+    {
+      "file": "bld_terrace_lod0.usdz",
+      "triangles": 144,
+      "bytes": 253693,
+      "boundingBoxMetresXYZ": [
+        15.2,
+        5.3,
+        7.82
+      ],
+      "minY": 0.0,
+      "lod": 0,
+      "type": "terrace",
+      "footprintWxD": [
+        15,
+        7
+      ],
+      "height": 5.300000000000001,
+      "roofHint": "roof_gabled"
+    },
+    {
+      "file": "bld_terrace_lod1.usdz",
+      "triangles": 32,
+      "bytes": 233511,
+      "boundingBoxMetresXYZ": [
+        15.0,
+        5.3,
+        7.0
+      ],
+      "minY": 0.0,
+      "lod": 1,
+      "type": "terrace",
+      "footprintWxD": [
+        15,
+        7
+      ],
+      "height": 5.300000000000001,
+      "roofHint": "roof_gabled"
+    },
+    {
+      "file": "bld_terrace_lod2.usdz",
+      "triangles": 10,
+      "bytes": 229872,
+      "boundingBoxMetresXYZ": [
+        15.0,
+        5.3,
+        7.0
+      ],
+      "minY": 0.0,
+      "lod": 2,
+      "type": "terrace",
+      "footprintWxD": [
+        15,
+        7
+      ],
+      "height": 5.300000000000001,
+      "roofHint": "roof_gabled"
+    },
+    {
+      "file": "bld_retail_lod0.usdz",
+      "triangles": 242,
+      "bytes": 168233,
+      "boundingBoxMetresXYZ": [
+        30.24,
+        6.3,
+        20.24
+      ],
+      "minY": 0.0,
+      "lod": 0,
+      "type": "retail",
+      "footprintWxD": [
+        30,
+        20
+      ],
+      "height": 6.0,
+      "roofHint": "flat roof built in"
+    },
+    {
+      "file": "bld_retail_lod1.usdz",
+      "triangles": 56,
+      "bytes": 134845,
+      "boundingBoxMetresXYZ": [
+        30.0,
+        6.0,
+        20.0
+      ],
+      "minY": 0.0,
+      "lod": 1,
+      "type": "retail",
+      "footprintWxD": [
+        30,
+        20
+      ],
+      "height": 6.0,
+      "roofHint": "flat roof built in"
+    },
+    {
+      "file": "bld_retail_lod2.usdz",
+      "triangles": 10,
+      "bytes": 127014,
+      "boundingBoxMetresXYZ": [
+        30.0,
+        6.0,
+        20.0
+      ],
+      "minY": 0.0,
+      "lod": 2,
+      "type": "retail",
+      "footprintWxD": [
+        30,
+        20
+      ],
+      "height": 6.0,
+      "roofHint": "flat roof built in"
+    },
+    {
+      "file": "bld_industrial_lod0.usdz",
+      "triangles": 210,
+      "bytes": 157134,
+      "boundingBoxMetresXYZ": [
+        25.24,
+        8.3,
+        15.24
+      ],
+      "minY": 0.0,
+      "lod": 0,
+      "type": "industrial",
+      "footprintWxD": [
+        25,
+        15
+      ],
+      "height": 8.0,
+      "roofHint": "flat roof built in"
+    },
+    {
+      "file": "bld_industrial_lod1.usdz",
+      "triangles": 48,
+      "bytes": 128354,
+      "boundingBoxMetresXYZ": [
+        25.0,
+        8.0,
+        15.0
+      ],
+      "minY": 0.0,
+      "lod": 1,
+      "type": "industrial",
+      "footprintWxD": [
+        25,
+        15
+      ],
+      "height": 8.0,
+      "roofHint": "flat roof built in"
+    },
+    {
+      "file": "bld_industrial_lod2.usdz",
+      "triangles": 10,
+      "bytes": 121949,
+      "boundingBoxMetresXYZ": [
+        25.0,
+        8.0,
+        15.0
+      ],
+      "minY": 0.0,
+      "lod": 2,
+      "type": "industrial",
+      "footprintWxD": [
+        25,
+        15
+      ],
+      "height": 8.0,
+      "roofHint": "flat roof built in"
+    },
+    {
+      "file": "bld_flats_lod0.usdz",
+      "triangles": 360,
+      "bytes": 319221,
+      "boundingBoxMetresXYZ": [
+        20.2,
+        12.0,
+        13.0
+      ],
+      "minY": 0.0,
+      "lod": 0,
+      "type": "flats",
+      "footprintWxD": [
+        20,
+        12
+      ],
+      "height": 12.0,
+      "roofHint": "roof_hipped"
+    },
+    {
+      "file": "bld_flats_lod1.usdz",
+      "triangles": 72,
+      "bytes": 267894,
+      "boundingBoxMetresXYZ": [
+        20.0,
+        12.0,
+        12.0
+      ],
+      "minY": 0.0,
+      "lod": 1,
+      "type": "flats",
+      "footprintWxD": [
+        20,
+        12
+      ],
+      "height": 12.0,
+      "roofHint": "roof_hipped"
+    },
+    {
+      "file": "bld_flats_lod2.usdz",
+      "triangles": 10,
+      "bytes": 257496,
+      "boundingBoxMetresXYZ": [
+        20.0,
+        12.0,
+        12.0
+      ],
+      "minY": 0.0,
+      "lod": 2,
+      "type": "flats",
+      "footprintWxD": [
+        20,
+        12
+      ],
+      "height": 12.0,
+      "roofHint": "roof_hipped"
+    }
+  ],
+  "roofs": [
+    {
+      "file": "bld_roof_gabled_lod0.usdz",
+      "triangles": 10,
+      "bytes": 26132,
+      "boundingBoxMetresXYZ": [
+        12.7,
+        2.88,
+        8.7
+      ],
+      "minY": -0.277,
+      "lod": 0,
+      "type": "roof_gabled",
+      "footprintWxD": [
+        12.0,
+        8.0
+      ],
+      "height": 2.6,
+      "notes": "Scale X and Z to the footprint, Y to the pitch. Gable end triangles are mesh 'gable_wall' (rebind to the building's atlas cell 15 or leave the plain brick colour)."
+    },
+    {
+      "file": "bld_roof_gabled_lod1.usdz",
+      "triangles": 6,
+      "bytes": 25418,
+      "boundingBoxMetresXYZ": [
+        12.0,
+        2.6,
+        8.0
+      ],
+      "minY": -0.0,
+      "lod": 1,
+      "type": "roof_gabled",
+      "footprintWxD": [
+        12.0,
+        8.0
+      ],
+      "height": 2.6,
+      "notes": "Scale X and Z to the footprint, Y to the pitch. Gable end triangles are mesh 'gable_wall' (rebind to the building's atlas cell 15 or leave the plain brick colour)."
+    },
+    {
+      "file": "bld_roof_gabled_lod2.usdz",
+      "triangles": 6,
+      "bytes": 25418,
+      "boundingBoxMetresXYZ": [
+        12.0,
+        2.6,
+        8.0
+      ],
+      "minY": -0.0,
+      "lod": 2,
+      "type": "roof_gabled",
+      "footprintWxD": [
+        12.0,
+        8.0
+      ],
+      "height": 2.6,
+      "notes": "Scale X and Z to the footprint, Y to the pitch. Gable end triangles are mesh 'gable_wall' (rebind to the building's atlas cell 15 or leave the plain brick colour)."
+    },
+    {
+      "file": "bld_roof_hipped_lod0.usdz",
+      "triangles": 6,
+      "bytes": 23768,
+      "boundingBoxMetresXYZ": [
+        12.7,
+        2.83,
+        8.7
+      ],
+      "minY": -0.227,
+      "lod": 0,
+      "type": "roof_hipped",
+      "footprintWxD": [
+        12.0,
+        8.0
+      ],
+      "height": 2.6,
+      "notes": "Scale X and Z to the footprint, Y to the pitch."
+    },
+    {
+      "file": "bld_roof_hipped_lod1.usdz",
+      "triangles": 6,
+      "bytes": 23710,
+      "boundingBoxMetresXYZ": [
+        12.0,
+        2.6,
+        8.0
+      ],
+      "minY": -0.0,
+      "lod": 1,
+      "type": "roof_hipped",
+      "footprintWxD": [
+        12.0,
+        8.0
+      ],
+      "height": 2.6,
+      "notes": "Scale X and Z to the footprint, Y to the pitch."
+    },
+    {
+      "file": "bld_roof_hipped_lod2.usdz",
+      "triangles": 6,
+      "bytes": 23710,
+      "boundingBoxMetresXYZ": [
+        12.0,
+        2.6,
+        8.0
+      ],
+      "minY": -0.0,
+      "lod": 2,
+      "type": "roof_hipped",
+      "footprintWxD": [
+        12.0,
+        8.0
+      ],
+      "height": 2.6,
+      "notes": "Scale X and Z to the footprint, Y to the pitch."
+    }
+  ]
+}
