@@ -1163,7 +1163,7 @@ acceptance:
 - sensitivityRange and the device-tier rule (an allowlist by device model, with a memory fallback) come from tuning. There is one source shared by InputProcessor and SaveRepair.
 
 ## T-120b Traffic: the measured items left over from T-120 (they need a build)
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Sources/TrafficAI/**, Packages/GameCore/Tests/TrafficAITests/**, Packages/GameCore/Tests/GameCoreTests/Traffic*
 depends: T-120
 spec: docs/reports/T-120-gameplay-engineer.md, D-P24
