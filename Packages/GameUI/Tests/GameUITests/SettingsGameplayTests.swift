@@ -64,10 +64,12 @@ final class RecordingSession: RunSessionDriving {
         #expect(session.qualities[2].reduceMotion && !session.qualities[2].motionBlurEnabled)
     }
 
-    @Test func onlyWorkingSchemesAreOfferedAndTiltPlaysAsDrag() {
-        #expect(SteeringOptions.supportedSchemes == ["dragSteer", "buttonSteer"])
+    @Test func workingSchemesAreOfferedAndTiltFallsBackWhenUnavailable() {
+        #expect(SteeringOptions.supportedSchemes == ["dragSteer", "buttonSteer", "tilt"])
+        #expect(SteeringOptions.effectiveScheme("tilt", tiltAvailable: true) == "tilt")
+        #expect(SteeringOptions.effectiveScheme("tilt", tiltAvailable: false) == "dragSteer")
+        #expect(SteeringOptions.tiltUnavailableNote == "This device has no motion sensors, so Tilt steers by drag instead.")
         #expect(SteeringOptions.effectiveScheme("buttonSteer") == "buttonSteer")
-        #expect(SteeringOptions.effectiveScheme("tilt") == "dragSteer")
     }
 
     @Test func offListValuesGetARowInThePicker() {

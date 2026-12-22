@@ -1147,7 +1147,7 @@ acceptance:
 - A screenshot is saved (taken later, in the gate phase, if the disk is tight).
 
 ## T-128 Tilt steering (CoreMotion)
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/{InputProcessor,ControlsView}.swift, Packages/GameUI/Sources/GameUI/Settings/SteeringOptions.swift, Packages/GameUI/Tests/GameUITests/Input*
 depends: T-126
 spec: data/tuning/controls.json `tilt`; docs/GDD.md controls
@@ -1177,7 +1177,7 @@ acceptance:
   - the r1s1 stall rule excludes legitimate signal and yield queues.
 
 ## T-130 HUD drift-pill follow-ups (T-103b review)
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/{HUDViews,RunViewModel}.swift, Packages/GameUI/Tests/GameUITests/{Feedback*,HUD*}
 depends: T-103b
 acceptance:
@@ -1206,7 +1206,7 @@ acceptance:
 - Screenshot docs/reports/screens/T-132-button-steering.png.
 
 ## T-133 Button-mode HUD at the largest control scale and Dynamic Type (T-132 review shoulds)
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/{ControlsView,HUDViews}.swift, Packages/GameUI/Tests/GameUITests/{Controls*,HUD*}
 depends: T-132
 acceptance:
@@ -1265,3 +1265,13 @@ spec: docs/reports/screens/T-136-high-b.png. The left edge shows an opaque black
 acceptance:
 - Reproduce on main, or show it cannot be reproduced: which screen, which steering scheme, which quality and which moment (the drag-hint animation?).
 - If it reproduces, a fix task follows with the owner's paths.
+
+## T-128b Tilt review shoulds
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameUI/Sources/GameUI/ControlsView.swift, Packages/GameUI/Sources/GameUI/RootView.swift (inject only), Packages/GameUI/Tests/GameUITests/Input*
+depends: T-128
+spec: T-128 code review (docs/reports/T-128-platform-ui-engineer.md)
+acceptance:
+- CoreMotionSource.deviceHasMotion uses one cached CMMotionManager (static), not a new one per call
+- onTermination is set before startDeviceMotionUpdates
+- steeringOptions are injected from controls.json, so tuning is honoured; a test proves a non-default value reaches runTilt

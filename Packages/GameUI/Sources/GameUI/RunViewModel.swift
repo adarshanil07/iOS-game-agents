@@ -5,6 +5,7 @@ import GameServices
 import GameWorld
 import Observation
 import SwiftUI
+import UIKit
 
 /// What a finished run changed in the save, for the results screen.
 public struct RunSummary: Equatable, Sendable {
@@ -21,6 +22,24 @@ public struct RunSummary: Equatable, Sendable {
 public struct DriftEndNotice: Equatable, Sendable {
     public var serial: Int
     public var end: GameEvent.DriftEnd
+    /// When the event arrived. A pill rebuilt later (pause, settings) must not replay an old flash.
+    public var at: ContinuousClock.Instant = .now
+    /// How long the pill shows the flash.
+    public static let flashSeconds = 1.2
+    public func isFresh(now: ContinuousClock.Instant = .now) -> Bool {
+        now - at < .seconds(Self.flashSeconds)
+    }
+}
+
+/// Speech for VoiceOver. Queued behind whatever is being said, so two lines in one frame (a drift end and
+/// "Finished") are both heard instead of the second cutting off the first.
+enum QueuedSpeech {
+    static func attributed(_ text: String) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [.accessibilitySpeechQueueAnnouncement: true])
+    }
+    @MainActor static func post(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: attributed(text))
+    }
 }
 
 @MainActor @Observable
@@ -75,7 +94,7 @@ public final class RunViewModel: GameEventObserver {
     #endif
     @ObservationIgnored private var lastPenaltySeconds = 0.0
     /// Speaks a line to VoiceOver. Replaced in tests.
-    @ObservationIgnored var announce: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+    @ObservationIgnored var announce: (String) -> Void = { QueuedSpeech.post($0) }
 
     /// True when this run started as the first-launch run with the tutorial.
     public let firstRun: Bool
@@ -178,14 +197,22 @@ public final class RunViewModel: GameEventObserver {
     }
     public var controlScale: Double {
         let options = tuning.controls.pedals.sizeScaleOptions
-        let want = settings.values.controlScale
+        var want = settings.values.controlScale
+        #if DEBUG
+        if let v = DebugLaunch.value("-uiControlScale").flatMap(Double.init) { want = v }   // screenshots only
+        #endif
         return options.min { abs($0 - want) < abs($1 - want) } ?? tuning.controls.pedals.defaultSizeScale
     }
 
     // MARK: Touch input (called by the controls view)
 
     /// The scheme the controls actually use: the saved one when it works, otherwise drag steering.
-    public var steeringScheme: String { SteeringOptions.effectiveScheme(settings.values.steeringPreset.scheme) }
+    public var steeringScheme: String {
+        #if DEBUG
+        if let v = DebugLaunch.value("-uiSteering") { return v }   // screenshots only
+        #endif
+        return SteeringOptions.effectiveScheme(settings.values.steeringPreset.scheme)
+    }
     public var usesSteerButtons: Bool { steeringScheme == "buttonSteer" }
     private var leftHeld = false
     private var rightHeld = false
@@ -247,7 +274,11 @@ public final class RunViewModel: GameEventObserver {
         if accessibilitySteer != 0 { accessibilitySteer = 0 }
         releaseInput(); session.isPaused = true
         feel?.stopAll()
+        lastDriftEnd = nil   // the HUD is rebuilt around a pause; an old flash must not replay
     }
+
+    /// The pill calls this when its flash has run its course.
+    public func driftFlashFinished(serial: Int) { if lastDriftEnd?.serial == serial { lastDriftEnd = nil } }
     public func resume() {
         showSettings = false
         applySteeringSettings(); refreshQuality()

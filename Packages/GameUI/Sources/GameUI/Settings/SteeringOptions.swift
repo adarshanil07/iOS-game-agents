@@ -8,19 +8,43 @@ import SwiftUI
 public struct SteeringOptions: TuningFile, Hashable {
     public static let fileName = "controls.json"
     public struct M2: Decodable, Sendable, Hashable { public var sensitivityOptions: [Double] }
+    /// `controls.json: tilt`.
+    public struct Tilt: Decodable, Sendable, Hashable {
+        public var fullLockRollDegrees: Double
+        public var deadZoneDegrees: Double
+        public var smoothingSeconds: Double
+        public var calibrateOnRunStart: Bool
+        public init(fullLockRollDegrees: Double = 25, deadZoneDegrees: Double = 3, smoothingSeconds: Double = 0.08,
+                    calibrateOnRunStart: Bool = true) {
+            self.fullLockRollDegrees = fullLockRollDegrees; self.deadZoneDegrees = deadZoneDegrees
+            self.smoothingSeconds = smoothingSeconds; self.calibrateOnRunStart = calibrateOnRunStart
+        }
+    }
     public var schemes: [String]
     public var steeringM2: M2
+    public var tilt: Tilt = Tilt()
+    private enum CodingKeys: String, CodingKey { case schemes, steeringM2, tilt }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemes = try c.decode([String].self, forKey: .schemes)
+        steeringM2 = try c.decode(M2.self, forKey: .steeringM2)
+        tilt = try c.decodeIfPresent(Tilt.self, forKey: .tilt) ?? Tilt()
+    }
     public var sensitivities: [Double] { steeringM2.sensitivityOptions }
 
     public init(schemes: [String], sensitivities: [Double]) {
         self.schemes = schemes; self.steeringM2 = M2(sensitivityOptions: sensitivities)
     }
 
-    /// Mirrors controls.json today (a test pins it); used when the file was not loaded.
-    /// Schemes the run controls implement. "tilt" is in the tuning and the save but has no controls yet
-    /// (needs CoreMotion), so Settings does not offer it and a saved "tilt" plays as drag steering.
-    public static let supportedSchemes: [String] = ["dragSteer", "buttonSteer"]
-    public static func effectiveScheme(_ saved: String) -> String { supportedSchemes.contains(saved) ? saved : "dragSteer" }
+    /// Schemes Settings offers. "tilt" is offered everywhere; where the device has no motion sensors it plays as drag.
+    public static let supportedSchemes: [String] = ["dragSteer", "buttonSteer", "tilt"]
+    /// True when this device reports device motion (false on the simulator and on Macs). Read once.
+    public static let tiltAvailable: Bool = CoreMotionSource.deviceHasMotion
+    public static let tiltUnavailableNote = "This device has no motion sensors, so Tilt steers by drag instead."
+    public static func effectiveScheme(_ saved: String, tiltAvailable: Bool = SteeringOptions.tiltAvailable) -> String {
+        guard supportedSchemes.contains(saved) else { return "dragSteer" }
+        return saved == "tilt" && !tiltAvailable ? "dragSteer" : saved
+    }
 
     public static let fallback = SteeringOptions(schemes: ["dragSteer", "buttonSteer", "tilt"], sensitivities: [0.8, 1.0, 1.25])
 

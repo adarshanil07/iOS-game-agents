@@ -1,5 +1,6 @@
 // Owner: platform-ui-engineer. Pure touch-to-PlayerInput logic (no SwiftUI), unit-tested.
 import CoreContracts
+import Foundation
 
 /// Turns raw touch state into one `PlayerInput` per frame: dead zone, full lock distance and return to
 /// centre come from `controls.json`. The SwiftUI layer only reports where fingers are.
@@ -109,9 +110,110 @@ public struct InputProcessor: Sendable {
         return input
     }
 
+    /// The drag distance (points) that `steerValue` turns into `steer` (-1...1): the inverse of the drag mapping.
+    /// Tilt steering feeds the processor through this so one set of dead zone, lock and recentre rules applies.
+    public static func dragPoints(forSteer steer: Double, config: Config) -> Double {
+        guard steer.isFinite, steer != 0 else { return 0 }
+        let mag = min(abs(steer), 1)
+        let span = max(config.fullLockDragPoints - config.deadZonePoints, 0.0001)
+        let points = config.deadZonePoints + mag / clampedSensitivity(config.sensitivity) * span + 0.0001
+        return steer < 0 ? -points : points
+    }
+
     /// Drops every held control (pause, lost focus, run end).
     public mutating func releaseAll() {
         dragOffset = nil; buttonDirection = 0; wasButtonSteering = false; gas = false; brake = false
         pendingButtons = []; steer = 0
+    }
+}
+
+// MARK: Tilt steering (T-128)
+
+/// How the interface is turned, for working out which way "wheel roll" goes.
+public enum TiltOrientation: Sendable, Equatable { case portrait, landscapeLeft, landscapeRight }
+
+/// One device-motion reading: gravity in device axes (x right, y up the top, z out of the screen) and a
+/// timestamp in seconds. Plain values so tests can feed them without CoreMotion.
+public struct MotionSample: Sendable, Equatable {
+    public var gravityX: Double, gravityY: Double, gravityZ: Double
+    public var timestamp: Double
+    public init(gravityX: Double, gravityY: Double, gravityZ: Double = 0, timestamp: Double) {
+        self.gravityX = gravityX; self.gravityY = gravityY; self.gravityZ = gravityZ; self.timestamp = timestamp
+    }
+}
+
+/// Where motion comes from. The real one wraps `CMMotionManager` (device only); tests and previews use a fake.
+public protocol MotionSource: Sendable {
+    var isAvailable: Bool { get }
+    /// Readings while the stream is being consumed; ends (and stops the sensor) when the consumer is cancelled.
+    func samples() -> AsyncStream<MotionSample>
+}
+
+/// Turns motion readings into a steer value: roll like a steering wheel, zeroed at run start, with a dead zone,
+/// sensitivity (divides the full-lock angle) and exponential smoothing. Pure and deterministic.
+public struct TiltSteering: Sendable, Equatable {
+    public struct Config: Sendable, Equatable {
+        public var fullLockDegrees: Double
+        public var deadZoneDegrees: Double
+        public var smoothingSeconds: Double
+        public var sensitivity: Double
+        public init(fullLockDegrees: Double = 25, deadZoneDegrees: Double = 3, smoothingSeconds: Double = 0.08,
+                    sensitivity: Double = 1) {
+            self.fullLockDegrees = fullLockDegrees; self.deadZoneDegrees = deadZoneDegrees
+            self.smoothingSeconds = smoothingSeconds; self.sensitivity = sensitivity
+        }
+    }
+
+    public var config: Config
+    private var centre: Double?        // roll (radians) taken as straight ahead; nil until calibrated
+    private var lastTime: Double?
+    private var smoothed = 0.0
+    private var orientation: TiltOrientation?
+
+    public init(config: Config = Config()) { self.config = config }
+
+    /// Roll of the device as a wheel seen by the player, radians, clockwise positive.
+    public static func roll(of s: MotionSample, orientation: TiltOrientation) -> Double {
+        let (x, y): (Double, Double)
+        switch orientation {
+        case .portrait: (x, y) = (s.gravityX, s.gravityY)
+        case .landscapeLeft: (x, y) = (-s.gravityY, s.gravityX)
+        case .landscapeRight: (x, y) = (s.gravityY, -s.gravityX)
+        }
+        return atan2(x, -y)
+    }
+
+    /// Forget the centre: the next reading becomes straight ahead (run start, resume, orientation change).
+    public mutating func recalibrate() { centre = nil; lastTime = nil; smoothed = 0 }
+    public var isCalibrated: Bool { centre != nil }
+
+    /// The steer (-1...1) after this reading. The first reading after `recalibrate` gives 0.
+    public mutating func update(_ sample: MotionSample, orientation: TiltOrientation) -> Double {
+        guard sample.gravityX.isFinite, sample.gravityY.isFinite, sample.timestamp.isFinite else { return smoothed }
+        if let o = self.orientation, o != orientation { recalibrate() }
+        self.orientation = orientation
+        let roll = Self.roll(of: sample, orientation: orientation)
+        guard let centre else {
+            self.centre = roll; lastTime = sample.timestamp; smoothed = 0
+            return 0
+        }
+        var delta = roll - centre
+        delta = atan2(sin(delta), cos(delta))      // wrap to +-pi
+        let degrees = abs(delta) * 180 / .pi
+        let sens = InputProcessor.clampedSensitivity(config.sensitivity)
+        let lock = max(config.fullLockDegrees / sens, config.deadZoneDegrees + 0.0001)
+        var target = 0.0
+        if degrees > config.deadZoneDegrees {
+            target = min((degrees - config.deadZoneDegrees) / (lock - config.deadZoneDegrees), 1)
+            if delta < 0 { target = -target }
+        }
+        let dt = max(sample.timestamp - (lastTime ?? sample.timestamp), 0)
+        lastTime = sample.timestamp
+        if config.smoothingSeconds > 0, dt > 0 {
+            smoothed += (target - smoothed) * (1 - exp(-dt / config.smoothingSeconds))
+        } else if config.smoothingSeconds <= 0 {
+            smoothed = target
+        }
+        return min(max(smoothed, -1), 1)
     }
 }
