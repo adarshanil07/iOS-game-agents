@@ -1186,7 +1186,7 @@ acceptance:
 - Two announcements in one frame (drift end plus "Finished") are queued, not cut off.
 
 ## T-131 Audio start-up must not abort when the audio server is slow
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: done
 paths: Packages/GameServices/Sources/GameServices/Feel/FeelOutputs.swift (the audio code lives here; there is no Audio/ folder), Packages/GameServices/Tests/GameServicesTests/Audio*
 spec: docs/ARCHITECTURE.md (audio service)
 acceptance:
