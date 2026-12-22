@@ -199,6 +199,7 @@ enum ImageMetadata {
         if b.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(png(b, inflateCap: inflateCap)) }
         if b.starts(with: [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(ktx1(b)) }
         if b.starts(with: [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]) { return Data(ktx2(b)) }
+        if b.starts(with: [0x23, 0x3F]), b.count > 2, b[2] >= 0x20, b[2] < 0x7F { return Data(radiance(b)) }
         return data
     }
 
@@ -366,6 +367,48 @@ enum ImageMetadata {
             guard let off = u64le(b, 80 + 24 * k), let len = u64le(b, 88 + 24 * k),
                   off >= 80 + 24 * max(levels, 1), off + len <= b.count else { return b }   // out of range: scan whole file
             payload.append(off..<(off + len))
+        }
+        return excluding(b, payload)
+    }
+
+    // MARK: Radiance HDR
+
+    /// Header lines, resolution line and every byte after the last RLE scanline. The scanlines are skipped.
+    /// No blank line within 64 KiB, a bad resolution line, a scanline that is not new-style RLE, or any run that
+    /// does not add up: everything from there on is scanned raw. Nothing is allocated from a length field.
+    static func radiance(_ b: [UInt8]) -> [UInt8] {
+        let limit = min(b.count, 64 * 1024)
+        var blank: Int?                                           // index just after the first "\n\n"
+        var k = 1
+        while k < limit { if b[k] == 0x0A, b[k - 1] == 0x0A { blank = k + 1; break }; k += 1 }
+        guard let resStart = blank, let nl = b[resStart...].prefix(64).firstIndex(of: 0x0A) else { return b }
+        let line = String(decoding: b[resStart..<nl], as: UTF8.self).split(separator: " ", omittingEmptySubsequences: false)
+        guard line.count == 4, ["-Y", "+Y", "-X", "+X"].contains(String(line[0])),
+              line[1].allSatisfy(\.isASCII), line[3].allSatisfy(\.isASCII),
+              let h = Int(line[1]), let w = Int(line[3]), (1...32768).contains(h), (1...32768).contains(w),
+              ["-X", "+X", "-Y", "+Y"].contains(String(line[2])) else { return b }
+        var payload: [Range<Int>] = []
+        var i = nl + 1
+        scanlines: for _ in 0..<h {
+            let start = i
+            guard w >= 8, w <= 32767, i + 4 <= b.count, b[i] == 2, b[i + 1] == 2, b[i + 2] & 0x80 == 0,
+                  Int(b[i + 2]) << 8 | Int(b[i + 3]) == w else { break }      // flat or old-style: scan the rest raw
+            i += 4
+            for _ in 0..<4 {
+                var got = 0
+                while got < w {
+                    guard i < b.count else { break scanlines }
+                    let n = Int(b[i]); i += 1
+                    if n > 128 {
+                        guard got + (n - 128) <= w, i < b.count else { i = start; break scanlines }
+                        got += n - 128; i += 1
+                    } else {
+                        guard n > 0, got + n <= w, i + n <= b.count else { i = start; break scanlines }
+                        got += n; i += n
+                    }
+                }
+            }
+            payload.append(start..<i)
         }
         return excluding(b, payload)
     }
