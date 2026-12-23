@@ -1,6 +1,6 @@
 # HANDOFF (producer)
 
-> **2026-12-23 03:00: an M2 hotfix is in progress (D-P30, a privacy-manifest issue App Store Connect would flag). If you haven't uploaded M2 yet, wait for tag `m2.1`; this note will say when it's ready.**
+> **2026-12-23 05:00: M2 hotfix READY, tag `m2.1` on branch `release/m2` (v0.2.0 build 2, gate PASS, code review and security approve).** It fixes a privacy-manifest issue App Store Connect would flag (D-P30). Upload this one; the steps below are unchanged (`git checkout release/m2` now includes the fix). If you already uploaded build 1, upload build 2 as well and expire build 1 in TestFlight.
 
 ## M2 READY TO UPLOAD: tag `m2`, branch `release/m2`, v0.2.0 (build 511571), 2026-12-22
 - The archive could not be signed on this Mac (keychain refuses non-interactive signing). Archive and upload it yourself in Xcode, about 5 minutes:
