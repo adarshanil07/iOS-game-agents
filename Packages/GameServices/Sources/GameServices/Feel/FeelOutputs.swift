@@ -1,4 +1,5 @@
 // Owner: platform-ui-engineer. Core Haptics and AVFoundation back ends for FeelPlayer.
+import AudioToolbox
 import AVFoundation
 import CoreHaptics
 import Foundation
@@ -130,22 +131,70 @@ protocol FeelAudioSession: Sendable {
 }
 
 struct LiveFeelAudioSession: FeelAudioSession {
+    /// Longest the session activation plus output probe may take before the game stays silent (T-144).
+    static let timeoutSeconds = 8.0
+
     func activate() async -> Bool {
         #if os(iOS)
-        await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let session = AVAudioSession.sharedInstance()
-                do {
-                    try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-                    try session.setActive(true)
-                    continuation.resume(returning: true)
-                } catch {
-                    continuation.resume(returning: false)
-                }
-            }
+        await FeelTimedWork.run(timeout: Self.timeoutSeconds) {
+            let session = AVAudioSession.sharedInstance()
+            do {
+                try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+                try session.setActive(true)
+            } catch { return false }
+            return FeelOutputProbe.run()
         }
         #else
         true
+        #endif
+    }
+}
+
+/// Runs blocking work on a background queue and gives up after a timeout. A late result is ignored and the
+/// blocked thread is left to finish on its own, so the caller never waits on a stalled audio server.
+enum FeelTimedWork {
+    private final class Once: @unchecked Sendable {   // guards a single resume; all access is under the lock
+        private let lock = NSLock()
+        private var done = false
+        func take() -> Bool { lock.lock(); defer { lock.unlock() }; if done { return false }; done = true; return true }
+    }
+
+    static func run(timeout: Double, work: @escaping @Sendable () -> Bool) async -> Bool {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            let once = Once()
+            DispatchQueue.global(qos: .userInitiated).async {
+                let ok = work()
+                if once.take() { continuation.resume(returning: ok) }
+            }
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) {
+                if once.take() { continuation.resume(returning: false) }
+            }
+        }
+    }
+}
+
+/// Checks that the audio server answers before an AVAudioEngine is created. When the server is stalled,
+/// AVAudioEngine's first output-node call blocks and then aborts the whole process inside AudioToolbox
+/// (`_ReportRPCTimeout`), which cannot be caught. AudioQueueStart on the same server fails with an error instead
+/// of aborting, so a short silent queue is the probe. At most one probe runs at a time.
+enum FeelOutputProbe {
+    private static let inFlight = NSLock()   // held for the whole probe; tryLock failing means one is still blocked
+
+    static func run() -> Bool {
+        #if os(iOS)
+        guard inFlight.`try`() else { return false }   // a previous probe is still stuck: the server is still stalled
+        defer { inFlight.unlock() }
+        var format = AudioStreamBasicDescription(
+            mSampleRate: 44_100, mFormatID: kAudioFormatLinearPCM,
+            mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked,
+            mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: 1, mBitsPerChannel: 32, mReserved: 0)
+        var queue: AudioQueueRef?
+        guard AudioQueueNewOutput(&format, { _, _, _ in }, nil, nil, nil, 0, &queue) == noErr, let queue else { return false }
+        let started = AudioQueueStart(queue, nil) == noErr
+        AudioQueueDispose(queue, true)
+        return started
+        #else
+        return true
         #endif
     }
 }
@@ -176,9 +225,9 @@ final class FeelEngineHost: @unchecked Sendable {
     private var engine: AVAudioEngine?
     private var oneShots: [FeelCue: (node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = [:]
     // Lazy so none of these (a time-pitch unit instantiates an audio unit) is created before the first start.
-    private lazy var engineLoop = AVAudioPlayerNode()
-    private lazy var enginePitch = AVAudioUnitTimePitch()
-    private lazy var windLoop = AVAudioPlayerNode()
+    private var engineLoop = AVAudioPlayerNode()
+    private var enginePitch = AVAudioUnitTimePitch()
+    private var windLoop = AVAudioPlayerNode()
     private var clipLibrary: FeelClipLibrary?
     private var bandNodes: [(node: AVAudioPlayerNode, rate: AVAudioUnitVarispeed, buffer: AVAudioPCMBuffer)] = []
     private var extraLoops: [(node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = []   // skid, traffic bed
@@ -208,6 +257,16 @@ final class FeelEngineHost: @unchecked Sendable {
             do { try engine.start() } catch { completion(false); return }
             if loopsPlaying { scheduleLoops() }   // the engine was down: loops that were "playing" are not any more
             completion(true)
+        }
+    }
+
+    /// Drops the engine and every node after a media-services reset (they are dead). The next start rebuilds all.
+    func reset() {
+        queue.async { [self] in
+            engine = nil; prepared = false; loopsPlaying = false
+            oneShots = [:]; bandNodes = []; extraLoops = []
+            engineLoop = AVAudioPlayerNode(); enginePitch = AVAudioUnitTimePitch(); windLoop = AVAudioPlayerNode()
+            fakeRunning = false
         }
     }
 
@@ -401,6 +460,9 @@ public final class SynthFeelAudio: FeelAudioOutput {
             Task { @MainActor in self?.handleEngineReset() }
         })
         #if os(iOS)
+        observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.handleMediaServicesReset() }
+        })
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             Task { @MainActor in self?.handleInterruption(typeRaw: raw) }
@@ -459,6 +521,19 @@ public final class SynthFeelAudio: FeelAudioOutput {
         loopsStarted = false
         loopsNeedRestart = true
         host.requeueLoops()
+    }
+
+    /// The media server restarted: the engine and its nodes are invalid. Rebuild lazily once the session is active.
+    func handleMediaServicesReset() {
+        invalidateSession()
+        activationFailed = false
+        engineStartFailures = 0
+        engineRetryArmed = false
+        engineStarting = false
+        loopsStarted = false
+        loopsNeedRestart = true
+        host.reset()
+        beginActivationIfNeeded()
     }
 
     func handleInterruption(typeRaw: UInt?) {
