@@ -1362,7 +1362,7 @@ acceptance:
 - The flash and the offence happen when the car crosses the camera's line (within 2 m), never earlier; a test proves it for fixed and mobile cameras
 - Screenshot or frame capture showing the flash at the camera
 
-## T-147 Hitting a wall pins the car until it nearly stops
+## T-147 Hitting a wall or a car pins you until you nearly stop
 owner: gameplay-engineer · status: todo
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Tests/GameCoreTests/Driving*
 depends: -
@@ -1371,6 +1371,7 @@ acceptance:
 - Root cause proven first
 - After a wall or barrier hit at any speed and angle, throttle plus steering away frees the car within 0.5 s without braking; a test covers 30, 70 and 110 mph at 10°, 30° and 60°
 - A glancing hit (under 20°) keeps at least 70% of speed (until T-145 sets the final value)
+- The same for hitting a traffic car: the player separates and drives on within 0.5 s, never stays stuck to it; a test proves it (check Packages/GameCore/Sources/TrafficAI contact code; report if the fix is outside these paths)
 
 ## T-148 M1-like grip at speed
 owner: gameplay-engineer · status: todo
@@ -1396,3 +1397,44 @@ depends: T-145
 spec: docs/GDD.md#13 (T-145)
 acceptance:
 - (set when T-145 is done); security-compliance approves the name and look
+
+## T-151 Engine rev audio crackles about once a second
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameServices/Sources/GameServices/Feel/**, Packages/GameServices/Tests/GameServicesTests/Feel*
+depends: -
+spec: docs/GDD.md#127-feel-additions-feeljson-eventsm2-continuousm2
+acceptance:
+- Root cause proven (loop seam in the wz_*.caf clips, a buffer re-schedule, the varispeed or crossfade step) before fixing; if the clips are at fault, report it for art-audio (Assets/, WorldAssets Resources/Audio)
+- A held rev at a steady and a rising rpm is clean on device; a test proves no gap or discontinuity at the loop point
+
+## T-152 Buildings stream in late, so the road looks empty
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/World/**, Packages/GameWorld/Tests/**/Stream*
+depends: -
+spec: docs/GDD.md#124-roads-r1s1-must-read-as-the-a406-worldjson-roadfurniturem2-level-data
+acceptance:
+- Buildings and props are in place before they enter the view at top speed on High and Low; no visible pop-in within the haze distance; frame time stays in budget
+
+## T-153 More traffic
+owner: game-designer · status: todo
+paths: data/tuning/traffic.json, docs/GDD.md#43
+depends: T-145
+spec: docs/GDD.md#43-traffic-trafficjson
+acceptance:
+- Density raised to the level the user asked for; playtester-balancer confirms no unfair walls of cars and the medal times still hold; performance-engineer confirms frame time on the low tier
+
+## T-154 Light and shadow flicker in front of the car
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Look/**, Packages/GameWorld/Sources/GameWorld/Camera/**
+depends: T-149
+spec: docs/GDD.md#8-feel
+acceptance:
+- Root cause proven (shadow cascade or bias, camera near plane, z-fighting, light moving with the car) before fixing; no flicker in a 60 s drive capture
+
+## T-155 Art direction: make the game look current
+owner: art-audio · status: todo
+paths: docs/ART_DIRECTION.md, Assets/Source/**
+depends: -
+spec: docs/DECISIONS.md#D-P32
+acceptance:
+- Reference shots and targets for lighting (sun, IBL, time of day), materials (PBR asphalt, buildings, cars), sky, and post-processing (bloom, tone mapping, colour grade, motion blur); each with a CC0 or procedural source and a tier cost; becomes the spec for follow-up engineering tasks
