@@ -12,3 +12,4 @@ xcuserdata/
 secrets/
 *.local.xcconfig
 .claude/worktrees/
+*.log
