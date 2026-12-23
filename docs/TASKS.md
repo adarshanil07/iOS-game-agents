@@ -1267,7 +1267,7 @@ acceptance:
 - If it reproduces, a fix task follows with the owner's paths.
 
 ## T-128b Tilt review shoulds
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/ControlsView.swift, Packages/GameUI/Sources/GameUI/RootView.swift (inject only), Packages/GameUI/Tests/GameUITests/Input*
 depends: T-128
 spec: T-128 code review (docs/reports/T-128-platform-ui-engineer.md)
@@ -1277,7 +1277,7 @@ acceptance:
 - steeringOptions are injected from controls.json, so tuning is honoured; a test proves a non-default value reaches runTilt
 
 ## T-140 Audio pass: engine, tyre, wind and ambience loops (ART_STYLE M3-C2)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/audio/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Audio/**, docs/CREDITS.md, docs/reports/T-140-art-audio.md
 depends: T-131
 spec: docs/ART_STYLE.md group 3 (M3-C2); docs/GDD.md audio section
@@ -1288,7 +1288,7 @@ acceptance:
 - The name audit gives 0 hits on the new files
 
 ## T-139 App icon refresh (ART_STYLE M3-C1, icon half)
-owner: art-audio · status: todo
+owner: art-audio · status: done
 paths: Assets/icon/**, App/Assets.xcassets/AppIcon.appiconset/**, docs/CREDITS.md, docs/reports/T-139-art-audio.md
 depends: T-140 (shares docs/CREDITS.md)
 spec: docs/ART_STYLE.md group 3 (M3-C1)
