@@ -3,7 +3,8 @@
 Every clip is built from sinusoids at integer multiples of 1/LEN Hz and noise made in the
 frequency domain on the same grid, so each clip is exactly periodic over its length (loop
 points 0..LEN with no seam). Loudness: BS.1770 K-weighted integrated, normalised to -16 LUFS.
-Usage: python3 -I gen_audio.py <outdir_for_wav>; then convert.sh makes CAF (ima4)."""
+Usage: python3 -I gen_audio.py <outdir_for_wav>; then convert.sh (afconvert, macOS) makes CAF (ima4).
+Build-tool dependencies (not shipped): numpy (BSD-3) and scipy (BSD-3)."""
 import sys, json, numpy as np
 from scipy import signal
 from scipy.io import wavfile
