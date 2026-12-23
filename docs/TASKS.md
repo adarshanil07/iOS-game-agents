@@ -1322,3 +1322,11 @@ depends: T-140b
 spec: docs/reports/M3-security-audit.md B1; docs/DECISIONS.md D-P30
 acceptance:
 - The uiFreshSave read sits inside #if DEBUG, and Release always uses the real audio; no Release UserDefaults read remains in Packages/*/Sources or App
+
+## T-143 Trace the hunter-sweep wreck (nippy, seed 90210), new in M3
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Tests/GameCoreTests/** (repro test); a fix path to be named after tracing
+depends: T-120b
+spec: docs/reports/M3-balance.md (watch item)
+acceptance:
+- A deterministic repro test for the wreck; the root cause is named; a fix or an accepted-risk decision follows
