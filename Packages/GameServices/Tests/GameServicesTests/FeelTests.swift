@@ -16,6 +16,10 @@ final class FakeAudio: FeelAudioOutput {
     var cues: [FeelCue] = []
     var continuous: [(running: Bool, fraction: Double, high: Bool)] = []
     var volume: Double?
+    var slips: [Double] = []
+    var rpmFractions: [Double?] = []
+    func setRearSlip(_ slip: Double) { slips.append(slip) }
+    func setEngineRpmFraction(_ fraction: Double?) { rpmFractions.append(fraction) }
     func play(_ cue: FeelCue) { cues.append(cue) }
     func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool) { continuous.append((running, speedFraction, highSpeed)) }
     func setEffectsVolume(_ volume: Double) { self.volume = volume }
@@ -219,6 +223,19 @@ final class FakeAudio: FeelAudioOutput {
         spy.needsContinuousRefresh = true   // route change dropped the loops
         p.react(events: [], speedMps: 30, running: true)
         #expect(spy.updates == 2)
+    }
+
+    @MainActor @Test func rearSlipAndGearboxRpmReachTheAudioOutput() throws {
+        let a = FakeAudio()
+        let p = FeelPlayer(tuning: try Self.loadTuning(), mphPerMps: 2.236_94, haptics: FakeHaptics(), audio: a, systemReduceMotion: { false })
+        p.react(events: [], speedMps: 30, running: true, rearSlip: 0.7, rpmFraction: 0.5)
+        #expect(a.slips == [0.7])
+        #expect(a.rpmFractions == [0.5])
+        // Same speed, new gear (rpm drops): the continuous update is sent again.
+        p.react(events: [], speedMps: 30, running: true, rearSlip: 0.7, rpmFraction: 0.3)
+        #expect(a.continuous.count == 2)
+        p.react(events: [], speedMps: 30, running: true, rearSlip: 9, rpmFraction: nil)
+        #expect(a.slips.last == 1 && a.rpmFractions.last! == nil)
     }
 
     @MainActor @Test func warmUpIsForwardedToAudio() throws {

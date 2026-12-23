@@ -16,12 +16,18 @@ public protocol FeelAudioOutput: AnyObject {
     func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool)
     func setEffectsVolume(_ volume: Double)
     func stopAll()
+    /// Rear tyre slip 0...1 for the skid layer. Optional: outputs without a skid layer ignore it.
+    func setRearSlip(_ slip: Double)
+    /// Engine speed 0...1 of redline from the gearbox, so engine bands follow gear changes. Nil = derive from speed.
+    func setEngineRpmFraction(_ fraction: Double?)
     /// True after the output dropped its loops (route change, interruption): the next update must be sent even at a steady speed.
     var needsContinuousRefresh: Bool { get }
 }
 
 extension FeelAudioOutput {
     public func warmUp() {}
+    public func setRearSlip(_ slip: Double) {}
+    public func setEngineRpmFraction(_ fraction: Double?) {}
     public var needsContinuousRefresh: Bool { false }
 }
 
@@ -35,7 +41,7 @@ public final class FeelPlayer: FeelPlaying {
     private var hapticsEnabled = true
     private var inGameReduceMotion = false
     private var lastHeat = 0
-    private struct ContinuousKey: Equatable { var running: Bool; var step: Int; var high: Bool }
+    private struct ContinuousKey: Equatable { var running: Bool; var step: Int; var high: Bool; var rpmStep: Int }
     private var lastContinuous: ContinuousKey?
 
     /// Receives the Reduce-Motion-adjusted visual side of every cue (camera shake, FOV, flash, slow-mo, popup).
@@ -54,6 +60,9 @@ public final class FeelPlayer: FeelPlaying {
     public func setEffectsVolume(_ volume: Double) { audio.setEffectsVolume(volume) }
     public func stopAll() { audio.stopAll(); lastContinuous = nil; lastHeat = 0 }
 
+    /// Rear slip 0...1 from the world; drives the tyre skid layer on the next continuous update.
+    public func setRearSlip(_ slip: Double) { audio.setRearSlip(slip) }
+
     /// Call once at load (before the first countdown) so audio is built off the gameplay path.
     public func warmUp() { audio.warmUp() }
 
@@ -65,10 +74,17 @@ public final class FeelPlayer: FeelPlaying {
     public func react(to events: [GameEvent], hud: HUDSnapshot) {
         var running = false
         if case .running = hud.phase { running = true }
-        react(events: events, speedMps: mphPerMps > 0 ? Double(hud.speedMph) / mphPerMps : 0, running: running)
+        // HUDSnapshot carries no rear slip (contract), so an active drift stands in until it does (reported to the architect).
+        let slip = hud.driftScore != nil ? Self.driftSlipStandIn : 0
+        // gear 0 = no dynamics state; rpmFraction 0 = no redline: both fall back to speed.
+        let rpm: Double? = hud.gear != 0 && hud.rpmFraction > 0 ? hud.rpmFraction : nil
+        react(events: events, speedMps: mphPerMps > 0 ? Double(hud.speedMph) / mphPerMps : 0, running: running,
+              rearSlip: slip, rpmFraction: rpm)
     }
 
-    func react(events: [GameEvent], speedMps: Double, running: Bool) {
+    static let driftSlipStandIn = 0.7
+
+    func react(events: [GameEvent], speedMps: Double, running: Bool, rearSlip: Double? = nil, rpmFraction: Double? = nil) {
         let cues = FeelPlanner.cues(for: events, lastHeat: &lastHeat)
         // Reduce Motion may call into UIAccessibility; only ask when a cue needs it.
         let reduce = cues.isEmpty ? false : reduceMotion
@@ -83,7 +99,10 @@ public final class FeelPlayer: FeelPlaying {
         let fraction = min(max(speedMps / span, 0), 1)
         let high = speedMps >= tuning.speedEffects.speedLinesFromMps
         // Skip the audio call when nothing audible changed (1/64 steps of speed).
-        let key = ContinuousKey(running: running, step: Int((fraction * 64).rounded()), high: high)
+        if let rearSlip { audio.setRearSlip(min(max(rearSlip, 0), 1)) }
+        audio.setEngineRpmFraction(rpmFraction.map { min(max($0, 0), 1) })
+        let key = ContinuousKey(running: running, step: Int((fraction * 64).rounded()), high: high,
+                                rpmStep: Int(((rpmFraction ?? -1) * 64).rounded()))
         guard key != lastContinuous || audio.needsContinuousRefresh else { return }
         lastContinuous = key
         audio.updateContinuous(running: running, speedFraction: fraction, highSpeed: high)
