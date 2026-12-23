@@ -10,6 +10,16 @@ private struct ImmediateSession: FeelAudioSession {   // stateless fake
     func activate() async -> Bool { true }
 }
 
+/// Fails (false, as a timeout does) until told to succeed.
+private final class FlakySession: FeelAudioSession, @unchecked Sendable {   // state guarded by the lock
+    private let lock = NSLock()
+    private var _ok = false
+    private var _calls = 0
+    var calls: Int { lock.withLock { _calls } }
+    func succeed() { lock.withLock { _ok = true } }
+    func activate() async -> Bool { lock.withLock { _calls += 1; return _ok } }
+}
+
 /// Records engine starts and whether each ran on the main thread.
 private final class StartRecorder: @unchecked Sendable {   // state guarded by the lock
     private let lock = NSLock()
@@ -47,6 +57,24 @@ struct AudioStartFailureTests {
         audio.play(.go)
         await audio.waitUntilIdle()
         #expect(recorder.starts == 2 && audio.isUnavailable)   // gave up; game keeps running silently
+    }
+
+    @Test func failedActivationStaysSilentAndRearmsOnWarmUp() async throws {
+        let recorder = StartRecorder()
+        let session = FlakySession()
+        let audio = SynthFeelAudio(mix: try FeelTests.loadTuning().placeholderSynthMix, session: session,
+                                   fakeStart: { recorder.record() })
+        audio.warmUp(); await settle()
+        audio.play(.go)
+        audio.updateContinuous(running: true, speedFraction: 1, highSpeed: true)
+        await audio.waitUntilIdle()
+        #expect(!audio.sessionActive && !audio.engineReady && recorder.starts == 0 && session.calls == 1)
+        session.succeed()
+        audio.warmUp(); await settle()                 // re-armed
+        #expect(session.calls == 2 && audio.sessionActive)
+        audio.play(.go)
+        await audio.waitUntilIdle()
+        #expect(audio.engineReady && recorder.starts == 1)
     }
 
     @Test func engineStartRunsOffTheMainThread() async throws {

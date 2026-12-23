@@ -132,7 +132,7 @@ protocol FeelAudioSession: Sendable {
 
 struct LiveFeelAudioSession: FeelAudioSession {
     /// Longest the session activation plus output probe may take before the game stays silent (T-144).
-    static let timeoutSeconds = 4.0
+    static let timeoutSeconds = 8.0
 
     func activate() async -> Bool {
         #if os(iOS)
