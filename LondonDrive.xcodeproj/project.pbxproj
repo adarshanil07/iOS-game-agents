@@ -288,6 +288,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E839166EE96B7FA400A68422 /* Shared.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = PSQ74H5C82;
 			};
 			name = Debug;
 		};
@@ -295,6 +296,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E839166EE96B7FA400A68422 /* Shared.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = PSQ74H5C82;
 			};
 			name = Release;
 		};

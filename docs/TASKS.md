@@ -1353,7 +1353,7 @@ acceptance:
 - Tuning values for the above live in the JSON files listed; each new key is named in the GDD
 
 ## T-146 Speed cameras flash before the car reaches them
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: todo
 paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/GameCoreTests/Enforcement*, Packages/GameWorld/Sources/GameWorld/Effects/**
 depends: -
 spec: docs/GDD.md#46-road-cameras-and-offences-enforcementjson-positions-in-datalevels
@@ -1363,7 +1363,7 @@ acceptance:
 - Screenshot or frame capture showing the flash at the camera
 
 ## T-147 Hitting a wall pins the car until it nearly stops
-owner: gameplay-engineer · status: doing
+owner: gameplay-engineer · status: todo
 paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Tests/GameCoreTests/Driving*
 depends: -
 spec: docs/GDD.md#41-driving-and-contact
