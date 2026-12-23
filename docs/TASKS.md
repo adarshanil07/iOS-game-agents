@@ -1313,3 +1313,4 @@ depends: T-140b
 spec: docs/reports/T-140b-platform-ui-engineer.md
 acceptance:
 - HUDSnapshot exposes rear slip from RunState.player.dynamics.slipAngleRear; FeelPlayer.driftSlipStandIn is removed; a test proves the skid gain follows the real slip
+- (T-140b review shoulds) FeelPlayer ContinuousKey includes a slip step, so skid onset doesn't lag at steady speed; SynthFeelAudio uses the manifest band rpm rather than defaultBandRpm
