@@ -370,6 +370,8 @@ public final class SynthFeelAudio: FeelAudioOutput {
     public var needsContinuousRefresh: Bool { loopsNeedRestart }
     private var rearSlip = 0.0
     public func setRearSlip(_ slip: Double) { rearSlip = slip }
+    private var engineRpmFraction: Double?
+    public func setEngineRpmFraction(_ fraction: Double?) { engineRpmFraction = fraction }
     // Written only in init and deinit. Observation tokens are not Sendable, so deinit reads them through this
     // box, which is safe because nothing else touches them after init.
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
@@ -507,7 +509,7 @@ public final class SynthFeelAudio: FeelAudioOutput {
         // Engine pitch follows speed (cents), wind fades in at high speed. Placeholder mix values.
         // The mix comes from feel.json placeholderSynthMix.
         let e = mix.engine, w = mix.wind
-        let rpm = FeelClipMix.rpm(speedFraction: speedFraction, bands: bandRpm)
+        let rpm = FeelClipMix.rpm(speedFraction: engineRpmFraction ?? speedFraction, bands: bandRpm)
         host.update(FeelLoopParams(
             pitchCents: Float(speedFraction * e.pitchRangeCents),
             engineVolume: Float(e.volumeAtRest + e.volumeGainAtFullSpeed * speedFraction),
