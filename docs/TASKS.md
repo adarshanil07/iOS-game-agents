@@ -1324,12 +1324,13 @@ acceptance:
 - The uiFreshSave read sits inside #if DEBUG, and Release always uses the real audio; no Release UserDefaults read remains in Packages/*/Sources or App
 
 ## T-143 Trace the hunter-sweep wreck (nippy, seed 90210), new in M3
-owner: gameplay-engineer · status: todo
+owner: gameplay-engineer · status: done
 paths: Packages/GameCore/Tests/GameCoreTests/** (repro test); a fix path to be named after tracing
 depends: T-120b
 spec: docs/reports/M3-balance.md (watch item)
 acceptance:
 - A deterministic repro test for the wreck; the root cause is named; a fix or an accepted-risk decision follows
+result: the player BOT overshoots the rt08→rt09 lane drop (8 m look-ahead) and hits the barrier; traffic is not at fault and there is no game bug. The repro test (env-gated) is on branch task/T-143-repro (3019282) and merges with the next gated GameCore task. Optional bot fix: a speed-scaled look-ahead in AutopilotPort.
 
 ## T-144 Audio start must never abort the app (follow-up to M3 preflight B1)
 owner: platform-ui-engineer · status: done
