@@ -1340,3 +1340,59 @@ spec: docs/reports/M3-preflight.md B1 and its addendum
 acceptance:
 - If the audio server is unresponsive (RPC timeout), the app keeps running silently instead of aborting: investigate AVAudioSession activation first, a configuration-change/mediaServicesWereReset path, and building the graph only after the session is active
 - If the device check in D-P31 shows a crash, this becomes P0 before any upload
+
+# Milestone M3.2: phone-check feedback (D-P32)
+
+## T-145 M3.2 design: grip, walls, cameras, GPS, roads
+owner: game-designer · status: doing
+paths: docs/GDD.md, data/tuning/cars.json, data/tuning/hud.json, data/tuning/world.json, data/tuning/controls.json
+depends: -
+spec: docs/DECISIONS.md#D-P32
+acceptance:
+- New GDD section "13. M3.2" covers: M1-like grip (no slide from steering alone at any speed, slides only from drift input or handbrake), wall contact (glance keeps a stated share of speed, never pinned), speed camera trigger point (flash only when the car crosses the camera's line), GPS (original name, layout on iPhone and iPad, turn banner, mini-map, ETA, camera and police alerts, how it fits the existing HUD), road look targets (UK marking types and widths per road class)
+- Tuning values for the above live in the JSON files listed; each new key is named in the GDD
+
+## T-146 Speed cameras flash before the car reaches them
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/GameCoreTests/Enforcement*, Packages/GameWorld/Sources/GameWorld/Effects/**
+depends: -
+spec: docs/GDD.md#46-road-cameras-and-offences-enforcementjson-positions-in-datalevels
+acceptance:
+- Root cause proven (trigger distance, the world position of the camera prop vs the rule's position, or the flash effect's timing) before any fix
+- The flash and the offence happen when the car crosses the camera's line (within 2 m), never earlier; a test proves it for fixed and mobile cameras
+- Screenshot or frame capture showing the flash at the camera
+
+## T-147 Hitting a wall pins the car until it nearly stops
+owner: gameplay-engineer · status: doing
+paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Tests/GameCoreTests/Driving*
+depends: -
+spec: docs/GDD.md#41-driving-and-contact
+acceptance:
+- Root cause proven first
+- After a wall or barrier hit at any speed and angle, throttle plus steering away frees the car within 0.5 s without braking; a test covers 30, 70 and 110 mph at 10°, 30° and 60°
+- A glancing hit (under 20°) keeps at least 70% of speed (until T-145 sets the final value)
+
+## T-148 M1-like grip at speed
+owner: gameplay-engineer · status: todo
+paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Tests/GameCoreTests/Driving*
+depends: T-145, T-147
+spec: docs/GDD.md#13 (T-145)
+acceptance:
+- Full steering lock at 30–130 mph never spins or slides the car without drift input or handbrake; a test sweeps it
+- Drift input still starts a drift and drift points still score (existing drift tests stay green)
+
+## T-149 Roads and markings that read as a real UK dual carriageway
+owner: gameplay-engineer · status: todo
+paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Sources/GameWorld/Look/**, Packages/GameWorld/Tests/**/Road*
+depends: T-145
+spec: docs/GDD.md#13 (T-145), docs/GDD.md#124-roads-r1s1-must-read-as-the-a406-worldjson-roadfurniturem2-level-data
+acceptance:
+- Markings follow the T-145 spec; no shimmer or z-fighting at distance; asphalt has visible variation; before and after screenshots at 3 spots
+
+## T-150 GPS (original Waze-style nav)
+owner: technical-architect (contract) then platform-ui-engineer (view) · status: todo
+paths: (set when T-145 is done)
+depends: T-145
+spec: docs/GDD.md#13 (T-145)
+acceptance:
+- (set when T-145 is done); security-compliance approves the name and look
