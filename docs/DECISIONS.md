@@ -198,3 +198,4 @@ T-136 also edits Run/PropStreamer.swift (radiusScale: 4 lines) and Run/RunWorldV
 
 ## D-P29 Overnight M3 at full speed (2026-12-23 00:45, user instruction)
 The user said: "Run on full speed. Usage resets at 5:40am." resume.sh is re-armed for 05:45 (then 10:50) to continue M3 on main. release/m2 stays frozen. Order: T-128b, T-129, T-140 → T-139 → T-115 → M3 wrap-up (QA, balance, security audit, preflight) → freeze release/m3 (v0.3.0) for the user to upload. Simulator deletion is still unanswered, so nothing is deleted.
+D-P29 addendum: the user okayed deleting simulators. The iPhone 17 Pro Max is deleted. The iPad Pro 11-inch stays because the app targets iPad (TARGETED_DEVICE_FAMILY 1,2) and app-review-preflight needs it. For time efficiency T-115 (DEBUG screenshot camera) is deferred until after the M3 freeze; the goal is M3 TestFlight-ready by morning.
