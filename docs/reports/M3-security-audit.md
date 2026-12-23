@@ -61,3 +61,15 @@ stamps it). Bump it only if the producer wants M3 to show as 0.3.0.
 
 Sources for the law check: Wiley "Key Developments With State App Store Accountability Acts as Texas Act Takes
 Effect" (wiley.law), Apple developer news id=8jzbigf4, FPF TX/UT/LA comparison chart (Jun 2026).
+
+## Re-check bd57fec (23 Dec 2026)
+
+Scope: T-140b (`7fe40b3`) and T-142 (`abc4f93`) merged on `main` at `bd57fec`. Static review only, no build.
+
+| Item | Result | Evidence |
+|---|---|---|
+| B1: no Release `UserDefaults` reads in `Packages/*/Sources` or `App` | **closed** | `FeelOutputs.swift:568-572`: the `uiFreshSave` read is in `#if DEBUG`, the `#else` branch builds `SynthFeelAudio` with no read. The other 7 reads (`BuildingStreamer:157`, `RunSession:202`, `GameWorldView:32`, `WorldPreviewView`, `DebugLaunchers`, `VehicleLineupDebug`, `LookDebug`) all sit inside `#if DEBUG` (inline or file-wide). `App/`: 0 reads. |
+| T-140b: network, personal-data logging, required-reason APIs | **pass** | Diff `4899ae9..bd57fec` (`FeelClipMix.swift` new, `FeelOutputs.swift`, `FeelPlayer.swift`): no `URLSession`/`Network`, no `Logger`/`print`/`NSLog`, no file timestamps, disk space, boot time or `UserDefaults` (in Release). Clips load from the `WorldAssets` bundle with `AVAudioFile`, with a size cap (< 10M frames) and nil on failure. |
+| `App/PrivacyInfo.xcprivacy` accurate | **pass** | Tracking false, no domains, nothing collected, `NSPrivacyAccessedAPITypes` empty. This is now true for Release code. Privacy label stays "Data Not Collected". |
+
+**Verdict for M3 internal TestFlight upload: ready.** No security blockers. S1 (Team ID in history, user decides), S2 and S3 stay open as non-blocking. The build-level banned-name scan of the `.app` is still release-manager's step in `testflight.sh`.
