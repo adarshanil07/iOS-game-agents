@@ -28,3 +28,6 @@ Verdict: **not ready (1 blocker)**. Limits: no tap automation was available (no 
 - Screenshots: docs/reports/screens/preflight-M3-{iphone-1,2,4,5,ipad-1,2,3}.png.
 - Simulators shut down. build/DerivedData in the worktree removed. Worktree is clean.
 - No M2 preflight report exists in docs/reports (only M3-release-plan.md mentions one), so this report follows the agent's output format.
+
+## Producer addendum (2026-12-23 06:40): B1 classified as environmental
+build-runner ran the M2 Release build (tag m2.1) the same way. It aborts identically about 24 s after launch, with the same stack (AVAudioEngine.mainMixerNode → AURemoteIO::Cleanup → _ReportRPCTimeout, "Apparently deadlocked"). The M3 candidate aborts the same way at about 27 s. This Mac's simulator audio server has been stalled since 2026-12-22 00:20 (D-P26), and M1 and M2 audio ran on real devices. B1 is therefore this Mac's simulator, not an M3 regression. A real device decides it: the user runs the Release build on an iPhone for 2 minutes before uploading. The manual walkthrough items (onboarding, pause, results, settings, tilt text, icon) are still open for the user's device check.

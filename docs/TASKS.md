@@ -1330,3 +1330,12 @@ depends: T-120b
 spec: docs/reports/M3-balance.md (watch item)
 acceptance:
 - A deterministic repro test for the wreck; the root cause is named; a fix or an accepted-risk decision follows
+
+## T-144 Audio start must never abort the app (follow-up to M3 preflight B1)
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameServices/Sources/GameServices/Feel/**, Packages/GameServices/Tests/GameServicesTests/Feel*
+depends: T-140b
+spec: docs/reports/M3-preflight.md B1 and its addendum
+acceptance:
+- If the audio server is unresponsive (RPC timeout), the app keeps running silently instead of aborting: investigate AVAudioSession activation first, a configuration-change/mediaServicesWereReset path, and building the graph only after the session is active
+- If the device check in D-P31 shows a crash, this becomes P0 before any upload
