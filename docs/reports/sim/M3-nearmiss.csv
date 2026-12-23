@@ -1,0 +1,17 @@
+car,seed,hunt,outcome,final,points,nearMisses,longestChain,nmEvents,nmPoints,maxNmPoints,meanNmPoints,tierNear,tierClose,tierRazor,crashes,wrecks,tickets,topChainMult,medal
+nippy,1406001,0.0,outOfTime,320.0,0,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+nippy,1406001,1.0,outOfTime,320.0,219,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+nippy,777,0.0,outOfTime,320.0,0,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+nippy,777,1.0,outOfTime,320.0,0,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+nippy,4242,0.0,outOfTime,320.0,0,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+nippy,4242,1.0,outOfTime,320.0,0,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+nippy,90210,0.0,finished,274.0,1448,0,0,0,0,0,0,0,0,0,0,1,1,1.0,none
+nippy,90210,1.0,finished,235.1,2190,5,2,5,518,132,103,5,0,0,0,0,1,1.25,none
+errand,1406001,0.0,finished,253.2,1683,0,0,0,0,0,0,0,0,0,0,0,1,1.0,none
+errand,1406001,1.0,finished,238.7,2044,7,2,7,664,141,94,6,0,1,0,0,0,1.25,none
+errand,777,0.0,finished,269.9,1578,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+errand,777,1.0,finished,277.0,1517,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+errand,4242,0.0,finished,257.4,1789,0,0,0,0,0,0,0,0,0,0,0,0,1.0,none
+errand,4242,1.0,finished,243.4,1598,1,1,1,117,117,117,0,1,0,0,0,0,1.0,none
+errand,90210,0.0,finished,233.7,1680,2,1,2,211,144,105,2,0,0,0,0,0,1.0,none
+errand,90210,1.0,finished,256.7,1395,2,1,2,288,177,144,2,0,0,0,0,0,1.0,none
