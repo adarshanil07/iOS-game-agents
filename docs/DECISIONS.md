@@ -195,3 +195,6 @@ Risk on real devices: an audio-server stall would still abort, because the RPC t
 
 ## D-P28 T-136 scope exception (2026-12-22, producer)
 T-136 also edits Run/PropStreamer.swift (radiusScale: 4 lines) and Run/RunWorldView.swift (1 line, reapplyQuality after attachLook). The code-reviewer judged both small. T-136 merges first; T-135 (which owns PropStreamer) merges main after.
+
+## D-P29 Overnight M3 at full speed (2026-12-23 00:45, user instruction)
+The user said: "Run on full speed. Usage resets at 5:40am." resume.sh is re-armed for 05:45 (then 10:50) to continue M3 on main. release/m2 stays frozen. Order: T-128b, T-129, T-140 → T-139 → T-115 → M3 wrap-up (QA, balance, security audit, preflight) → freeze release/m3 (v0.3.0) for the user to upload. Simulator deletion is still unanswered, so nothing is deleted.
