@@ -1297,7 +1297,7 @@ acceptance:
 - Readable at 60 px; a preview sheet is saved to docs/reports/screens/T-139-icon-sheet.png
 
 ## T-140b Wire the T-140 audio clips into the engine
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: done
 paths: Packages/GameServices/Sources/GameServices/Feel/**, Packages/GameServices/Tests/GameServicesTests/Feel*, docs/reports/T-140b-platform-ui-engineer.md
 depends: T-140, T-131
 spec: docs/reports/T-140-art-audio.md (wiring section); docs/GDD.md audio
@@ -1314,3 +1314,11 @@ spec: docs/reports/T-140b-platform-ui-engineer.md
 acceptance:
 - HUDSnapshot exposes rear slip from RunState.player.dynamics.slipAngleRear; FeelPlayer.driftSlipStandIn is removed; a test proves the skid gain follows the real slip
 - (T-140b review shoulds) FeelPlayer ContinuousKey includes a slip step, so skid onset doesn't lag at steady speed; SynthFeelAudio uses the manifest band rpm rather than defaultBandRpm
+
+## T-142 Release code has no UserDefaults reads (M3 security B1, same fix as the M2 hotfix 6b16d2f)
+owner: platform-ui-engineer · status: doing
+paths: Packages/GameServices/Sources/GameServices/Feel/FeelOutputs.swift
+depends: T-140b
+spec: docs/reports/M3-security-audit.md B1; docs/DECISIONS.md D-P30
+acceptance:
+- The uiFreshSave read sits inside #if DEBUG, and Release always uses the real audio; no Release UserDefaults read remains in Packages/*/Sources or App
