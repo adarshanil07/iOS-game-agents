@@ -1156,7 +1156,7 @@ acceptance:
 - No new permission prompt: Core Motion device motion needs none on iOS. Security confirms.
 
 ## T-129 Move the device-tier heuristic and the sensitivity range into tuning
-owner: game-designer (keys) then platform-ui-engineer · status: todo
+owner: game-designer (keys) then platform-ui-engineer · status: doing
 paths: data/tuning/controls.json, data/tuning/graphics.json (new, designer), Packages/GameUI/Sources/GameUI/Settings/QualityApplier.swift, Packages/GameUI/Sources/GameUI/InputProcessor.swift, Packages/GameServices/Sources/GameServices/Saves/SaveSupport.swift
 depends: T-126
 acceptance:
@@ -1267,7 +1267,7 @@ acceptance:
 - If it reproduces, a fix task follows with the owner's paths.
 
 ## T-128b Tilt review shoulds
-owner: platform-ui-engineer · status: todo
+owner: platform-ui-engineer · status: doing
 paths: Packages/GameUI/Sources/GameUI/ControlsView.swift, Packages/GameUI/Sources/GameUI/RootView.swift (inject only), Packages/GameUI/Tests/GameUITests/Input*
 depends: T-128
 spec: T-128 code review (docs/reports/T-128-platform-ui-engineer.md)
@@ -1275,3 +1275,23 @@ acceptance:
 - CoreMotionSource.deviceHasMotion uses one cached CMMotionManager (static), not a new one per call
 - onTermination is set before startDeviceMotionUpdates
 - steeringOptions are injected from controls.json, so tuning is honoured; a test proves a non-default value reaches runTilt
+
+## T-140 Audio pass: engine, tyre, wind and ambience loops (ART_STYLE M3-C2)
+owner: art-audio · status: doing
+paths: Assets/Source/audio/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Audio/**, docs/CREDITS.md, docs/reports/T-140-art-audio.md
+depends: T-131
+spec: docs/ART_STYLE.md group 3 (M3-C2); docs/GDD.md audio section
+acceptance:
+- Engine loops at 3+ rpm bands (seamless loops, the same pitch reference), tyre squeal/skid loop, wind/road-noise loop, ambient traffic bed; each CC0 or another licence the security list allows, recorded in docs/CREDITS.md with its source URL
+- A manifest (audio_manifest.json) marks each clip positional or flat, its loop points and its target loudness (normalised to -16 LUFS ±1 for loops)
+- File names are unique in WorldAssets (resources are flattened); the total added size is ≤ 6 MB (AAC/CAF)
+- The name audit gives 0 hits on the new files
+
+## T-139 App icon refresh (ART_STYLE M3-C1, icon half)
+owner: art-audio · status: todo
+paths: Assets/icon/**, App/Assets.xcassets/AppIcon.appiconset/**, docs/CREDITS.md, docs/reports/T-139-art-audio.md
+depends: T-140 (shares docs/CREDITS.md)
+spec: docs/ART_STYLE.md group 3 (M3-C1)
+acceptance:
+- A 1024 px icon in the new M3 look (the car on the A406 flyover silhouette), light, dark and tinted variants, no text, no real brand marks
+- Readable at 60 px; a preview sheet is saved to docs/reports/screens/T-139-icon-sheet.png
