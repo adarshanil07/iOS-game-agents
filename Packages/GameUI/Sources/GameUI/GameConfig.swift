@@ -52,7 +52,8 @@ public struct GameConfig: Sendable {
         return SaveLimits(maxCoins: core.economy.saveLimits.maxCoins, maxXP: core.progression.saveLimits.maxXP,
                           knownCars: Set(core.cars.cars.map(\.id)), minimumSecondsBySection: minimums,
                           controlScale: lo...hi, colourBlindModes: Set(ui.hud.colourBlindModes),
-                          steeringSchemes: Set(steering.schemes), sensitivityOptions: steering.sensitivities)
+                          steeringSchemes: Set(steering.schemes), sensitivityOptions: steering.sensitivities,
+                          sensitivityRange: ui.controls.steeringM2?.sensitivityRange ?? .fallback)
     }
 
     /// A Time Trial attempt on the slice section: the section's fixed traffic seed, a van seed drawn per attempt.

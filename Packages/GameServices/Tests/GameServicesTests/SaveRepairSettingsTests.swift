@@ -49,6 +49,26 @@ import Testing
         #expect(repaired { $0.settings.steeringPreset.sensitivity = 1.125 }.0.settings.steeringPreset.sensitivity == 1.0)
     }
 
+    @Test func nonDefaultSensitivityRangeIsUsedWhenOptionsAreEmpty() {
+        var limits = Self.limits
+        limits.sensitivityOptions = []
+        limits.sensitivityRange = SensitivityRange(min: 0.7, max: 1.5, default: 1.1)
+        func run(_ s: Double) -> Double {
+            var save = SaveGame.fresh(starterCar: "nippy")
+            save.settings.steeringPreset.sensitivity = s
+            return SaveRepair.repair(save, starterCar: "nippy", limits: limits).0.settings.steeringPreset.sensitivity
+        }
+        #expect(run(1000) == 1.5 && run(0.01) == 0.7)
+    }
+
+    @Test func sensitivityRangeFallbackMatchesShippedFile() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "data/tuning/controls.json")
+        struct F: Decodable { struct M: Decodable { var sensitivityRange: SensitivityRange }; var steeringM2: M }
+        let f = try JSONDecoder().decode(F.self, from: Data(contentsOf: url))
+        #expect(f.steeringM2.sensitivityRange == .fallback && SensitivityRange.fallback.isValid)
+    }
+
     @Test func emptySensitivityOptionsStillClampToHalfThroughTwo() {
         var limits = Self.limits
         limits.sensitivityOptions = []

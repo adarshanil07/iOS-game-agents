@@ -86,8 +86,21 @@ final class RecordingSession: RunSessionDriving {
     }
 
     @Test func deviceTierFollowsMemory() {
-        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 4 << 30) == .low)
-        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 8 << 30) == .high)
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 4 << 30, model: "arm64", rule: .fallback) == .low)
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 8 << 30, model: "arm64", rule: .fallback) == .high)
+    }
+
+    @Test func deviceTierRuleComesFromTuning() throws {
+        let rule = try TuningLoader(source: .directory(TestData.tuningURL)).load(DeviceTierRule.self)
+        #expect(rule.deviceTier.highTierModels.contains("iPhone17,1"))
+        // Unchanged for today's values: memory alone decides on the simulator ("arm64"), listed phones have 8 GB.
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 4 << 30, model: "arm64", rule: rule) == .low)
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 8 << 30, model: "arm64", rule: rule) == .high)
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 8 << 30, model: "iPhone17,1", rule: .fallback) == .high)
+        // Non-default: a listed model is high with little memory; a raised threshold keeps 8 GB low.
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 4 << 30, model: "iPhone17,1", rule: rule) == .high)
+        let strict = DeviceTierRule(highTierModels: [], minPhysicalMemoryGBForHigh: 12)
+        #expect(QualityApplier.detectDeviceTier(physicalMemoryBytes: 8 << 30, model: "arm64", rule: strict) == .low)
     }
 
     @Test func sensitivityNamesAreDistinct() {

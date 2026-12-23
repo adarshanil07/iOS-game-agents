@@ -1156,7 +1156,7 @@ acceptance:
 - No new permission prompt: Core Motion device motion needs none on iOS. Security confirms.
 
 ## T-129 Move the device-tier heuristic and the sensitivity range into tuning
-owner: game-designer (keys) then platform-ui-engineer · status: doing
+owner: game-designer (keys) then platform-ui-engineer · status: done
 paths: data/tuning/controls.json, data/tuning/graphics.json (new, designer), Packages/GameUI/Sources/GameUI/Settings/QualityApplier.swift, Packages/GameUI/Sources/GameUI/InputProcessor.swift, Packages/GameServices/Sources/GameServices/Saves/SaveSupport.swift
 depends: T-126
 acceptance:
