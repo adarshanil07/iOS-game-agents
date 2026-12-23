@@ -698,3 +698,109 @@ Resolves the D-53 deferral: drift points are in M2. Aim: a held slide through a 
 | Starter car pick | ✓ | Buying cars, upgrades, XP, cosmetics (v1) |
 | Shake the Tail (police) | | First after M3 (D-51) |
 | r1s2, other routes, Clean Licence, Free Roam, Goals, ads, IAP | | v1 as in 9.2 |
+
+## 13. Milestone M3.2 (player feedback)
+
+Source: the user's phone check of m3.1 (D-P32). Tasks: T-146 cameras, T-147 walls, T-148 grip, T-149 roads, T-150 GPS. Every number is a tuning key; new blocks end in `M32`. Where a rule here conflicts with sections 4 or 12, this section wins.
+
+**Decisions (designer, T-145).** D-M32-1: the only drift input is the existing HANDBRAKE button; no new button. D-M32-2: grip mode replaces the tyre model whenever the handbrake has not started a drift, at every assist level (assists now only shape drifts). D-M32-3: grip rises with speed above 25 m/s so 100 mph corners feel planted; the 20 m/s skidpad targets are unchanged. D-M32-4: the GPS is called **Roodle**, with a pigeon mascot, Pip. D-M32-5: the GPS never shows a mobile van earlier than the existing 300 m warning, so the van stays a test of attention. D-M32-6: the GPS is hidden during the first-run tutorial (one thing at a time).
+
+### 13.1 Grip: M1-like, no slide from steering (`cars.json: handling.gripModeM32`)
+- R-GRIP-1 Grip mode. While `driftLatch` is off, the car is in grip mode. Rear slip is clamped to `maxRearSlipDegWithoutDriftInput` (3°), and sideways velocity decays with `sideSlipDecaySeconds`. The yaw rate is the kinematic one, v × tan(wheel angle) / wheelbase, capped at lateralLimit / v. lateralLimit = `gripG` × g × aero × `highSpeedGrip` factor × surface grip. Asking for more than the limit makes the car run wide. It never rotates past the path.
+- R-GRIP-2 High-speed grip. The factor is 1.0 up to `highSpeedGrip.startMps` (25 m/s) and rises linearly to `fullFactor` (1.25) at `fullMps` (45 m/s). Example: Nippy at 100 mph (44.7 m/s) has 0.95 × 1.10 × 1.25 = 1.31 g, so the tightest full-speed curve is a 155 m radius.
+- R-GRIP-3 Drift input. The latch turns on when HANDBRAKE is held at or above `handbrake.minSpeedForSlideMps`. It stays on while `isDrifting` or while the handbrake is held. When it ends, grip mode blends back over `driftLatch.regripSeconds` (0.35 s). Power oversteer and lift-off oversteer happen only while the latch is on. The R-DRV-M2-9 handbrake, the assist caps and drift points (12.5.1) are unchanged.
+- R-GRIP-4 Feel. From `understeerCueFromFractionOfLimit` (90%) of the limit, use the 12.7 Cornering row: squeal and light pulses. Body roll stays.
+- **Acceptance (T-148):**
+  - (a) Nippy, Saunter, Errand and ranked tuning, at 30 to 130 mph in 5 mph steps, held 3 s each, under these inputs: full lock left and right; full lock with full throttle; with full brake; with a lift-off mid-corner; and a 2 Hz full-lock weave. |rear slip| ≤ 3.0° on every tick, `isDrifting` never turns on, and the yaw rate never exceeds lateralLimit / v + 1%.
+  - (b) Full lock at 30 m/s reaches ≥ 95% of lateralLimit within 0.5 s.
+  - (c) The handbrake drift-entry targets in `starterTargets` still pass, and the existing drift tests stay green.
+  - (d) After the handbrake is released with no steer, rear slip is ≤ 3° within 1.0 s at every assist level.
+  - (e) The R-DRV-M2-12 lane change (half drag at 30 m/s, 1.0 to 1.6 s) still passes.
+
+### 13.2 Wall contact: glance off, never pinned (`cars.json: contact.wallM32`)
+- R-WALL-1 Speed kept. The approach angle is measured between the velocity and the wall tangent. Speed after = pre-impact speed × `retainedSpeedByAngle` (linear between points). A glance (≤ `glanceMaxDeg`, 20°) keeps 85 to 95%. At 45° the car keeps 55%. A head-on hit (≥ `headOnFromDeg`, 60°) loses 70 to 85%: the car bounces straight back at `headOnBounceFraction` × closing speed, at most `headOnBounceMaxMps`.
+- R-WALL-2 Direction. Below 60° the new velocity runs along the wall, turned `deflectAwayDeg` (3°) away from it, and the heading eases to it over `alignSeconds`.
+- R-WALL-3 Never pinned. The same tick, the car is moved out of the wall to `separationMetres`. No into-wall velocity survives the tick. While touching, only the into-wall component is removed, so drive along or away from the wall is never scrubbed. The old per-tick `barrier.blockedSpeedScrubFactor` (0.97 per tick, which kept 16% of speed per second and pinned the car) is retired. Rubbing costs `rubDecelMps2` (1.5 m/s²). Below `lowSpeedFrictionlessBelowMps` the wall has no friction and does not resist yaw.
+- R-WALL-4 Classification. Scrape, crash and wreck still use the normal closing speed (12.1.4). A head-on wall hit above 20 m/s normal is still a wreck with respawn.
+- **Acceptance (T-147):**
+  - (a) 30 m/s at 10° → 27.0 m/s ±0.3 just after contact. 30 m/s at 20° keeps ≥ 25.5 m/s. 30 m/s at 45° → 16.5 m/s ±0.5.
+  - (b) The grid of 30, 70 and 110 mph at 10°, 30° and 60°. Throttle plus full steer away frees the car (no contact for `barrier.clearSeconds`, moving away at ≥ 2 m/s) within `unpinMaxSeconds` (0.5 s) of control returning (after `controlLossSecondsOnCrash` if it was a crash). Above 60° the limit is `unpinHeadOnMaxSeconds` (1.0 s). Reverse frees the car within 0.5 s at any angle.
+  - (c) At rest, nose against a wall at 30°, throttle plus steer away frees the car within 0.5 s.
+
+### 13.3 Speed cameras: flash at the line (`enforcement.json: fixedSpeed`, `mobileVan`)
+- R-CAM-M32-1 Fixed and average-speed gantries. The trigger line is perpendicular to the carriageway through the camera post's position. The rendered camera prop stands within 1.0 m (route distance) of that line. The speed check, the offence, the flash (at the prop's lens, `flashSeconds`) and the ticket card all happen on the tick the car's front bumper crosses the line, using the speed on that tick. Nothing happens before the line.
+- R-CAM-M32-2 Mobile van. The van's line is perpendicular to the carriageway through the van's rear window (the camera). `detectionRangeMetres` (150 m) becomes only the line-of-sight window: the car must be in clear sight on at least one tick of the last 150 m before the line. The speed is measured, and the flash fires from the van's rear window, on the tick the front bumper crosses the van's line. The 300 m warning and the beeps are unchanged. The HUD camera warning clears on the crossing tick.
+- R-CAM-M32-3 Feel is unchanged (8 / 12.7). If the prop is off screen at the crossing tick, the ticket card still shows and the flash is skipped.
+- **Acceptance (T-146):**
+  - (a) For a fixed camera and a van, over speeds 30 to 110 mph, the flash's first tick has the front bumper within [0, +2.0 m] past the line, never before it.
+  - (b) An over-limit car that slows below the tolerance before the line gets no offence.
+  - (c) A legal car that speeds up just before the line gets one offence.
+  - (d) Prop-to-line distance ≤ 1.0 m for every camera record on r1s1.
+- **Tuning keys needed in `enforcement.json` (not in this task's paths, so the producer routes them):** `mobileVan.measureAt: "vanLine"`, `lineCrossToleranceMetres: 2.0`, `propToTriggerLineMaxMetres: 1.0`. Until they exist, use these values.
+
+### 13.4 GPS: Roodle (`hud.json: gpsM32`)
+**Identity.** Name: **Roodle** (`gpsM32.name`), made from "route" and "doodle". Mascot: **Pip**, a round cartoon pigeon in a flat cap (London). Look: cartoony, rounded and friendly. Cream panels, plum primary, sunny-yellow highlights, a 3 pt dark outline, 20 pt corners and the system rounded font (`style`). Banned: cyan or light-blue panels, speech-bubble shapes, any ghost or blob mascot, any icon copied from a real nav app, and any name close to a real one. Security-compliance clears the name, mascot, colours and icons (T-150). Art-audio draws Pip and the icon set from scratch, and makes an original two-note "boop-bip" chime.
+
+**Parts (all slice).**
+| Part | What it shows | Rules |
+|---|---|---|
+| Turn banner | Manoeuvre arrow, distance, road name | Shows the next manoeuvre within `banner.lookaheadMetres` (1 mile), else "Continue on A406" with the distance to the finish. Distance format: miles to 1 decimal at or above 402 m (0.25 mi), yards rounded to 10 below that, "Now" under 46 m (50 yd). Chime at 805 m and 274 m (0.5 mi, 300 yd). Pulses once at 274 m. A "then" mini-arrow shows when the following manoeuvre is within 150 m of the next one. Pip points the way on each new manoeuvre. |
+| Mini-map | Heading-up circle: route line (plum with a white casing), other roads (pale lilac), player puck, finish flag, up to 4 hazard badges | Radius 250 m at or below 30 mph, rising linearly to 600 m at 90 mph, smoothed over 0.6 s. Player at 30% from the bottom. No traffic shown. Redraw at 10 Hz, player marker at 30 Hz. |
+| ETA pill | "1.8 mi · 2:10" | Remaining route distance plus time = remaining ÷ speed smoothed over 5 s. Shows "--:--" below 5 m/s. Refreshes at 2 Hz. |
+| Alert chip | The nearest hazard ahead: icon badge + distance (+ limit for cameras) | Kinds and ranges in `alerts.maxRangeMetres`: fixed and average cameras 1000 m, van 300 m, police 600 m, lane ends 500 m, roadworks 1000 m. Player's carriageway only. Hidden while the existing upper-centre camera warning shows the same camera (no duplicates). Badges use the status warning colour plus a distinct icon shape (colour-blind safe). |
+| Off route | "Turn around" banner | After 20 m on a side road. Clears on rejoining. |
+| Lane guidance strip | Lane arrows under the banner at lane drops | v1 |
+| Voice prompts | Spoken directions | later |
+
+**Layout (`gpsM32.layout`).** Top-left stack inside the safe area: banner right of pause; mini-map under the banner at the left edge; ETA pill under the mini-map; alert chip right of the mini-map. iPhone landscape: banner 236 × 64 pt, mini-map 116 pt. iPad (landscape and portrait): 320 × 76 pt and 180 pt. Sizes use @ScaledMetric up to `maxScale`. The banner ends at least 12 pt before the timer's left edge: the road name truncates first, then the banner shrinks to arrow + distance (150 pt). The stack never overlaps the items in `neverOverlaps` or the player car. Touches pass through it, so the left-half steer zone still works under it. The pause and Skip buttons keep their places. Settings: "Sat nav" and "Mini-map" toggles, default on. VoiceOver reads the banner ("Keep left in 300 yards"). Reduce Motion: no bob, pulse or zoom easing; Pip shows still frames.
+
+**First run.** Hidden during the first-run tutorial. On the next run it fades in with the tip "Roodle shows the way" for 2 s.
+
+**Feel.**
+| Event | Animation | Sound | Haptic | Reduce Motion |
+|---|---|---|---|---|
+| New manoeuvre | Banner slides in 0.2 s, Pip points | none | none | Instant swap |
+| 0.5 mi / 300 yd | Banner pulse 0.3 s at 300 yd | Boop-bip chime | light at 300 yd | No pulse |
+| Hazard enters range | Chip pops in 0.2 s, badge on map | Soft tick | none | Fade in |
+| Finish | Pip waves 1 s | none | none | Still frame |
+| Ticket | Pip covers his eyes 1 s | none | none | Still frame |
+
+**Data the GPS needs from the game (for the architect's contract; T-150).**
+- Static per section: the route polyline (world metres, plan view), the polylines of other drivable roads near the route and side roads up to their blocks, the finish point, and road names from OSM `name`/`ref` (brand names stripped, as for shops).
+- Per tick (or 10 Hz): player position, heading and speed; route distance and remaining distance; `onRoute` (false after 20 m off route).
+- Next manoeuvre and the one after it: kind (`banner.manoeuvreKinds`), distance ahead along the route, road name, and lane info (v1). They are derived from the level's route data: a diverge where the route continues gives keep left/right; a slip exit gives exitLeft/Right; a lane drop in `lanesByStretch` gives laneEndsMove*; the finish gives finish. No hand-authored list.
+- Hazards ahead, sorted by distance: id, kind (`alerts.kinds`), route distance ahead, world position, and the limit in mph for cameras. Only on the player's carriageway, only within the ranges above, and vans only once placed and within 300 m. All deterministic from existing run state; the GPS adds no randomness.
+- Acceptance: on r1s1 at route distance 1500 m, the banner reads lane ends / move right at 250 m (the 1750 m lane drop) ±1 tick of distance. The ETA at a steady 22.35 m/s with 2235 m left reads 1:40 ±1 s. On every device size in the gate's simulator list, the stack overlaps no `neverOverlaps` item (UI test with frames).
+
+### 13.5 Roads: UK markings, asphalt and crispness (`world.json: roadLookM32`)
+Budget £0: a procedural shader, optionally with CC0 detail textures (ambientCG or Poly Haven), credited in `docs/CREDITS.md`. Diagram numbers follow TSRGD 2016 Schedule 11 and the Traffic Signs Manual Chapter 5. T-149 checks each against the gov.uk PDFs and sets `verified` (as in 12.4).
+
+| Marking | Urban (≤ 40 mph) | High speed (41 to 70 mph, incl. A406 50 mph stretches) | Motorway |
+|---|---|---|---|
+| Lane line (1005 / 1005.1) | 2 m mark, 7 m gap, 100 mm | 3 m mark, 9 m gap, 100 mm | 3 m / 9 m, 150 mm |
+| Edge line (1012.1) | continuous 100 mm | continuous 150 mm | continuous 200 mm, raised rib on the hard-shoulder side |
+| Lane drop / junction (1010) | 1 m / 1 m, 150 mm | 1 m / 1 m, 300 mm | 1 m / 1 m, 300 mm |
+| Hatching | Chevrons (same-direction splits, 1042) or diagonal (opposing, 1040) at 45°, 150 mm stripes every 2 m, 150 mm boundary | 300 mm stripes every 5 m | as high speed |
+| Arrows (lane-drop deflection 1014, ahead 1038) | 6 m long | 9 m long | 9 m long |
+| Hard shoulder | none | none | 3.3 m wide outside the 200 mm edge line |
+
+- Lane drops: 3 deflection arrows 40 m apart, the first 150 m before the taper. The lane line becomes the wide 1010 line from 200 m before the taper to its end. The lane-ends sign stays at 200 m (12.4 item 8).
+- Studs: as `roadFurnitureM2.roadStuds`.
+- Marking paint: `#F2F2EE`, alpha 0.80 to 1.00 from wear noise, plus 10% extra wear in the wheel tracks.
+- Asphalt (`asphalt`):
+  - Colour: new `#36373A` or worn `#4A4B4E`, picked per OSM way (60% worn).
+  - Aggregate noise: a 0.5 m and a 4 m layer.
+  - Two darker wheel tracks per lane (±0.9 m from the lane centre, 0.6 m wide, 8% darker).
+  - Patch repairs: 0.6 per 100 m, 2 to 6 m long, ±6% tone.
+  - Crack-seal lines: 1.5 per 100 m.
+  - A transverse joint where OSM ways meet.
+  - Visual seed = OSM way id, never the run seed.
+- Crispness (`crispness`): from the chase camera on iPhone 17 Pro, lane dashes stay distinct out to 120 m and edge lines unbroken out to 200 m. Zero z-fighting pixels in 3 frame captures (decals lifted 0.01 m, or markings drawn in the road shader with derivative antialias). 8× anisotropic filtering. Shimmer test: driving lane 1 of r1s1 at 31.3 m/s for 3 s, the mean frame-to-frame luminance change of marking pixels beyond 60 m stays under 10%. Road GPU cost ≤ 2.0 ms per frame.
+- **Acceptance (T-149):** at 3 spots (300 m flyover, 1750 m lane drop, 4751 m on-slip nose), each marking measured in the top-down render is within 5% of the table, and a before-and-after screenshot pair is saved for each spot.
+
+| M3.2 feature | Scope |
+|---|---|
+| Grip mode, wall contact, camera line, road markings and asphalt | slice (M3.2) |
+| Roodle: banner, mini-map, ETA, alert chip, off route | slice (M3.2) |
+| Roodle lane guidance strip | v1 |
+| Roodle voice prompts | later |

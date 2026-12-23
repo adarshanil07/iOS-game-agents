@@ -1344,7 +1344,7 @@ acceptance:
 # Milestone M3.2: phone-check feedback (D-P32)
 
 ## T-145 M3.2 design: grip, walls, cameras, GPS, roads
-owner: game-designer · status: doing
+owner: game-designer · status: done
 paths: docs/GDD.md, data/tuning/cars.json, data/tuning/hud.json, data/tuning/world.json, data/tuning/controls.json
 depends: -
 spec: docs/DECISIONS.md#D-P32
@@ -1355,6 +1355,7 @@ acceptance:
 ## T-146 Speed cameras flash before the car reaches them
 owner: gameplay-engineer · status: todo
 paths: Packages/GameCore/Sources/Enforcement/**, Packages/GameCore/Tests/GameCoreTests/Enforcement*, Packages/GameWorld/Sources/GameWorld/Effects/**
+note: T-145 lead: the van tickets anywhere within detectionRangeMetres (150 m) before it. Designer (game-designer, small follow-up) adds enforcement.json mobileVan.measureAt "vanLine", lineCrossToleranceMetres 2.0, propToTriggerLineMaxMetres 1.0 (GDD 13.3) before this task starts
 depends: -
 spec: docs/GDD.md#46-road-cameras-and-offences-enforcementjson-positions-in-datalevels
 acceptance:
@@ -1368,7 +1369,7 @@ paths: Packages/GameCore/Sources/GameCore/Driving/**, Packages/GameCore/Tests/Ga
 depends: -
 spec: docs/GDD.md#41-driving-and-contact
 acceptance:
-- Root cause proven first
+- Root cause proven first (T-145 lead: barrier.blockedSpeedScrubFactor 0.97 per tick keeps about 16% of speed per second; final values in cars.json contact.wallM32, GDD 13.2)
 - After a wall or barrier hit at any speed and angle, throttle plus steering away frees the car within 0.5 s without braking; a test covers 30, 70 and 110 mph at 10°, 30° and 60°
 - A glancing hit (under 20°) keeps at least 70% of speed (until T-145 sets the final value)
 - The same for hitting a traffic car: the player separates and drives on within 0.5 s, never stays stuck to it; a test proves it (check Packages/GameCore/Sources/TrafficAI contact code; report if the fix is outside these paths)
@@ -1388,6 +1389,7 @@ paths: Packages/GameWorld/Sources/GameWorld/Geometry/**, Packages/GameWorld/Sour
 depends: T-145
 spec: docs/GDD.md#13 (T-145), docs/GDD.md#124-roads-r1s1-must-read-as-the-a406-worldjson-roadfurniturem2-level-data
 acceptance:
+- Check the TSRGD diagram numbers and sizes in GDD 13.5 / world.json roadLookM32 against the gov.uk PDFs first (the designer wrote them from memory)
 - Markings follow the T-145 spec; no shimmer or z-fighting at distance; asphalt has visible variation; before and after screenshots at 3 spots
 
 ## T-150 GPS (original Waze-style nav)
@@ -1396,7 +1398,8 @@ paths: (set when T-145 is done)
 depends: T-145
 spec: docs/GDD.md#13 (T-145)
 acceptance:
-- (set when T-145 is done); security-compliance approves the name and look
+- Architect writes the GPS contract from GDD 13.4 (route, next manoeuvre, hazards ahead); UI builds it from hud.json gpsM32
+- security-compliance clears the name "Roodle" and the pigeon mascot "Pip" (trademark search, trade-dress distance from Waze) before any UI work
 
 ## T-151 Engine rev audio crackles about once a second
 owner: platform-ui-engineer · status: todo

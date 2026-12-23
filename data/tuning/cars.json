@@ -117,6 +117,23 @@
       "shiftDriveFraction": 0.2,
       "_rule": "Speed-driven automatic, same for every car (cosmetic character comes from audio). Gear n tops out at topSpeedFractionPerGear[n-1] x topSpeedMps (rpm = redline there). Upshift at upshiftRpm, downshift below downshiftRpm. An upshift under throttle > 0.3 cuts drive to shiftDriveFraction for shiftSeconds. The a0 solve (longitudinal._rule) includes the shift cuts, so R-DRV-1 still holds. HUD shows gear and rpm; engine audio follows rpm."
     },
+    "gripModeM32": {
+      "_scope": "M3.2",
+      "_doc": "docs/GDD.md#131-grip-m1-like-no-slide-from-steering",
+      "_rule": "GDD 13.1. When driftLatch is off the car is in grip mode at every assist level: rear slip is hard-clamped to maxRearSlipDegWithoutDriftInput, sideways velocity decays to 0 with sideSlipDecaySeconds, and yaw rate = clamp(v x tan(wheelAngle) / wheelbase, +-lateralLimit / v) where lateralLimit = gripG x g x (1 + aero gain x v^2) x highSpeedGrip factor x surface gripFactor. Asking for more than lateralLimit makes the car run wide (path radius grows), never yaw past it. The tyre model (tyres, assists) runs only while driftLatch is on.",
+      "enabled": true,
+      "maxRearSlipDegWithoutDriftInput": 3.0,
+      "sideSlipDecaySeconds": 0.08,
+      "highSpeedGrip": { "startMps": 25.0, "fullMps": 45.0, "fullFactor": 1.25, "_rule": "Factor 1.0 at or below startMps, rises linearly to fullFactor at fullMps, flat above. Skidpad targets (20 m/s) are unchanged." },
+      "driftLatch": {
+        "startsOn": "handbrake held at speed >= handling.handbrake.minSpeedForSlideMps",
+        "staysOnWhile": "isDrifting (handling.drift hysteresis) or handbrake held",
+        "regripSeconds": 0.35,
+        "_rule": "When the latch ends, the clamp and the side-slip decay blend back in over regripSeconds (no snap). Power oversteer and lift-off oversteer exist only while the latch is on."
+      },
+      "understeerCueFromFractionOfLimit": 0.9,
+      "_cueNote": "Above this share of lateralLimit: tyre squeal and light slip haptic (12.7 Cornering row) so the player feels the limit without sliding."
+    },
     "drift": {
       "enterSlipAngleDeg": 10,
       "exitSlipAngleDeg": 6,
@@ -191,6 +208,26 @@
       "glancingMaxAngleDeg": 20,
       "controlLossSecondsOnCrash": 0.6,
       "maxYawRateAfterImpactDegPerSecond": 360
+    },
+    "wallM32": {
+      "_scope": "M3.2",
+      "_doc": "docs/GDD.md#132-wall-contact-glance-off-never-pinned",
+      "_supersedes": "handling.barrier.blockedSpeedScrubFactor and rubDecayPerSecond (kept until T-147 switches the code; then removed in T-100)",
+      "_rule": "GDD 13.2. Walls = barriers, parapets, retaining walls, kerb barriers, side-road blocks. Approach angle = angle between the car's velocity and the wall tangent. Speed after impact = pre-impact speed x retainedSpeedByAngle (linear between points). Up to headOnFromDeg the new velocity runs along the wall tangent, turned away from the wall by deflectAwayDeg, and the heading eases to it over alignSeconds. From headOnFromDeg the car bounces straight back off the wall at headOnBounceFraction of the closing speed, capped at headOnBounceMaxMps. The car is moved out of the wall the same tick to separationMetres; no velocity into the wall survives the tick. While touching, only the into-wall component is removed: drive force along the wall or away from it is never scrubbed. Rubbing along the wall costs rubDecelMps2.",
+      "retainedSpeedByAngle": [[0, 0.95], [10, 0.90], [20, 0.85], [45, 0.55], [60, 0.30], [90, 0.15]],
+      "glanceMaxDeg": 20,
+      "headOnFromDeg": 60,
+      "deflectAwayDeg": 3.0,
+      "alignSeconds": 0.15,
+      "headOnBounceFraction": 0.15,
+      "headOnBounceMaxMps": 4.0,
+      "separationMetres": 0.05,
+      "rubDecelMps2": 1.5,
+      "lowSpeedFrictionlessBelowMps": 3.0,
+      "_lowSpeedRule": "Below lowSpeedFrictionlessBelowMps the wall has no friction and does not resist yaw, so steering plus throttle (or reverse) turns the car off it.",
+      "unpinMaxSeconds": 0.5,
+      "unpinHeadOnMaxSeconds": 1.0,
+      "_unpinRule": "Acceptance (T-147): from rest or any impact, throttle plus full steer away frees the car (no contact for barrier.clearSeconds and moving away at >= 2 m/s) within unpinMaxSeconds for approach angles up to headOnFromDeg, and within unpinHeadOnMaxSeconds above it. Reverse frees it within unpinMaxSeconds at any angle."
     }
   }
 }

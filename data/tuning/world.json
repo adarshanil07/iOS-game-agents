@@ -62,6 +62,83 @@
       "faceSource": "gov.uk traffic sign images (OGL, Crown copyright statement in credits)"
     }
   },
+  "roadLookM32": {
+    "_scope": "M3.2",
+    "_doc": "docs/GDD.md#135-roads-uk-markings-asphalt-and-crispness",
+    "_verify": "Diagram numbers and sizes follow TSRGD 2016 Schedule 11 and the Traffic Signs Manual Chapter 5 as the designer recalls them; T-149 checks each against the gov.uk PDFs and sets verified true or corrects the number. Where this block and roadFurnitureM2.markings differ, this block wins once T-149 lands.",
+    "verified": false,
+    "roadClassBySpeedLimitMph": { "urban": [0, 40], "highSpeed": [41, 70] },
+    "roadClassByType": { "singleCarriageway": "urbanOrHighSpeedBySpeed", "dualCarriageway": "urbanOrHighSpeedBySpeed", "motorway": "motorway" },
+    "markingsByClass": {
+      "urban": {
+        "laneLine":   { "diagram": "1005.1", "markMetres": 2.0, "gapMetres": 7.0, "widthMetres": 0.10 },
+        "centreLine": { "diagram": "1004", "markMetres": 4.0, "gapMetres": 8.0, "widthMetres": 0.10 },
+        "edgeLine":   { "diagram": "1012.1", "widthMetres": 0.10 },
+        "laneDropOrJunction": { "diagram": "1010", "markMetres": 1.0, "gapMetres": 1.0, "widthMetres": 0.15 },
+        "arrowLengthMetres": 6.0
+      },
+      "highSpeed": {
+        "laneLine":   { "diagram": "1005", "markMetres": 3.0, "gapMetres": 9.0, "widthMetres": 0.10 },
+        "centreLine": { "diagram": "1004", "markMetres": 4.0, "gapMetres": 8.0, "widthMetres": 0.15 },
+        "edgeLine":   { "diagram": "1012.1", "widthMetres": 0.15 },
+        "laneDropOrJunction": { "diagram": "1010", "markMetres": 1.0, "gapMetres": 1.0, "widthMetres": 0.30 },
+        "arrowLengthMetres": 9.0
+      },
+      "motorway": {
+        "laneLine":   { "diagram": "1005", "markMetres": 3.0, "gapMetres": 9.0, "widthMetres": 0.15 },
+        "edgeLine":   { "diagram": "1012.1", "widthMetres": 0.20, "raisedRibOnHardShoulderSide": true },
+        "laneDropOrJunction": { "diagram": "1010", "markMetres": 1.0, "gapMetres": 1.0, "widthMetres": 0.30 },
+        "hardShoulderWidthMetres": 3.3,
+        "arrowLengthMetres": 9.0
+      }
+    },
+    "hatching": {
+      "chevronDiagram": "1042",
+      "diagonalDiagram": "1040",
+      "boundaryLineWidthMetres": 0.15,
+      "stripeWidthMetresUrban": 0.15,
+      "stripeWidthMetresHighSpeed": 0.30,
+      "stripeSpacingMetresUrban": 2.0,
+      "stripeSpacingMetresHighSpeed": 5.0,
+      "stripeAngleDeg": 45,
+      "chevronsPointWithTraffic": true,
+      "useChevronsWhere": "between traffic in the same direction: slip noses, lane-drop tapers",
+      "useDiagonalWhere": "between opposing traffic: central islands on single carriageways"
+    },
+    "laneDropMarkings": {
+      "deflectionArrowDiagram": "1014",
+      "arrowsBeforeTaper": 3,
+      "arrowSpacingMetres": 40,
+      "firstArrowBeforeTaperMetres": 150,
+      "laneLineBecomes": "laneDropOrJunction of the road class, from firstArrowBeforeTaperMetres + 50 to the end of the taper",
+      "_note": "Arrow count and spacing equal roadFurnitureM2.markings.laneDropArrows; that key stays the source until T-149 points the code here."
+    },
+    "laneArrowsAheadDiagram": "1038",
+    "markingSurface": { "colour": "#F2F2EE", "retroBrightnessAtNightOnly": true, "wearAlphaMin": 0.80, "wearAlphaMax": 1.00, "wheelTrackExtraWear": 0.10 },
+    "asphalt": {
+      "source": "procedural shader, optional CC0 detail texture (ambientCG or Poly Haven, credited in docs/CREDITS.md)",
+      "baseColourNew": "#36373A",
+      "baseColourWorn": "#4A4B4E",
+      "wornShareByOsmWayHash": 0.6,
+      "aggregateNoise": { "fineTileMetres": 0.5, "coarseTileMetres": 4.0, "fineAmplitude": 0.06, "coarseAmplitude": 0.04 },
+      "wheelTracks": { "perLane": 2, "offsetFromLaneCentreMetres": 0.9, "widthMetres": 0.6, "darkenFraction": 0.08 },
+      "patches": { "perHundredMetres": 0.6, "lengthMetres": [2.0, 6.0], "widthMetres": [1.0, 3.5], "toneShiftFraction": [-0.06, 0.06] },
+      "crackSealLines": { "perHundredMetres": 1.5, "widthMetres": 0.03, "darkenFraction": 0.25 },
+      "transverseJointAtWayBoundary": true,
+      "seedSource": "OSM way id (visual only; never the run seed, so replays and visuals stay independent)"
+    },
+    "crispness": {
+      "dashesDistinctToMetres": 120,
+      "edgeLineUnbrokenToMetres": 200,
+      "markingAntialias": "signed-distance in the road shader with derivative (fwidth) antialias, or mesh decals with mipmapped alpha",
+      "decalLiftMetres": 0.01,
+      "zFightingPixelsAllowed": 0,
+      "anisotropicFiltering": 8,
+      "shimmerMaxLuminanceChangeFraction": 0.10,
+      "_shimmerTest": "Fixed camera moving at 31.3 m/s along r1s1 lane 1 for 3 s: for marking pixels beyond 60 m, mean frame-to-frame luminance change stays under shimmerMaxLuminanceChangeFraction.",
+      "roadGpuBudgetMs": 2.0
+    }
+  },
   "gameClock": {
     "weekday": "Tuesday",
     "time": "14:00",

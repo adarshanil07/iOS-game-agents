@@ -39,5 +39,82 @@
     "deuteranopia": { "okColour": "#2F7DE1", "warningColour": "#F28C28" },
     "tritanopia":   { "okColour": "#00858C", "warningColour": "#FF5A36" }
   },
-  "pauseAutoOnBackground": true
+  "pauseAutoOnBackground": true,
+  "gpsM32": {
+    "_scope": "M3.2",
+    "_doc": "docs/GDD.md#134-gps-roodle",
+    "_note": "In-game sat nav (GDD 13.4). Original name and look; security-compliance clears name, mascot, colours and icons before release. Sizes are base points for @ScaledMetric, clamped to maxScale. Distances in metres unless the key says otherwise.",
+    "name": "Roodle",
+    "mascot": { "id": "pip", "kind": "roundCartoonPigeonInFlatCap", "sizePoints": 28, "reactions": ["idleBob", "waveOnFinish", "eyesCoveredOnTicket", "pointOnTurn"] },
+    "defaultOn": true,
+    "settingsToggles": ["satNav", "miniMap"],
+    "hiddenDuringFirstRunTutorial": true,
+    "firstShowTip": { "text": "Roodle shows the way", "seconds": 2.0 },
+    "style": {
+      "panelColour": "#FFF7E8",
+      "primaryColour": "#6B4FA0",
+      "accentColour": "#FFC93C",
+      "textColour": "#2B2140",
+      "outlineColour": "#2B2140",
+      "outlinePoints": 3,
+      "cornerRadiusPoints": 20,
+      "shadowYPoints": 3,
+      "font": "SF Pro Rounded (system, .rounded design)",
+      "alertColourSource": "statusColoursByColourBlindMode.warningColour",
+      "_rule": "Cream panels, plum primary, sunny yellow highlight, thick dark outline, rounded corners. No cyan or light-blue panels, no speech-bubble shapes, no ghost or blob mascot, no copied icons."
+    },
+    "layout": {
+      "anchor": "topLeftRightOfPause",
+      "gapPoints": 8,
+      "phone": { "bannerWidthPoints": 236, "bannerHeightPoints": 64, "miniMapDiameterPoints": 116, "etaPillHeightPoints": 28, "maxScale": 1.2 },
+      "pad":   { "bannerWidthPoints": 320, "bannerHeightPoints": 76, "miniMapDiameterPoints": 180, "etaPillHeightPoints": 34, "maxScale": 1.35 },
+      "bannerMustEndBeforeTimerLeftEdgeByPoints": 12,
+      "neverOverlaps": ["timer", "splitDelta", "cameraWarning", "tutorialPrompt", "pointsAndChain", "speedometerAndLimit", "pedals", "playerCar"],
+      "touchesPassThrough": true,
+      "_rule": "Stack in the top-left inside the safe area: turn banner right of the pause button, mini-map below the banner at the left edge, ETA pill under the mini-map, alert chip to the right of the mini-map. If the banner would come within bannerMustEndBeforeTimerLeftEdgeByPoints of the timer, the road-name line truncates first, then the banner shrinks to its minimum (arrow + distance, 150 pt)."
+    },
+    "banner": {
+      "lookaheadMetres": 1609,
+      "showsFollowingManoeuvreWithinMetres": 150,
+      "arrowPoints": 44,
+      "distanceTextPoints": 26,
+      "roadNameTextPoints": 17,
+      "distanceFormat": { "milesAtOrAboveMetres": 402, "milesDecimals": 1, "yardsRoundTo": 10, "nowBelowMetres": 46 },
+      "chimeAtMetres": [805, 274],
+      "pulseAtMetres": 274,
+      "manoeuvreKinds": ["continue", "keepLeft", "keepRight", "laneEndsMoveRight", "laneEndsMoveLeft", "exitLeft", "exitRight", "roundaboutExit", "turnAround", "finish"]
+    },
+    "miniMap": {
+      "orientation": "headingUp",
+      "radiusMetresAtOrBelowMps": [250, 13.4],
+      "radiusMetresAtOrAboveMps": [600, 40.2],
+      "zoomSmoothingSeconds": 0.6,
+      "redrawHz": 10,
+      "playerMarkerHz": 30,
+      "playerMarkerFromBottomFraction": 0.3,
+      "routeLineWidthPoints": 6,
+      "routeCasingPoints": 2,
+      "otherRoadWidthPoints": 4,
+      "otherRoadColour": "#E3DCEF",
+      "backgroundColour": "#F4EEDF",
+      "showsTraffic": false
+    },
+    "eta": {
+      "speedSmoothingSeconds": 5.0,
+      "minSpeedForEtaMps": 5.0,
+      "refreshHz": 2,
+      "format": "remaining distance (banner distanceFormat) + ' · ' + m:ss"
+    },
+    "alerts": {
+      "kinds": ["fixedCamera", "averageCamera", "mobileVan", "police", "laneEnds", "roadworks"],
+      "maxRangeMetres": { "fixedCamera": 1000, "averageCamera": 1000, "mobileVan": 300, "police": 600, "laneEnds": 500, "roadworks": 1000 },
+      "chipMaxShown": 1,
+      "miniMapBadgesMaxShown": 4,
+      "badgeDiameterPoints": 26,
+      "chipHiddenWhileCameraWarningShowsSameCamera": true,
+      "playerCarriagewayOnly": true,
+      "_rule": "Only hazards on the player's carriageway that the game already knows (camera records with enforcesPlayerRoute true, placed vans, police vehicles, lane drops, roadworks zones). Vans never show earlier than the existing 300 m warning, so balance is unchanged."
+    },
+    "offRoute": { "afterMetresOffRoute": 20, "bannerKind": "turnAround" }
+  }
 }
