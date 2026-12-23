@@ -497,7 +497,11 @@ extension FeelPlayer {
         #endif
         // UI tests (they pass -uiFreshSave) get no audio engine: under the simulator's shared audio server, AVAudioEngine
         // setup can block on an RPC until the system aborts the process (seen as SIGABRT in AURemoteIO::Cleanup).
+        #if DEBUG
         let audio: any FeelAudioOutput = UserDefaults.standard.bool(forKey: "uiFreshSave") ? SilentFeelAudio() : SynthFeelAudio(mix: tuning.placeholderSynthMix)
+        #else
+        let audio: any FeelAudioOutput = SynthFeelAudio(mix: tuning.placeholderSynthMix)
+        #endif
         return FeelPlayer(tuning: tuning, mphPerMps: mphPerMps, haptics: CoreHapticsOutput(), audio: audio,
                           systemReduceMotion: system)
     }
