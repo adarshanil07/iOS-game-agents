@@ -16,12 +16,15 @@ public protocol FeelAudioOutput: AnyObject {
     func updateContinuous(running: Bool, speedFraction: Double, highSpeed: Bool)
     func setEffectsVolume(_ volume: Double)
     func stopAll()
+    /// Rear tyre slip 0...1 for the skid layer. Optional: outputs without a skid layer ignore it.
+    func setRearSlip(_ slip: Double)
     /// True after the output dropped its loops (route change, interruption): the next update must be sent even at a steady speed.
     var needsContinuousRefresh: Bool { get }
 }
 
 extension FeelAudioOutput {
     public func warmUp() {}
+    public func setRearSlip(_ slip: Double) {}
     public var needsContinuousRefresh: Bool { false }
 }
 
@@ -53,6 +56,9 @@ public final class FeelPlayer: FeelPlaying {
     public func setReduceMotion(_ enabled: Bool) { inGameReduceMotion = enabled }
     public func setEffectsVolume(_ volume: Double) { audio.setEffectsVolume(volume) }
     public func stopAll() { audio.stopAll(); lastContinuous = nil; lastHeat = 0 }
+
+    /// Rear slip 0...1 from the world; drives the tyre skid layer on the next continuous update.
+    public func setRearSlip(_ slip: Double) { audio.setRearSlip(slip) }
 
     /// Call once at load (before the first countdown) so audio is built off the gameplay path.
     public func warmUp() { audio.warmUp() }

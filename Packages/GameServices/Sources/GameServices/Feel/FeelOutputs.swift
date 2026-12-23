@@ -155,6 +155,12 @@ struct FeelLoopParams: Sendable {
     var pitchCents: Float
     var engineVolume: Float
     var windVolume: Float
+    /// Clip mix (T-140b), used only when the clips loaded. Per-band gains and playback rates, skid and traffic gains.
+    var bandGains: [Float] = []
+    var bandRates: [Float] = []
+    var clipWindGain: Float = 0
+    var skidGain: Float = 0
+    var trafficGain: Float = 0
 }
 
 /// Owns every AVAudio object (engine, graph, mixer, players). Creating the engine, touching `mainMixerNode` and
@@ -173,6 +179,9 @@ final class FeelEngineHost: @unchecked Sendable {
     private lazy var engineLoop = AVAudioPlayerNode()
     private lazy var enginePitch = AVAudioUnitTimePitch()
     private lazy var windLoop = AVAudioPlayerNode()
+    private var clipLibrary: FeelClipLibrary?
+    private var bandNodes: [(node: AVAudioPlayerNode, rate: AVAudioUnitVarispeed, buffer: AVAudioPCMBuffer)] = []
+    private var extraLoops: [(node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = []   // skid, traffic bed
     private var engineLoopBuffer: AVAudioPCMBuffer?
     private var windLoopBuffer: AVAudioPCMBuffer?
     private var prepared = false
@@ -213,17 +222,26 @@ final class FeelEngineHost: @unchecked Sendable {
     func update(_ params: FeelLoopParams) {
         queue.async { [self] in
             guard prepared, engine?.isRunning == true else { return }   // play() on a stopped engine raises an NSException
-            if !loopsPlaying { engineLoop.play(); windLoop.play(); loopsPlaying = true }
-            enginePitch.pitch = params.pitchCents
-            engineLoop.volume = params.engineVolume
-            windLoop.volume = params.windVolume
+            if !loopsPlaying { playLoops() }
+            if bandNodes.isEmpty {
+                enginePitch.pitch = params.pitchCents
+                engineLoop.volume = params.engineVolume
+                windLoop.volume = params.windVolume
+            } else {
+                for (i, band) in bandNodes.enumerated() where i < params.bandGains.count && i < params.bandRates.count {
+                    band.node.volume = params.bandGains[i]
+                    band.rate.rate = params.bandRates[i]
+                }
+                if windLoopBuffer != nil { windLoop.volume = params.clipWindGain }
+            }
+            if extraLoops.count == 2 { extraLoops[0].node.volume = params.skidGain; extraLoops[1].node.volume = params.trafficGain }
         }
     }
 
     func silenceLoops() {
         queue.async { [self] in
             guard loopsPlaying else { return }
-            engineLoop.volume = 0; windLoop.volume = 0
+            setAllLoopVolumes(0)
         }
     }
 
@@ -265,26 +283,65 @@ final class FeelEngineHost: @unchecked Sendable {
             engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
             oneShots[cue] = (node, buffer)
         }
-        engine.attach(engineLoop); engine.attach(enginePitch); engine.attach(windLoop)
-        if let engineBuffer = PlaceholderSynth.buffer(.init(startHz: 90, endHz: 90, seconds: 0.5, noise: 0.15, gain: 0.25), loopable: true) {
+        let library = FeelClipLibrary.load(bandRpm: FeelClipLibrary.manifestBandRpm())
+        clipLibrary = library
+        engine.attach(windLoop)
+        if library.usesClipEngine {
+            for case let buffer? in library.engineBands {
+                let node = AVAudioPlayerNode(), rate = AVAudioUnitVarispeed()
+                engine.attach(node); engine.attach(rate)
+                engine.connect(node, to: rate, format: buffer.format)
+                engine.connect(rate, to: engine.mainMixerNode, format: buffer.format)
+                bandNodes.append((node, rate, buffer))
+            }
+        } else if let engineBuffer = PlaceholderSynth.buffer(.init(startHz: 90, endHz: 90, seconds: 0.5, noise: 0.15, gain: 0.25), loopable: true) {
+            engine.attach(engineLoop); engine.attach(enginePitch)
             engine.connect(engineLoop, to: enginePitch, format: engineBuffer.format)
             engine.connect(enginePitch, to: engine.mainMixerNode, format: engineBuffer.format)
             engineLoopBuffer = engineBuffer
         }
-        if let windBuffer = PlaceholderSynth.buffer(.init(startHz: 400, endHz: 400, seconds: 1, noise: 1, gain: 0.3), loopable: true) {
+        if let windBuffer = library.wind ?? PlaceholderSynth.buffer(.init(startHz: 400, endHz: 400, seconds: 1, noise: 1, gain: 0.3), loopable: true) {
             engine.connect(windLoop, to: engine.mainMixerNode, format: windBuffer.format)
             windLoopBuffer = windBuffer
+        }
+        if let skid = library.skid, let bed = library.trafficBed {   // both or neither: update() indexes them as a pair
+            for buffer in [skid, bed] {
+                let node = AVAudioPlayerNode()
+                engine.attach(node)
+                engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
+                extraLoops.append((node, buffer))
+            }
         }
         engine.mainMixerNode.outputVolume = volume
         scheduleLoops()
     }
 
     private func scheduleLoops() {
-        engineLoop.stop(); windLoop.stop()
+        if engineLoopBuffer != nil { engineLoop.stop() }   // detached in clip mode
+        windLoop.stop()
+        for band in bandNodes { band.node.stop() }
+        for extra in extraLoops { extra.node.stop() }
         if let buffer = engineLoopBuffer { engineLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
         if let buffer = windLoopBuffer { windLoop.scheduleBuffer(buffer, at: nil, options: .loops) }
-        engineLoop.volume = 0; windLoop.volume = 0
+        for band in bandNodes { band.node.scheduleBuffer(band.buffer, at: nil, options: .loops) }
+        for extra in extraLoops { extra.node.scheduleBuffer(extra.buffer, at: nil, options: .loops) }
+        setAllLoopVolumes(0)
         loopsPlaying = false
+    }
+
+    private func playLoops() {
+        if engineLoopBuffer != nil { engineLoop.play() }
+        windLoop.play()
+        for band in bandNodes { band.node.play() }
+        for extra in extraLoops { extra.node.play() }
+        loopsPlaying = true
+    }
+
+    private func setAllLoopVolumes(_ value: Float) {
+        if engineLoopBuffer != nil { engineLoop.volume = value }
+        windLoop.volume = value
+        for band in bandNodes { band.node.volume = value }
+        for extra in extraLoops { extra.node.volume = value }
     }
 }
 
@@ -311,10 +368,13 @@ public final class SynthFeelAudio: FeelAudioOutput {
     var loopsStarted = false
     private var loopsNeedRestart = false
     public var needsContinuousRefresh: Bool { loopsNeedRestart }
+    private var rearSlip = 0.0
+    public func setRearSlip(_ slip: Double) { rearSlip = slip }
     // Written only in init and deinit. Observation tokens are not Sendable, so deinit reads them through this
     // box, which is safe because nothing else touches them after init.
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
 
+    private let bandRpm = FeelClipMix.defaultBandRpm   // the host reads the manifest; these only shape gains, so defaults are close enough
     private let mix: FeelTuning.SynthMix
     private let session: any FeelAudioSession
     /// True once the session activated. The engine starts only when this is set.
@@ -447,10 +507,16 @@ public final class SynthFeelAudio: FeelAudioOutput {
         // Engine pitch follows speed (cents), wind fades in at high speed. Placeholder mix values.
         // The mix comes from feel.json placeholderSynthMix.
         let e = mix.engine, w = mix.wind
+        let rpm = FeelClipMix.rpm(speedFraction: speedFraction, bands: bandRpm)
         host.update(FeelLoopParams(
             pitchCents: Float(speedFraction * e.pitchRangeCents),
             engineVolume: Float(e.volumeAtRest + e.volumeGainAtFullSpeed * speedFraction),
-            windVolume: (highSpeed || !w.onlyAtHighSpeed) ? Float(w.volumeAtRest + w.volumeGainAtFullSpeed * speedFraction) : 0))
+            windVolume: (highSpeed || !w.onlyAtHighSpeed) ? Float(w.volumeAtRest + w.volumeGainAtFullSpeed * speedFraction) : 0,
+            bandGains: FeelClipMix.bandWeights(rpm: rpm, bands: bandRpm),
+            bandRates: FeelClipMix.bandRates(rpm: rpm, bands: bandRpm),
+            clipWindGain: FeelClipMix.windGain(speedFraction: speedFraction),
+            skidGain: FeelClipMix.skidGain(slip: rearSlip),
+            trafficGain: FeelClipMix.trafficBedGain))
         loopsStarted = true
         loopsNeedRestart = false
     }
