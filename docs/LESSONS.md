@@ -31,3 +31,4 @@ owner: producer. One line each: `- [role] lesson`. Grep for your role before sta
 - [qa-engineer] Tests committed straight to main skip the gate. The M2 QA UITest file brought 2 Swift 6 warnings onto main (2026-12-22). New test files go through a worktree and the gate like any change. (2026-12-22)
 - [producer] Never let an agent run swift test or a build while a gate runs. A CPU-starved simulator failed SliceFlowTests' 20 s menu wait (T-134 gate, 2026-12-22); the same code passed when re-run alone. (2026-12-22)
 - [qa-engineer] A black capsule at the left edge of landscape simulator screenshots is the Dynamic Island, not the app; check T-138 before filing it as a bug. (2026-12-22)
+- [platform-ui-engineer] Never run swift test or builds while scripts/gate.sh runs, even with a separate scratch path. The T-140b run during a gate coincided with a PauseUITests timeout. (2026-12-23)
