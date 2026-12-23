@@ -1305,3 +1305,11 @@ acceptance:
 - Load the wz_* clips and audio_manifest.json from the WorldAssets bundle. Engine bands crossfade by rpm with rate pitch of about ±15%; tyre skid volume follows rear slip; wind follows speed; the traffic bed stays flat and quiet
 - The T-131 rules still hold: lazy/off-main start, isRunning guards, SilentFeelAudio under -uiFreshSave, and no engine in GameServices tests (fakeStart seam)
 - A missing clip falls back to the current synth; tests cover the crossfade weights, the slip and speed mapping, and the fallback
+
+## T-141 Real rear slip for the skid audio (after M3)
+owner: technical-architect (HUDSnapshot field), then platform-ui-engineer · status: todo
+paths: CoreContracts HUDSnapshot (architect); Packages/GameServices/Sources/GameServices/Feel/FeelPlayer.swift
+depends: T-140b
+spec: docs/reports/T-140b-platform-ui-engineer.md
+acceptance:
+- HUDSnapshot exposes rear slip from RunState.player.dynamics.slipAngleRear; FeelPlayer.driftSlipStandIn is removed; a test proves the skid gain follows the real slip
