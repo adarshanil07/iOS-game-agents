@@ -1,0 +1,27 @@
+{
+  "_owner": "game-designer",
+  "_doc": "docs/TASKS.md#t-129",
+  "deviceTier": {
+    "_rule": "Tier used when Graphics = Automatic. 1) If the device model identifier (utsname.machine, e.g. iPhone17,1) is in highTierModels -> high. 2) Else if physical memory >= minPhysicalMemoryGBForHigh x 1024^3 bytes -> high. 3) Else -> defaultTier. Rendering only; the simulation never sees it.",
+    "_noteAllowlist": "Every listed phone has 8 GB, so step 2 alone already gives high for them: the allowlist changes no current behaviour, it makes the choice explicit and lets balancer pin a model without a code change. Newer models (iPhone19,x and later) are not listed and fall through to the memory rule.",
+    "highTierModels": [
+      "iPhone16,1",
+      "iPhone16,2",
+      "iPhone17,1",
+      "iPhone17,2",
+      "iPhone17,3",
+      "iPhone17,4",
+      "iPhone17,5",
+      "iPhone18,1",
+      "iPhone18,2",
+      "iPhone18,3",
+      "iPhone18,4",
+      "iPhone18,5"
+    ],
+    "_modelNames": "16,1 15 Pro; 16,2 15 Pro Max; 17,1 16 Pro; 17,2 16 Pro Max; 17,3 16; 17,4 16 Plus; 17,5 16e; 18,1 17 Pro; 18,2 17 Pro Max; 18,3 17; 18,4 Air; 18,5 17e",
+    "minPhysicalMemoryGBForHigh": 7,
+    "_memoryUnit": "GiB (1024^3 bytes). Matches the old code: physicalMemoryBytes >= 7 * 1024 * 1024 * 1024. 4-6 GB A15-class phones stay low; 8 GB phones go high.",
+    "defaultTier": "low",
+    "tiers": ["low", "high"]
+  }
+}

@@ -3,6 +3,7 @@
 import CoreContracts
 import Foundation
 import GameCore
+import GameServices
 
 public struct ControlsTuning: TuningFile {
     public static let fileName = "controls.json"
@@ -24,6 +25,8 @@ public struct ControlsTuning: TuningFile {
         public var defaultSizeScale: Double
         public var safeAreaInsetPoints: Double
     }
+    /// `steeringM2`: only the safety range is read here (options live in `SteeringOptions`).
+    public struct SteeringM2: Decodable, Sendable { public var sensitivityRange: SensitivityRange? }
     public struct AutoThrottle: Decodable, Sendable { public var defaultOn: Bool }
     public struct BoostButton: Decodable, Sendable { public var diameterPoints: Double }
     public var dragSteer: DragSteer
@@ -32,6 +35,8 @@ public struct ControlsTuning: TuningFile {
     public var pedals: Pedals
     public var autoThrottle: AutoThrottle
     public var boostButton: BoostButton
+    /// Missing = `SensitivityRange.fallback`.
+    public var steeringM2: SteeringM2?
 }
 
 public struct HUDTuning: TuningFile {
