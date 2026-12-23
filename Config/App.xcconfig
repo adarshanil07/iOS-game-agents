@@ -5,8 +5,8 @@ PRODUCT_NAME = LondonDrive
 PRODUCT_BUNDLE_IDENTIFIER = com.adarshanil.londondrive
 // Home-screen name. Working title, internal only: change here when the final name is cleared.
 APP_DISPLAY_NAME = Slip Away
-MARKETING_VERSION = 0.2.0
-CURRENT_PROJECT_VERSION = 1
+MARKETING_VERSION = 0.3.0
+CURRENT_PROJECT_VERSION = 3
 
 // App icon: App/Assets.xcassets/AppIcon.appiconset (art-audio).
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
