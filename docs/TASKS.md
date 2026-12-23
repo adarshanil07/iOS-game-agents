@@ -1295,3 +1295,13 @@ spec: docs/ART_STYLE.md group 3 (M3-C1)
 acceptance:
 - A 1024 px icon in the new M3 look (the car on the A406 flyover silhouette), light, dark and tinted variants, no text, no real brand marks
 - Readable at 60 px; a preview sheet is saved to docs/reports/screens/T-139-icon-sheet.png
+
+## T-140b Wire the T-140 audio clips into the engine
+owner: platform-ui-engineer · status: todo
+paths: Packages/GameServices/Sources/GameServices/Feel/**, Packages/GameServices/Tests/GameServicesTests/Feel*, docs/reports/T-140b-platform-ui-engineer.md
+depends: T-140, T-131
+spec: docs/reports/T-140-art-audio.md (wiring section); docs/GDD.md audio
+acceptance:
+- Load the wz_* clips and audio_manifest.json from the WorldAssets bundle. Engine bands crossfade by rpm with rate pitch of about ±15%; tyre skid volume follows rear slip; wind follows speed; the traffic bed stays flat and quiet
+- The T-131 rules still hold: lazy/off-main start, isRunning guards, SilentFeelAudio under -uiFreshSave, and no engine in GameServices tests (fakeStart seam)
+- A missing clip falls back to the current synth; tests cover the crossfade weights, the slip and speed mapping, and the fallback
