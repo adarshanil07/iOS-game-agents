@@ -31,3 +31,13 @@ Verdict: **not ready (1 blocker)**. Limits: no tap automation was available (no 
 
 ## Producer addendum (2026-12-23 06:40): B1 classified as environmental
 build-runner ran the M2 Release build (tag m2.1) the same way. It aborts identically about 24 s after launch, with the same stack (AVAudioEngine.mainMixerNode → AURemoteIO::Cleanup → _ReportRPCTimeout, "Apparently deadlocked"). The M3 candidate aborts the same way at about 27 s. This Mac's simulator audio server has been stalled since 2026-12-22 00:20 (D-P26), and M1 and M2 audio ran on real devices. B1 is therefore this Mac's simulator, not an M3 regression. A real device decides it: the user runs the Release build on an iPhone for 2 minutes before uploading. The manual walkthrough items (onboarding, pause, results, settings, tilt text, icon) are still open for the user's device check.
+
+## Re-run 8f24a20 (T-144 audio probe)
+Verdict: **ready** for TestFlight on the simulator evidence, with the manual device items below still open.
+- Build: Release simulator build succeeded, no warnings. Version 0.3.0 (3).
+- iPhone 17, no args: the app was still alive after about 175 s (past the old 25-60 s abort window). It ran a run scene silently with HUD (preflight-M3-rerun-iphone-1.png, -2.png). No new LondonDrive*.ips in DiagnosticReports (5 old ones only). B1 is closed on the simulator.
+- iPad Pro 11-inch (M5), 65 s: alive, no new crash report. Menu layout unchanged (portrait, pinned to the top, empty space below; preflight-M3-rerun-ipad-1.png). Polish only.
+- Debug-string scan on the built executable: 0 hits. No debug dylib in the bundle.
+- Screens walk (onboarding, results, pause, settings, tilt text): not done. No UI-automation tool was available (no XcodeBuildMCP, axe, idb or cliclick). Still manual.
+- Still open for the user: sound plays on a real iPhone (this Mac's simulator audio is stalled, so sound was not tested here), and 2+ minutes of driving on a device.
+- Open question from the first run: iPhone opens straight into a run and iPad opens to the menu. Confirm this is intended.
