@@ -129,3 +129,15 @@ struct FakeMotion: MotionSource {
         #expect(SteeringOptions.fallback.tilt == o.tilt)
     }
 }
+
+@Suite struct TiltTuningInjectionTests {
+    @Test func nonDefaultTiltTuningReachesTheSteeringConfig() {
+        let custom = SteeringOptions.Tilt(fullLockRollDegrees: 10, deadZoneDegrees: 1, smoothingSeconds: 0.2)
+        let config = ControlsView.tiltConfig(custom, sensitivity: 1.25)
+        #expect(config.fullLockDegrees == 10)
+        #expect(config.deadZoneDegrees == 1)
+        #expect(config.smoothingSeconds == 0.2)
+        #expect(config.sensitivity == 1.25)
+        #expect(config.fullLockDegrees != ControlsView.tiltConfig(SteeringOptions.fallback.tilt, sensitivity: 1).fullLockDegrees)
+    }
+}

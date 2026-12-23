@@ -102,15 +102,19 @@ struct ControlsView: View {
         .task(id: tiltActive) { await runTilt() }
     }
 
+    /// The tilt tuning from controls.json (via the environment) as a steering config.
+    nonisolated static func tiltConfig(_ t: SteeringOptions.Tilt, sensitivity: Double) -> TiltSteering.Config {
+        .init(fullLockDegrees: t.fullLockRollDegrees, deadZoneDegrees: t.deadZoneDegrees,
+              smoothingSeconds: t.smoothingSeconds, sensitivity: sensitivity)
+    }
+
     private var tiltIsSteering: Bool { model.steeringScheme == "tilt" && motion.isAvailable }
 
     /// Reads motion while `tiltActive`; cancelled (and the sensor stopped) when it turns false or the view goes.
     private func runTilt() async {
         guard tiltActive else { return }
-        let t = steeringOptions.tilt
-        var tilt = TiltSteering(config: .init(fullLockDegrees: t.fullLockRollDegrees, deadZoneDegrees: t.deadZoneDegrees,
-                                              smoothingSeconds: t.smoothingSeconds,
-                                              sensitivity: model.settings.values.steeringPreset.sensitivity))
+        var tilt = TiltSteering(config: Self.tiltConfig(steeringOptions.tilt,
+                                                        sensitivity: model.settings.values.steeringPreset.sensitivity))
         let drag = InputProcessor.Config(model.tuning.controls, autoThrottle: false,
                                          sensitivity: model.settings.values.steeringPreset.sensitivity)
         for await sample in motion.samples() {
@@ -129,7 +133,7 @@ struct ControlsView: View {
 struct CoreMotionSource: MotionSource {
     static var deviceHasMotion: Bool {
         #if canImport(CoreMotion) && os(iOS)
-        CMMotionManager().isDeviceMotionAvailable
+        ManagerBox.shared.m.isDeviceMotionAvailable
         #else
         false
         #endif
@@ -152,21 +156,25 @@ struct CoreMotionSource: MotionSource {
     #if canImport(CoreMotion) && os(iOS)
     /// CMMotionManager is thread-safe for start/stop but not marked Sendable; only start and stop are called from the
     /// stream's termination handler.
-    private final class ManagerBox: @unchecked Sendable { let m = CMMotionManager() }
+    /// Apple advises one manager per app, so it is a cached static.
+    private final class ManagerBox: @unchecked Sendable {
+        static let shared = ManagerBox()
+        let m = CMMotionManager()
+    }
     #endif
 
     func samples() -> AsyncStream<MotionSample> {
         #if canImport(CoreMotion) && os(iOS)
         AsyncStream { continuation in
-            let manager = ManagerBox()
+            let manager = ManagerBox.shared
             guard manager.m.isDeviceMotionAvailable else { continuation.finish(); return }
+            continuation.onTermination = { _ in manager.m.stopDeviceMotionUpdates() }
             manager.m.deviceMotionUpdateInterval = 1.0 / 60.0
             manager.m.startDeviceMotionUpdates(to: OperationQueue()) { motion, _ in
                 guard let m = motion else { return }
                 continuation.yield(MotionSample(gravityX: m.gravity.x, gravityY: m.gravity.y, gravityZ: m.gravity.z,
                                                 timestamp: m.timestamp))
             }
-            continuation.onTermination = { _ in manager.m.stopDeviceMotionUpdates() }
         }
         #else
         AsyncStream { $0.finish() }
