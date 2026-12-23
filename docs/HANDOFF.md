@@ -1,14 +1,13 @@
 # HANDOFF (producer)
 
-## M3 RELEASE CANDIDATE: tag `m3`, branch `release/m3`, v0.3.0 build 3 (2026-12-23 06:40). Check it on your iPhone before uploading.
-Passed: the full gate, the security audit ("ready"), QA (no must-fix; M2 bugs A, B and C fixed), balance (no blocker).
-Preflight said **not ready** for one reason: the Release build aborts in the simulator about 25 s after launch while starting audio. The M2 build does exactly the same on this Mac, because its simulator audio has been broken since yesterday (D-P31). Real phones have worked before, but confirm:
+## M3 READY FOR YOUR PHONE CHECK, THEN UPLOAD: tag `m3.1`, branch `release/m3`, v0.3.0 build 3 (2026-12-23 08:30)
+Passed: the full gate, the security audit ("ready"), QA (no must-fix; M2 bugs A, B and C fixed), balance (no blocker), and app-review-preflight **ready** on the simulator (iPhone 175 s and iPad 65 s with no crash, 0 debug strings). T-144 makes the game go silent instead of crashing when the audio service is stuck, which was the earlier preflight blocker.
+Preflight couldn't tap through the screens, so check on your phone first (about 10 min):
 1. `cd ~/Projects/ios-game-agents && git fetch && git checkout release/m3`
 2. Open LondonDrive.xcodeproj, plug in your iPhone, pick it as the destination. Product > Scheme > Edit Scheme > Run > Build Configuration **Release**, then Run.
-3. Play for 2+ minutes: sound (engine, wind, skid when drifting), Settings > Graphics Low vs High, Settings > Steering > Tilt, pause and resume, finish a run to see the results screen. Check the new icon on the home screen.
+3. A fresh install drops you straight into the first run (the tutorial, by design). Play 2+ minutes and check: **sound** (engine follows revs, wind, skid when drifting; if it's silent, tell me, because it may be the new audio check misfiring), the camera tutorial, finishing to the results screen, pause and resume, Settings > Graphics Low vs High, Settings > Steering > Tilt, and the new icon on the home screen.
 4. If all good: set the scheme back to Debug, then Product > Archive > Distribute > TestFlight Internal Only. Paste docs/store/testflight-M3-whats-new.txt. Then `git checkout main`.
-5. If it crashes: tell me. It becomes a P0 fix (T-144) before any upload.
-Tip: restarting the Mac should fix the simulator's audio.
+5. If anything's wrong, tell me what you saw.
 
 > **2026-12-23 05:00: M2 hotfix READY, tag `m2.1` on branch `release/m2` (v0.2.0 build 2, gate PASS, code review and security approve).** It fixes a privacy-manifest issue App Store Connect would flag (D-P30). Upload this one; the steps below are unchanged (`git checkout release/m2` now includes the fix). If you already uploaded build 1, upload build 2 as well and expire build 1 in TestFlight.
 
