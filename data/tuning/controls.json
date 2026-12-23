@@ -66,7 +66,13 @@
     "_anchorNote": "Drag steer: when the finger goes past full lock, the touch-down anchor slides with it, so reversing direction starts at once instead of after a dead stretch.",
     "sensitivityOptions": [0.8, 1.0, 1.25],
     "defaultSensitivity": 1.0,
-    "_sensitivityNote": "Settings option; divides dragSteer.fullLockDragPoints and tilt.fullLockRollDegrees."
+    "_sensitivityNote": "Settings option; divides dragSteer.fullLockDragPoints and tilt.fullLockRollDegrees.",
+    "sensitivityRange": {
+      "min": 0.5,
+      "max": 2.0,
+      "default": 1.0,
+      "_rule": "Hard safety clamp shared by InputProcessor.clampedSensitivity and SaveRepair (used when sensitivityOptions is empty). Non-finite or <= 0 -> default; else clamp to min...max. sensitivityOptions must lie inside this range (T-129)."
+    }
   },
   "assistsSetting": {
     "_scope": "M2",

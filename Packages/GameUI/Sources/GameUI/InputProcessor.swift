@@ -1,6 +1,7 @@
 // Owner: platform-ui-engineer. Pure touch-to-PlayerInput logic (no SwiftUI), unit-tested.
 import CoreContracts
 import Foundation
+import GameServices
 
 /// Turns raw touch state into one `PlayerInput` per frame: dead zone, full lock distance and return to
 /// centre come from `controls.json`. The SwiftUI layer only reports where fingers are.
@@ -19,31 +20,34 @@ public struct InputProcessor: Sendable {
         /// Button steering (`controls.json: buttonSteer`): seconds to reach full lock while held, and to return.
         public var buttonRampSeconds: Double = 0.25
         public var buttonReleaseSeconds: Double = 0.12
+        /// Safe sensitivity range (`controls.json: steeringM2.sensitivityRange`, shared with SaveRepair).
+        public var sensitivityRange: SensitivityRange = .fallback
         public init(fullLockDragPoints: Double, deadZonePoints: Double, recentreOnRelease: Bool,
-                    returnToCentreSeconds: Double, autoThrottle: Bool, sensitivity: Double = 1.0) {
+                    returnToCentreSeconds: Double, autoThrottle: Bool, sensitivity: Double = 1.0,
+                    sensitivityRange: SensitivityRange = .fallback) {
+            self.sensitivityRange = sensitivityRange
             self.fullLockDragPoints = fullLockDragPoints; self.deadZonePoints = deadZonePoints
             self.recentreOnRelease = recentreOnRelease; self.returnToCentreSeconds = returnToCentreSeconds
-            self.autoThrottle = autoThrottle; self.sensitivity = InputProcessor.clampedSensitivity(sensitivity)
+            self.autoThrottle = autoThrottle; self.sensitivity = InputProcessor.clampedSensitivity(sensitivity, range: sensitivityRange)
         }
         public init(_ t: ControlsTuning, autoThrottle: Bool, sensitivity: Double = 1.0) {
             self.init(fullLockDragPoints: t.dragSteer.fullLockDragPoints, deadZonePoints: t.dragSteer.deadZonePoints,
                       recentreOnRelease: t.dragSteer.recentreOnRelease,
                       returnToCentreSeconds: t.dragSteer.returnToCentreSeconds, autoThrottle: autoThrottle,
-                      sensitivity: sensitivity)
+                      sensitivity: sensitivity, sensitivityRange: t.steeringM2?.sensitivityRange ?? .fallback)
             if let b = t.buttonSteer {
                 buttonRampSeconds = b.rampToFullLockSeconds; buttonReleaseSeconds = b.releaseToCentreSeconds
             }
         }
     }
 
-    /// The range input will ever apply, whatever the save or tuning says.
-    public static let sensitivityRange: ClosedRange<Double> = 0.5...2.0
-    public static let standardSensitivity = 1.0
+    /// The range input will ever apply, whatever the save says. Defaults mirror `controls.json` and are pinned by a test.
+    public static let sensitivityRange: ClosedRange<Double> = SensitivityRange.fallback.closedRange
+    public static let standardSensitivity = SensitivityRange.fallback.standard
 
-    /// Non-finite or <= 0 becomes 1.0; anything else is clamped to `sensitivityRange`. No integer conversion.
-    public static func clampedSensitivity(_ value: Double) -> Double {
-        guard value.isFinite, value > 0 else { return standardSensitivity }
-        return min(max(value, sensitivityRange.lowerBound), sensitivityRange.upperBound)
+    /// Non-finite or <= 0 becomes the range default; anything else is clamped to the range. No integer conversion.
+    public static func clampedSensitivity(_ value: Double, range: SensitivityRange = .fallback) -> Double {
+        range.clamp(value)
     }
 
     public var config: Config
@@ -63,7 +67,7 @@ public struct InputProcessor: Sendable {
     public mutating func endDrag() { dragOffset = nil }
     /// A steering button is held (-1 left, 1 right) or released (0).
     public mutating func setSteerButton(_ direction: Int) { buttonDirection = min(max(direction, -1), 1) }
-    public mutating func setSensitivity(_ value: Double) { config.sensitivity = Self.clampedSensitivity(value) }
+    public mutating func setSensitivity(_ value: Double) { config.sensitivity = Self.clampedSensitivity(value, range: config.sensitivityRange) }
     public mutating func setGas(_ held: Bool) { gas = held }
     public mutating func setBrake(_ held: Bool) { brake = held }
     /// Edge-triggered: reported on the next `frame` only.
@@ -77,7 +81,7 @@ public struct InputProcessor: Sendable {
         let mag = abs(offsetPoints)
         guard mag > config.deadZonePoints else { return 0 }
         let span = max(config.fullLockDragPoints - config.deadZonePoints, 0.0001)
-        let v = min((mag - config.deadZonePoints) / span * clampedSensitivity(config.sensitivity), 1)
+        let v = min((mag - config.deadZonePoints) / span * clampedSensitivity(config.sensitivity, range: config.sensitivityRange), 1)
         return offsetPoints < 0 ? -v : v
     }
 
@@ -89,7 +93,7 @@ public struct InputProcessor: Sendable {
         wasButtonSteering = buttonDirection != 0 || (buttonReleased && steer != 0)
         if buttonDirection != 0 {
             let rate = config.buttonRampSeconds > 0 ? step / config.buttonRampSeconds : 2
-            let target = Double(buttonDirection) * min(Self.clampedSensitivity(config.sensitivity), 1)
+            let target = Double(buttonDirection) * min(Self.clampedSensitivity(config.sensitivity, range: config.sensitivityRange), 1)
             // Move towards the target at the ramp rate (sensitivity below 1 lowers the lock the button reaches).
             if steer < target { steer = min(steer + rate, target) } else { steer = max(steer - rate, target) }
         } else if let dragOffset {
@@ -116,7 +120,7 @@ public struct InputProcessor: Sendable {
         guard steer.isFinite, steer != 0 else { return 0 }
         let mag = min(abs(steer), 1)
         let span = max(config.fullLockDragPoints - config.deadZonePoints, 0.0001)
-        let points = config.deadZonePoints + mag / clampedSensitivity(config.sensitivity) * span + 0.0001
+        let points = config.deadZonePoints + mag / clampedSensitivity(config.sensitivity, range: config.sensitivityRange) * span + 0.0001
         return steer < 0 ? -points : points
     }
 
@@ -157,6 +161,7 @@ public struct TiltSteering: Sendable, Equatable {
         public var deadZoneDegrees: Double
         public var smoothingSeconds: Double
         public var sensitivity: Double
+        public var sensitivityRange: SensitivityRange = .fallback
         public init(fullLockDegrees: Double = 25, deadZoneDegrees: Double = 3, smoothingSeconds: Double = 0.08,
                     sensitivity: Double = 1) {
             self.fullLockDegrees = fullLockDegrees; self.deadZoneDegrees = deadZoneDegrees
@@ -200,7 +205,7 @@ public struct TiltSteering: Sendable, Equatable {
         var delta = roll - centre
         delta = atan2(sin(delta), cos(delta))      // wrap to +-pi
         let degrees = abs(delta) * 180 / .pi
-        let sens = InputProcessor.clampedSensitivity(config.sensitivity)
+        let sens = InputProcessor.clampedSensitivity(config.sensitivity, range: config.sensitivityRange)
         let lock = max(config.fullLockDegrees / sens, config.deadZoneDegrees + 0.0001)
         var target = 0.0
         if degrees > config.deadZoneDegrees {

@@ -1156,7 +1156,7 @@ acceptance:
 - No new permission prompt: Core Motion device motion needs none on iOS. Security confirms.
 
 ## T-129 Move the device-tier heuristic and the sensitivity range into tuning
-owner: game-designer (keys) then platform-ui-engineer · status: doing
+owner: game-designer (keys) then platform-ui-engineer · status: done
 paths: data/tuning/controls.json, data/tuning/graphics.json (new, designer), Packages/GameUI/Sources/GameUI/Settings/QualityApplier.swift, Packages/GameUI/Sources/GameUI/InputProcessor.swift, Packages/GameServices/Sources/GameServices/Saves/SaveSupport.swift
 depends: T-126
 acceptance:
@@ -1267,7 +1267,7 @@ acceptance:
 - If it reproduces, a fix task follows with the owner's paths.
 
 ## T-128b Tilt review shoulds
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameUI/Sources/GameUI/ControlsView.swift, Packages/GameUI/Sources/GameUI/RootView.swift (inject only), Packages/GameUI/Tests/GameUITests/Input*
 depends: T-128
 spec: T-128 code review (docs/reports/T-128-platform-ui-engineer.md)
@@ -1277,7 +1277,7 @@ acceptance:
 - steeringOptions are injected from controls.json, so tuning is honoured; a test proves a non-default value reaches runTilt
 
 ## T-140 Audio pass: engine, tyre, wind and ambience loops (ART_STYLE M3-C2)
-owner: art-audio · status: doing
+owner: art-audio · status: done
 paths: Assets/Source/audio/**, Packages/WorldAssets/Sources/WorldAssets/Resources/Audio/**, docs/CREDITS.md, docs/reports/T-140-art-audio.md
 depends: T-131
 spec: docs/ART_STYLE.md group 3 (M3-C2); docs/GDD.md audio section
@@ -1288,7 +1288,7 @@ acceptance:
 - The name audit gives 0 hits on the new files
 
 ## T-139 App icon refresh (ART_STYLE M3-C1, icon half)
-owner: art-audio · status: todo
+owner: art-audio · status: done
 paths: Assets/icon/**, App/Assets.xcassets/AppIcon.appiconset/**, docs/CREDITS.md, docs/reports/T-139-art-audio.md
 depends: T-140 (shares docs/CREDITS.md)
 spec: docs/ART_STYLE.md group 3 (M3-C1)
@@ -1305,3 +1305,11 @@ acceptance:
 - Load the wz_* clips and audio_manifest.json from the WorldAssets bundle. Engine bands crossfade by rpm with rate pitch of about ±15%; tyre skid volume follows rear slip; wind follows speed; the traffic bed stays flat and quiet
 - The T-131 rules still hold: lazy/off-main start, isRunning guards, SilentFeelAudio under -uiFreshSave, and no engine in GameServices tests (fakeStart seam)
 - A missing clip falls back to the current synth; tests cover the crossfade weights, the slip and speed mapping, and the fallback
+
+## T-141 Real rear slip for the skid audio (after M3)
+owner: technical-architect (HUDSnapshot field), then platform-ui-engineer · status: todo
+paths: CoreContracts HUDSnapshot (architect); Packages/GameServices/Sources/GameServices/Feel/FeelPlayer.swift
+depends: T-140b
+spec: docs/reports/T-140b-platform-ui-engineer.md
+acceptance:
+- HUDSnapshot exposes rear slip from RunState.player.dynamics.slipAngleRear; FeelPlayer.driftSlipStandIn is removed; a test proves the skid gain follows the real slip

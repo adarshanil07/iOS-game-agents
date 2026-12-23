@@ -21,6 +21,8 @@ public struct SaveLimits: Sendable, Hashable {
     public var steeringSchemes: Set<String>
     /// `controls.json: steeringM2.sensitivityOptions`. A saved sensitivity is snapped to one of these (T-104).
     public var sensitivityOptions: [Double]
+    /// `controls.json: steeringM2.sensitivityRange`; the clamp used when no option is usable.
+    public var sensitivityRange: SensitivityRange
     /// Defaults for the two steering fields equal `controls.json` so a caller that predates T-104 stays safe;
     /// the App target should pass the real tuning values (a test pins these defaults to the file).
     public static let defaultSteeringSchemes: Set<String> = ["dragSteer", "buttonSteer", "tilt"]
@@ -28,10 +30,34 @@ public struct SaveLimits: Sendable, Hashable {
     public init(maxCoins: Int, maxXP: Int, knownCars: Set<CarID>, minimumSecondsBySection: [SectionID: Double],
                 controlScale: ClosedRange<Double>, colourBlindModes: Set<String>,
                 steeringSchemes: Set<String> = SaveLimits.defaultSteeringSchemes,
-                sensitivityOptions: [Double] = SaveLimits.defaultSensitivityOptions) {
+                sensitivityOptions: [Double] = SaveLimits.defaultSensitivityOptions,
+                sensitivityRange: SensitivityRange = .fallback) {
+        self.sensitivityRange = sensitivityRange
         self.maxCoins = maxCoins; self.maxXP = maxXP; self.knownCars = knownCars
         self.minimumSecondsBySection = minimumSecondsBySection; self.controlScale = controlScale; self.colourBlindModes = colourBlindModes
         self.steeringSchemes = steeringSchemes; self.sensitivityOptions = sensitivityOptions
+    }
+}
+
+/// `controls.json: steeringM2.sensitivityRange`: the hard safety clamp for steering sensitivity. One source shared by
+/// GameUI's `InputProcessor` and `SaveRepair` (T-129). `fallback` mirrors the shipped file; a test pins it.
+public struct SensitivityRange: Decodable, Sendable, Hashable {
+    public var min: Double
+    public var max: Double
+    public var `default`: Double
+    public init(min: Double, max: Double, default standard: Double) { self.min = min; self.max = max; self.default = standard }
+    public static let fallback = SensitivityRange(min: 0.5, max: 2.0, default: 1.0)
+    public var standard: Double { self.default }
+    /// False for a hand-edited file that is not finite, not positive, inverted, or whose default lies outside the range.
+    public var isValid: Bool {
+        min.isFinite && max.isFinite && self.default.isFinite && min > 0 && min <= max && (min...max).contains(self.default)
+    }
+    public var closedRange: ClosedRange<Double> { min...max }
+    /// Non-finite or <= 0 becomes the default; anything else is clamped. An invalid range falls back to `fallback`.
+    public func clamp(_ value: Double) -> Double {
+        let r = isValid ? self : .fallback
+        guard value.isFinite, value > 0 else { return r.default }
+        return Swift.min(Swift.max(value, r.min), r.max)
     }
 }
 
@@ -108,7 +134,7 @@ extension SaveRepair {
             preset.sensitivity = fallback; fixed.append("settings.steeringPreset.sensitivity")
         } else if options.isEmpty {
             // No usable options from tuning: still never let an out-of-range value through (T-126 security).
-            let clamped = min(max(s, 0.5), 2.0)
+            let clamped = limits.sensitivityRange.clamp(s)
             if clamped != s { preset.sensitivity = clamped; fixed.append("settings.steeringPreset.sensitivity") }
         } else if !options.contains(s) {
             // Clamp first: at 1e308 every option is equally far away in floating point.

@@ -121,6 +121,16 @@ import Testing
         #expect(InputProcessor.clampedSensitivity(bad) == 1.0)
     }
 
+    @Test func nonDefaultRangeFromTuningIsUsed() {
+        let range = SensitivityRange(min: 0.7, max: 1.5, default: 1.1)
+        #expect(InputProcessor.clampedSensitivity(1e308, range: range) == 1.5)
+        #expect(InputProcessor.clampedSensitivity(0.01, range: range) == 0.7)
+        #expect(InputProcessor.clampedSensitivity(.nan, range: range) == 1.1)
+        // An invalid range (inverted) falls back to the shipped one rather than trapping.
+        #expect(InputProcessor.clampedSensitivity(5, range: SensitivityRange(min: 3, max: 1, default: 2)) == 2.0)
+        #expect(InputProcessor.sensitivityRange == 0.5...2.0 && InputProcessor.standardSensitivity == 1.0)
+    }
+
     @Test func hugeAndTinySensitivityClamp() {
         #expect(InputProcessor.clampedSensitivity(1e308) == 2.0)
         #expect(InputProcessor.clampedSensitivity(1e-308) == 0.5)
