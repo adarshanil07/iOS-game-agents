@@ -1316,7 +1316,7 @@ acceptance:
 - (T-140b review shoulds) FeelPlayer ContinuousKey includes a slip step, so skid onset doesn't lag at steady speed; SynthFeelAudio uses the manifest band rpm rather than defaultBandRpm
 
 ## T-142 Release code has no UserDefaults reads (M3 security B1, same fix as the M2 hotfix 6b16d2f)
-owner: platform-ui-engineer · status: doing
+owner: platform-ui-engineer · status: done
 paths: Packages/GameServices/Sources/GameServices/Feel/FeelOutputs.swift
 depends: T-140b
 spec: docs/reports/M3-security-audit.md B1; docs/DECISIONS.md D-P30
