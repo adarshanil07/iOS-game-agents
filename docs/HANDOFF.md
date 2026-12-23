@@ -1,5 +1,14 @@
 # HANDOFF (producer)
 
+## NEXT SESSION: M3.2 (2026-12-23, D-P32). Do NOT upload m3.1.
+Your phone check found 12 issues. All are planned in docs/TASKS.md "Milestone M3.2" (T-146..T-159). The design is done (GDD §13: grip like M1, walls and cars never pin you, cameras flash at the line, the GPS "Roodle" with Pip the pigeon (name still to be cleared by security), UK road markings) and so is the art direction (docs/ART_DIRECTION.md). No code has started.
+Start order when you're back (each is ~1–3 h of Mac time with builds):
+1. In parallel: T-147 walls/cars (GameCore Driving), T-146 cameras (Enforcement; enforcement.json keys first), T-151 engine crackle (GameServices).
+2. Then: T-148 grip, T-152 building pop-in, T-149 roads, security clears Roodle, then T-150 GPS.
+3. Then: T-156 lighting/tone mapping, T-154 flicker, T-153 traffic, T-157/T-158 sky and buildings, T-159 post-process spike.
+4. Full QA, balance, performance, security, preflight, then freeze v0.3.1 as tag m3.2 for your upload.
+Open question for you: the art budget is £0 (free assets). £20–80 of paid car and building models would give the biggest visual jump.
+
 ## M3 READY FOR YOUR PHONE CHECK, THEN UPLOAD: tag `m3.1`, branch `release/m3`, v0.3.0 build 3 (2026-12-23 08:30)
 Passed: the full gate, the security audit ("ready"), QA (no must-fix; M2 bugs A, B and C fixed), balance (no blocker), and app-review-preflight **ready** on the simulator (iPhone 175 s and iPad 65 s with no crash, 0 debug strings). T-144 makes the game go silent instead of crashing when the audio service is stuck, which was the earlier preflight blocker.
 Preflight couldn't tap through the screens, so check on your phone first (about 10 min):

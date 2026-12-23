@@ -1435,9 +1435,10 @@ acceptance:
 - Root cause proven (shadow cascade or bias, camera near plane, z-fighting, light moving with the car) before fixing; no flicker in a 60 s drive capture
 
 ## T-155 Art direction: make the game look current
-owner: art-audio · status: todo
+owner: art-audio · status: done
 paths: docs/ART_DIRECTION.md, Assets/Source/**
 depends: -
 spec: docs/DECISIONS.md#D-P32
 acceptance:
+- Done: docs/ART_DIRECTION.md. Follow-ups (next session): T-156 tone mapping + sun/IBL retune (gameplay-engineer, Look); T-157 HDRI sky (art-audio sources it, verify Poly Haven ids first); T-158 building variety (art-audio + gameplay-engineer, World); T-159 Metal post-process spike (technical-architect decision first: xcrun metal fails in the gate, iOS 26 post-process crash report). Road asphalt variants fold into T-149, shadow checklist §1.3 into T-154
 - Reference shots and targets for lighting (sun, IBL, time of day), materials (PBR asphalt, buildings, cars), sky, and post-processing (bloom, tone mapping, colour grade, motion blur); each with a CC0 or procedural source and a tier cost; becomes the spec for follow-up engineering tasks
