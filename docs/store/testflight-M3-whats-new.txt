@@ -1,0 +1,13 @@
+Slip Away 0.3.0: London comes alive. Please drive a few runs and tell us how it feels.
+- Real-map buildings: more than 2,500 buildings from real map data now line the route. Look for floating, missing or oddly placed buildings.
+- Graphics Low and High now really differ. Low is lighter for smooth play; High adds more detail. Try both.
+- Tilt steering: tilt your phone to steer. Does it feel natural and responsive? Check sensitivity and both landscape directions.
+- New sounds: engine, tyre skid, wind and traffic. Report clicks, gaps, loops that sound wrong, or volume that feels off.
+- New app icon: check it on your home screen.
+- HUD fixes: gear indicator, rev bar and drift pill are more readable and accurate. Tell us if anything still looks wrong.
+- Traffic fixes: cars flow and react better. Report unfair crashes, cars passing through each other or blocking the road.
+Please check in particular:
+- Tilt feel: is it easy to hold a line, and does it return to centre?
+- Audio: do the sounds match what the car is doing?
+- Frame rate on Low vs High: how smooth is each, and can you see the difference?
+Also tell us your device and iOS version.
